@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.10.2 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.10.1 — 2026-12-19
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
