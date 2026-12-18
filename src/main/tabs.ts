@@ -58,10 +58,16 @@ const STATE_EVENTS = [
   'page-title-updated',
 ] as const
 
+export class TabHiddenError extends Error {
+  override name = 'TabHiddenError'
+}
+
 export class TabManager {
   private readonly tabs = new Map<number, TabView>()
   private activeId: number | null = null
   private area: Rect | null = null
+  /** Kích thước gần nhất của vùng trang; tab ẩn vẫn giữ cỡ này để MCP chụp ảnh được. */
+  private lastArea: Rect = { x: 0, y: 0, width: 1280, height: 800 }
 
   constructor(private readonly deps: TabManagerDeps) {}
 
@@ -153,12 +159,29 @@ export class TabManager {
 
   setArea(rect: Rect | null): void {
     this.area = rect
+    if (rect && rect.width > 0 && rect.height > 0) this.lastArea = rect
     this.layout()
   }
 
   /** webContents của tab đang mở (để MCP đọc chữ/chụp ảnh). Ném NotFoundError nếu chưa mở. */
   webContentsOf(accountId: number): WebContents {
     return this.get(accountId).webContents
+  }
+
+  /**
+   * Chụp ảnh tab cho MCP. Chỉ chụp được tab đang hiện trên màn hình: trên Windows, chụp trang
+   * đang ẩn trả ảnh rỗng hoặc treo, nên báo lỗi rõ thay vì thử.
+   */
+  async capture<T>(accountId: number, shoot: (wc: WebContents) => Promise<T>): Promise<T> {
+    const view = this.get(accountId)
+    const area = this.area
+    const shown = area !== null && area.width > 0 && area.height > 0 && accountId === this.activeId
+    if (!shown) {
+      throw new TabHiddenError(
+        `tab ${accountId} is not on screen: call switch_tab, and the user must be on the tab screen`,
+      )
+    }
+    return shoot(view.webContents)
   }
 
   private get(accountId: number): TabView {
@@ -176,6 +199,7 @@ export class TabManager {
         view.setBounds(area)
         view.setVisible(true)
       } else {
+        view.setBounds(this.lastArea)
         view.setVisible(false)
       }
     }

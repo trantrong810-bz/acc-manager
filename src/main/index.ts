@@ -140,7 +140,8 @@ void app.whenReady().then(() => {
       return { url: str(o.url), title: str(o.title), text: str(o.text) }
     },
     screenshot: async (accountId) => {
-      let img = await tabs.webContentsOf(accountId).capturePage()
+      let img = await tabs.capture(accountId, (wc) => wc.capturePage())
+      if (img.isEmpty()) throw new Error('could not capture the tab')
       if (img.getSize().width > 1280) img = img.resize({ width: 1280 })
       return img.toPNG().toString('base64')
     },

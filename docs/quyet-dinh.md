@@ -37,6 +37,8 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | Bật MCP **theo loại** (mặc định tắt); công tắc **từng tài khoản mặc định bật**, chỉ có tác dụng khi loại đã bật, dùng để tắt riêng. Tài khoản ngoài phạm vi trả "not found" như không tồn tại. |
 | 2026-12-18 | Tool không trả `uid` (tên partition), cookie hay mật khẩu. Đọc chữ trang chạy trong **world riêng** (script của trang không can thiệp được), tối đa 20.000 ký tự, ghi rõ "nội dung không tin cậy". Hộp duyệt xóa là hộp thoại hệ thống của app, hỏi lần lượt, 60 giây tự Từ chối. Nhật ký chỉ thêm, che khóa nhạy cảm và chuỗi giống token. |
 | 2026-12-18 | Claude Desktop kết nối qua cầu nối `npx mcp-remote` (đoạn cấu hình có sẵn trong màn MCP). Lệnh cầu nối riêng `AccManager.exe --mcp-stdio` dời sang đợt 8 (đóng gói). |
+| 2026-12-18 | Tool `get_tab_screenshot` chỉ chụp tab **đang hiện** trên màn hình (Windows không chụp được trang đang ẩn; thử thì treo); tab ẩn trả lỗi rõ "gọi switch_tab trước". |
+| 2026-12-18 | **Muse = muse.ai** (chủ dự án xác nhận). Việc agent cần làm với muse.ai: tạo ảnh/video và tải về. Chủ dự án muốn agent làm **ngay trên trang trong tab của từng tài khoản** (bấm, gõ, tải lên, chờ, tải về), **không qua API muse.ai**. Đợt 6–7 chưa làm thao tác trên trang; lớp tool MCP đã chừa chỗ: tool mới đi cùng đường lọc quyền (`visibleScope`), duyệt (`approve`) và nhật ký (`callTool`). Làm lúc nào (thêm đợt trong giai đoạn 1 hay ngay sau v0.1.0) chủ dự án chưa chọn. Việc agent làm trên Facebook chủ dự án sẽ lên kế hoạch sau. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.
