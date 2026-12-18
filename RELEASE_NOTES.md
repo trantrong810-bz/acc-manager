@@ -1,9 +1,5 @@
 # Ghi chú phát hành
 
-## 0.10.2 — 2026-12-19
-
-- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
-
 ## 0.10.0 — 2026-12-19
 
 - Mật khẩu chính khi tạo mới hoặc thay đổi phải gồm đúng 6 chữ số; ô nhập tối đa 6 ký tự.
