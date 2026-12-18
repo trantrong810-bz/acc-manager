@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0 — 2026-12-18
+
+### Developer
+
+- Security: new `pin` state (DEK kept, `isUnlocked()` false so IPC gating and MCP `isLocked()` block); `lock()` uses it when a PIN is set, `hardLock()` drops the key; 5 combined PIN/username failures → hard lock.
+- PIN stored as `pin.enc` (AES-256-GCM with the DEK, AAD `pin`), compared with `timingSafeEqual`; `pin.usernameUnlock` switch (default on), 3-name path needs ≥3 distinct saved usernames (trimmed, case-insensitive).
+- `Vault.verify()` checks the master password without changing lock state, sharing the 5-tries/30 s throttle (`check()` refactor); setPin/clearPin require it.
+- IPC `vault:unlockPin|unlockUsernames` (allowed while locked), `vault:setPin|clearPin|setUsernameUnlock`; `validatePin`, `validateUsernameAttempt`; `VaultStatus` adds `pinSet`, `usernameUnlock`, `usernameUnlockAvailable`, `attemptsLeft`.
+- Renderer: LockScreen PIN/names/master modes, SecurityScreen PIN form and username toggle (bodies by DeepSeek flash, 2 calls, ~45k tokens); `vaultStatus()` test helper.
+- e2e `scripts/e2e/gd2-dot2-pin.mjs` (19 checks); plan `docs/plans/gd2-dot-2.md`.
+
+### Commits
+
+#### Features
+
+- c568717 feat(security): add temporary PIN lock with 3-username unlock
+
 ## 0.5.0 — 2026-12-18
 
 ### Developer
