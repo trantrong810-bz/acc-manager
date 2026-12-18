@@ -5,7 +5,8 @@
 // rõ bí mật thuộc về đâu, nên không chép được bản mã của tài khoản này sang tài khoản khác.
 // Đổi mật khẩu chính chỉ bọc lại DEK, không phải mã hóa lại dữ liệu.
 // Không lưu mật khẩu chính hay bản băm của nó: mở được DEK (thẻ GCM khớp) nghĩa là đúng mật khẩu.
-import { argon2, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import { argon2id } from 'hash-wasm'
 import { LockedError } from '../shared/ipc-contract'
 
 /** Chỗ lưu cấu hình kho (bảng settings). */
@@ -46,21 +47,21 @@ export class VaultError extends Error {
   override name = 'VaultError'
 }
 
-function deriveKey(password: string, p: KdfParams): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    argon2(
-      'argon2id',
-      {
-        message: password,
-        nonce: Buffer.from(p.salt, 'base64'),
-        parallelism: p.parallelism,
-        tagLength: 32,
-        memory: p.memory,
-        passes: p.passes,
-      },
-      (err, key) => (err ? reject(err) : resolve(key)),
-    )
+/**
+ * Argon2id bằng hash-wasm (WebAssembly): Electron dùng BoringSSL nên không có `crypto.argon2` của Node
+ * (lỗi ERR_CRYPTO_ARGON2_NOT_SUPPORTED), và test chạy được trên Node 22.
+ */
+async function deriveKey(password: string, p: KdfParams): Promise<Buffer> {
+  const key = await argon2id({
+    password,
+    salt: Buffer.from(p.salt, 'base64'),
+    parallelism: p.parallelism,
+    iterations: p.passes,
+    memorySize: p.memory,
+    hashLength: 32,
+    outputType: 'binary',
   })
+  return Buffer.from(key.buffer, key.byteOffset, key.byteLength)
 }
 
 /** Bản mã: "v1." + base64url(iv 12 byte | tag 16 byte | dữ liệu). */

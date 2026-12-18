@@ -44,8 +44,8 @@ Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là
 | Hạng mục | Cách làm |
 |---|---|
 | Tab tài khoản | Mỗi tab là một `WebContentsView` gắn partition riêng `persist:<ID tài khoản>` |
-| Lưu dữ liệu quản lý | SQLite (better-sqlite3) |
-| Mã hóa | `crypto` của Node: AES-256-GCM, khóa sinh bằng scrypt/Argon2 |
+| Lưu dữ liệu quản lý | SQLite (`node:sqlite`) |
+| Mã hóa | AES-256-GCM (`crypto` của Node), khóa sinh bằng Argon2id (`hash-wasm`) |
 | Ngủ tab | Background throttling; hết thời gian thì đóng view để trả RAM, partition vẫn giữ đăng nhập |
 | Đồng bộ | Google Drive API + đăng nhập Google (OAuth) |
 | Song ngữ | i18next, file dịch vi/en |
@@ -126,7 +126,7 @@ Tổng ~6–7 tuần (ước lượng). Mỗi giai đoạn kết thúc bằng m�
 | Giai đoạn | Thời gian | Nội dung | Kiểm tra cuối |
 |---|---|---|---|
 | 1. Bản mẫu | ~2 tuần | Thêm loại, tài khoản; tab, cách ly profile; đo RAM máy 8 GB; MCP cho Claude/AI agent (quản lý, tab, đọc trang); quy trình phiên bản, file cài `.exe` tự đăng lên GitHub Releases, tự cập nhật và màn "Có gì mới" (đợt R1–R3). Chi tiết: `giai-doan-1.md` | Thử 10 tài khoản Facebook + điều khiển qua Claude |
-| 2. Bản dùng được | ~2 tuần | Mã hóa mật khẩu; ngủ tab, trần RAM; lưới, tìm kiếm, song ngữ; Thùng rác, chọn nhiều, khóa PIN | Dùng thật 1 tuần |
+| 2. Bản dùng được | ~2 tuần | Mã hóa mật khẩu; ngủ tab, trần RAM; lưới, tìm kiếm, song ngữ; Thùng rác, chọn nhiều, khóa PIN. Chi tiết và 7 đợt: `giai-doan-2.md` (đang làm) | Dùng thật 1 tuần |
 | 3. Đồng bộ | ~1–2 tuần | Thư mục Google Drive; xuất/nhập cookie; khóa theo máy | Thử trên 2 máy |
 | 4. Hoàn thiện | ~1 tuần | Sao lưu, nhập Excel; trạng thái tài khoản; ký số file cài | — |
 

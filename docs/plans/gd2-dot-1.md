@@ -10,7 +10,7 @@
 - `src/main/vault.ts` (Argon2id + AES-256-GCM, chờ 30 giây sau 5 lần sai), `secrets.ts` (mã hóa theo tài khoản), `totp.ts` (RFC 6238), `clipboard.ts` (tự xóa 30 giây), `security.ts` (khóa/mở, tự khóa theo thời gian rảnh của máy), nối trong `index.ts` (khóa khi Windows khóa màn hình hoặc ngủ).
 - DB phiên bản 3: cột `notes`, `tags`, `password_enc`, `totp_enc`. `Account` có thêm `notes`, `tags`, `hasPassword`, `hasTotp`.
 - IPC: `vault:*`, `accounts:setSecrets|copy|totp`; mọi kênh khác trả `LockedError` khi đang khóa (`IPC_WHEN_LOCKED`). Tool MCP trả lỗi khi khóa. Token MCP mã hóa (`mcp/controller.ts`), cầu nối stdio báo "chưa mở khóa".
-- Node 24 (`.nvmrc`), vì `crypto.argon2` có từ Node 24.7 và Electron 45 chạy Node 24.
+- Argon2id bằng `hash-wasm` (WebAssembly): `crypto.argon2` của Node không có trong Electron (BoringSSL). Đã đối chiếu kết quả với `crypto.argon2Sync` của Node 24: giống nhau, ~0,27 giây cho 64 MiB × 3 lượt.
 - Renderer: `useVault`, `App.tsx` (màn khóa trước, nút "Bảo mật", "Khóa app", thanh chép dưới thanh địa chỉ), chữ vi/en `lock.*`, `credentials.*`, `security.*`, `form.*`.
 
 ---

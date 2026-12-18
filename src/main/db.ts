@@ -77,6 +77,8 @@ export function migrate(db: DatabaseSync): void {
 export function openDatabase(file: string): DatabaseSync {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA foreign_keys = ON')
+  // Ghi đè số 0 lên dữ liệu bị xóa: bản token MCP chữ thường (xóa khi thoát) không còn sót trên đĩa.
+  db.exec('PRAGMA secure_delete = ON')
   if (file !== ':memory:') {
     db.exec('PRAGMA journal_mode = WAL')
   }

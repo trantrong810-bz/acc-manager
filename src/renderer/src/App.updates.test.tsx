@@ -81,7 +81,7 @@ describe('App updates and what is new', () => {
     const user = userEvent.setup()
     await renderApp()
     act(() => push({ status: 'error', version: '0.4.0', notes: [], message: 'net' }))
-    expect(screen.getByRole('alert').textContent).toContain('net')
+    expect((await screen.findByRole('alert')).textContent).toContain('net')
     await user.click(screen.getByRole('button', { name: 'Thử lại' }))
     expect(window.api.downloadUpdate).toHaveBeenCalledOnce()
   })

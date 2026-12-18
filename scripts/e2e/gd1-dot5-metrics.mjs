@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { electronPath, passVault } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
 const shots = join(repo, 'docs/screenshots')
@@ -31,7 +32,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const port = server.address().port
 
 const app = await electron.launch({
-  executablePath: join(repo, 'node_modules/electron/dist/electron.exe'),
+  executablePath: electronPath(repo),
   args: [repo, `--user-data-dir=${dataDir}`],
   env,
 })
@@ -39,6 +40,7 @@ const ud = await app.evaluate(({ app }) => app.getPath('userData'))
 if (!ud.startsWith(dataDir)) throw new Error('userData not isolated: ' + ud)
 const page = await app.firstWindow()
 await page.setViewportSize({ width: 1280, height: 800 })
+await passVault(page)
 await page.waitForSelector('.sidebar-content')
 
 // 10 loại, mỗi loại 1 tài khoản: mỗi loại một origin khác (localhost vs 127.0.0.1 + path) không cần;

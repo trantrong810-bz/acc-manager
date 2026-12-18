@@ -26,7 +26,7 @@ Song ngữ vi/en đã có từ giai đoạn 1; mọi chữ mới thêm cả hai 
 
 ## 3. Thiết kế bảo mật (đợt 1)
 
-- **Khóa:** mật khẩu chính → Argon2id (`node:crypto`, 64 MiB, 3 lượt, muối 16 byte) → khóa bọc → mở khóa dữ liệu ngẫu nhiên 32 byte (AES-256-GCM). Đổi mật khẩu chính chỉ bọc lại khóa dữ liệu. Không lưu mật khẩu chính hay bản băm của nó.
+- **Khóa:** mật khẩu chính → Argon2id (thư viện `hash-wasm`, 64 MiB, 3 lượt, muối 16 byte; Electron dùng BoringSSL nên không có `crypto.argon2`) → khóa bọc → mở khóa dữ liệu ngẫu nhiên 32 byte (AES-256-GCM). Đổi mật khẩu chính chỉ bọc lại khóa dữ liệu. Không lưu mật khẩu chính hay bản băm của nó.
 - **Bản mã:** `v1.` + base64url(iv 12 | tag 16 | dữ liệu), "associated data" ghi chủ của bí mật (`account:<uid>:password`, `account:<uid>:totp`, `mcp:token`), nên chép bản mã sang tài khoản khác không giải được.
 - **Sai mật khẩu:** từ lần sai thứ 5 liên tiếp, mỗi lần phải chờ 30 giây.
 - **Khóa app:** lúc mở app, khi bấm "Khóa app", khi Windows khóa màn hình hoặc ngủ, và khi máy không dùng quá N phút (mặc định 15, 0 = tắt). Khi khóa: xóa khóa khỏi bộ nhớ, ẩn trang web (tab vẫn chạy để nhận tin), mọi kênh IPC dữ liệu và mọi tool MCP trả lỗi "đang khóa", xóa clipboard nếu còn bí mật vừa chép.

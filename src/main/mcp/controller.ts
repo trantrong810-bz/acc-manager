@@ -109,8 +109,9 @@ export class McpController {
 
   /** Khi thoát app: dừng server và xóa bản chữ thường. */
   async shutdown(): Promise<void> {
-    await this.stop()
+    // Xóa trước (đồng bộ): sau will-quit cơ sở dữ liệu đóng ngay, không chờ server dừng.
     this.deps.settings.delete(KEY_TOKEN)
+    await this.stop()
   }
 
   async setEnabled(enabled: boolean): Promise<McpStatus> {

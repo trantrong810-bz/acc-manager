@@ -9,8 +9,9 @@ import { mkdtempSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { electronPath, passVault, SANDBOX_ARGS } from './helpers.mjs'
 const repo = resolve(import.meta.dirname, '../..')
-const exe = join(repo, 'node_modules/electron/dist/electron.exe')
+const exe = electronPath(repo)
 const dir = mkdtempSync(join(tmpdir(), 'accmgr-r9-'))
 const env = { ...process.env }
 delete env.ELECTRON_RENDERER_URL
@@ -31,6 +32,7 @@ const app = await electron.launch({
   env,
 })
 const page = await app.firstWindow()
+await passVault(page)
 await page.waitForSelector('.sidebar-content')
 await page.evaluate(async (port) => {
   const t = await window.api.createAccountType({
@@ -45,7 +47,10 @@ await page.evaluate(async (port) => {
 await page.waitForTimeout(1500)
 // Mở lần hai cùng thư mục dữ liệu: phải thoát ngay.
 const t0 = Date.now()
-const second = spawnSync(exe, [repo, `--user-data-dir=${dir}`], { env, timeout: 20000 })
+const second = spawnSync(exe, [...SANDBOX_ARGS, repo, `--user-data-dir=${dir}`], {
+  env,
+  timeout: 20000,
+})
 check(
   'second instance exits',
   second.status === 0 && Date.now() - t0 < 20000,
