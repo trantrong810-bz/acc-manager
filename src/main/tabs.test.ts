@@ -1,0 +1,181 @@
+import { EventEmitter } from 'node:events'
+import { describe, expect, it, vi } from 'vitest'
+import { NotFoundError } from '../shared/ipc-contract'
+import { secureWebContents, TabManager, type TabView } from './tabs'
+
+const UID1 = '11111111-1111-4111-8111-111111111111'
+const UID2 = '22222222-2222-4222-8222-222222222222'
+
+class FakeWebContents extends EventEmitter {
+  url = ''
+  openHandler: ((d: { url: string }) => unknown) | null = null
+  loadURL = vi.fn((url: string) => {
+    this.url = url
+    return Promise.resolve()
+  })
+  close = vi.fn()
+  reload = vi.fn()
+  navigationHistory = {
+    canGoBack: vi.fn(() => true),
+    canGoForward: vi.fn(() => false),
+    goBack: vi.fn(),
+    goForward: vi.fn(),
+  }
+  getURL = () => this.url
+  getTitle = () => 'Title'
+  isLoading = () => false
+  setWindowOpenHandler(fn: (d: { url: string }) => unknown) {
+    this.openHandler = fn
+  }
+}
+
+function fakeView(partition: string) {
+  return {
+    partition,
+    webContents: new FakeWebContents(),
+    setBounds: vi.fn(),
+    setVisible: vi.fn(),
+  }
+}
+
+function setup() {
+  const views: ReturnType<typeof fakeView>[] = []
+  const host = { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() }
+  const accounts: Record<number, { uid: string; homeUrl: string }> = {
+    1: { uid: UID1, homeUrl: 'https://www.facebook.com/' },
+    2: { uid: UID2, homeUrl: 'https://muse.ai/' },
+  }
+  const tabs = new TabManager({
+    host,
+    createView: (partition) => {
+      const v = fakeView(partition)
+      views.push(v)
+      return v as unknown as TabView
+    },
+    resolveAccount: (id) => accounts[id] ?? null,
+  })
+  return { tabs, views, host }
+}
+
+describe('TabManager', () => {
+  it('opens each account in its own partition and loads its home page', () => {
+    const { tabs, views, host } = setup()
+    tabs.open(1)
+    tabs.open(2)
+    expect(views.map((v) => v.partition)).toEqual([`persist:acc-${UID1}`, `persist:acc-${UID2}`])
+    expect(views[0]!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/')
+    expect(host.addView).toHaveBeenCalledTimes(2)
+    expect(tabs.snapshot().activeId).toBe(2)
+  })
+
+  it('reuses the tab when an account is opened twice', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.open(2)
+    tabs.open(1)
+    expect(views).toHaveLength(2)
+    expect(tabs.snapshot().activeId).toBe(1)
+  })
+
+  it('throws NotFoundError for unknown accounts', () => {
+    const { tabs } = setup()
+    expect(() => tabs.open(99)).toThrow(NotFoundError)
+    expect(() => tabs.activate(1)).toThrow(NotFoundError)
+  })
+
+  it('shows only the active tab inside the given area and hides all when area is null', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.open(2)
+    const area = { x: 260, y: 80, width: 800, height: 600 }
+    tabs.setArea(area)
+    expect(views[1]!.setBounds).toHaveBeenLastCalledWith(area)
+    expect(views[1]!.setVisible).toHaveBeenLastCalledWith(true)
+    expect(views[0]!.setVisible).toHaveBeenLastCalledWith(false)
+    tabs.setArea(null)
+    expect(views[1]!.setVisible).toHaveBeenLastCalledWith(false)
+  })
+
+  it('closes a tab, destroys its page and activates the last remaining tab', () => {
+    const { tabs, views, host } = setup()
+    tabs.open(1)
+    tabs.open(2)
+    tabs.close(2)
+    expect(host.removeView).toHaveBeenCalledWith(views[1])
+    expect(views[1]!.webContents.close).toHaveBeenCalled()
+    expect(tabs.snapshot()).toMatchObject({ activeId: 1, tabs: [{ id: 1 }] })
+    tabs.close(1)
+    expect(tabs.snapshot()).toEqual({ tabs: [], activeId: null })
+  })
+
+  it('publishes a snapshot with page state on page events', () => {
+    const { tabs, views, host } = setup()
+    tabs.open(1)
+    host.publish.mockClear()
+    views[0]!.webContents.emit('page-title-updated')
+    expect(host.publish).toHaveBeenCalledWith({
+      activeId: 1,
+      tabs: [
+        {
+          id: 1,
+          url: 'https://www.facebook.com/',
+          title: 'Title',
+          loading: false,
+          canGoBack: true,
+          canGoForward: false,
+        },
+      ],
+    })
+  })
+
+  it('navigates only to web URLs and uses history for back/forward', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.navigate(1, 'https://muse.ai/x')
+    expect(views[0]!.webContents.loadURL).toHaveBeenLastCalledWith('https://muse.ai/x')
+    expect(() => tabs.navigate(1, 'file:///C:/x')).toThrow()
+    tabs.goBack(1)
+    tabs.goForward(1)
+    tabs.reload(1)
+    expect(views[0]!.webContents.navigationHistory.goBack).toHaveBeenCalled()
+    expect(views[0]!.webContents.navigationHistory.goForward).not.toHaveBeenCalled()
+    expect(views[0]!.webContents.reload).toHaveBeenCalled()
+  })
+})
+
+describe('secureWebContents', () => {
+  it('opens web popups in the same partition and denies other schemes', () => {
+    const wc = new FakeWebContents()
+    secureWebContents(wc as never, `persist:acc-${UID1}`)
+    const allow = wc.openHandler!({ url: 'https://accounts.google.com/o/oauth2/auth' }) as {
+      action: string
+      overrideBrowserWindowOptions: { webPreferences: { partition: string; preload?: string } }
+    }
+    expect(allow.action).toBe('allow')
+    expect(allow.overrideBrowserWindowOptions.webPreferences.partition).toBe(`persist:acc-${UID1}`)
+    expect(allow.overrideBrowserWindowOptions.webPreferences.preload).toBeUndefined()
+    expect(wc.openHandler!({ url: 'file:///C:/x' })).toEqual({ action: 'deny' })
+  })
+
+  it('applies the same rules to popups opened from popups', () => {
+    const wc = new FakeWebContents()
+    secureWebContents(wc as never, `persist:acc-${UID1}`)
+    const child = new FakeWebContents()
+    wc.emit('did-create-window', { webContents: child })
+    expect(child.openHandler).not.toBeNull()
+  })
+
+  it('blocks navigation to non-web schemes', () => {
+    const wc = new FakeWebContents()
+    secureWebContents(wc as never, `persist:acc-${UID1}`)
+    const bad = { preventDefault: vi.fn() }
+    const good = { preventDefault: vi.fn() }
+    wc.emit('will-navigate', bad, 'file:///C:/Windows')
+    wc.emit('will-navigate', good, 'https://m.facebook.com/')
+    expect(bad.preventDefault).toHaveBeenCalled()
+    expect(good.preventDefault).not.toHaveBeenCalled()
+    const frame = { url: 'javascript:alert(1)', preventDefault: vi.fn() }
+    wc.emit('will-frame-navigate', frame)
+    expect(frame.preventDefault).toHaveBeenCalled()
+  })
+})

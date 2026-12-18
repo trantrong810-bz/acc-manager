@@ -6,6 +6,8 @@ import type {
   AccountTypePatch,
   NewAccount,
   NewAccountType,
+  Rect,
+  TabsSnapshot,
 } from './types'
 
 export const IPC = {
@@ -18,6 +20,20 @@ export const IPC = {
   accountsCreate: 'accounts:create',
   accountsUpdate: 'accounts:update',
   accountsRemove: 'accounts:remove',
+  tabsList: 'tabs:list',
+  tabsOpen: 'tabs:open',
+  tabsClose: 'tabs:close',
+  tabsActivate: 'tabs:activate',
+  tabsNavigate: 'tabs:navigate',
+  tabsBack: 'tabs:back',
+  tabsForward: 'tabs:forward',
+  tabsReload: 'tabs:reload',
+  tabsSetArea: 'tabs:setArea',
+} as const
+
+/** Kênh main → renderer (không phải invoke). */
+export const IPC_EVENTS = {
+  tabsChanged: 'tabs:changed',
 } as const
 
 /**
@@ -47,6 +63,27 @@ export type AccApi = {
     ...args: Parameters<Repository[K]>
   ) => Promise<ReturnType<Repository[K]>>
 }
+
+/** Điều khiển tab từ giao diện. Mọi id là accountId. */
+export interface TabsApi {
+  listTabs(): Promise<TabsSnapshot>
+  /** Mở tab cho tài khoản (đã mở thì chỉ chuyển sang) và đưa lên trước. */
+  openTab(accountId: number): Promise<void>
+  closeTab(accountId: number): Promise<void>
+  activateTab(accountId: number): Promise<void>
+  /** url không có http(s):// thì main thêm https://. Chỉ nhận http và https. */
+  navigateTab(accountId: number, url: string): Promise<void>
+  goBack(accountId: number): Promise<void>
+  goForward(accountId: number): Promise<void>
+  reload(accountId: number): Promise<void>
+  /** Vùng đặt trang web; null = ẩn trang (ví dụ khi đang mở hộp thoại). */
+  setTabArea(rect: Rect | null): Promise<void>
+  /** Trả hàm hủy đăng ký. */
+  onTabsChanged(listener: (snapshot: TabsSnapshot) => void): () => void
+}
+
+/** Toàn bộ `window.api`. */
+export type AppApi = AccApi & TabsApi
 
 export class NotFoundError extends Error {
   override name = 'NotFoundError'

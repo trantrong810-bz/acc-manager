@@ -8,8 +8,26 @@ import {
   validateNewAccount,
   validateNewAccountType,
   validateOptionalTypeId,
+  validateNavUrl,
   validateQuery,
+  validateRect,
 } from '../shared/validation'
+import type { TabManager } from './tabs'
+
+/** Phần TabManager mà IPC dùng. */
+export type TabController = Pick<
+  TabManager,
+  | 'snapshot'
+  | 'open'
+  | 'close'
+  | 'closeMany'
+  | 'activate'
+  | 'navigate'
+  | 'goBack'
+  | 'goForward'
+  | 'reload'
+  | 'setArea'
+>
 
 export class UntrustedSenderError extends Error {
   override name = 'UntrustedSenderError'
@@ -23,6 +41,7 @@ export function registerIpc(
   ipcMain: Pick<IpcMain, 'handle'>,
   repo: Repository,
   isTrustedUrl: (url: string) => boolean,
+  tabs: TabController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -38,12 +57,31 @@ export function registerIpc(
   handle(IPC.accountTypesUpdate, (id, patch) =>
     repo.updateAccountType(validateId(id), validateAccountTypePatch(patch)),
   )
-  handle(IPC.accountTypesRemove, (id) => repo.removeAccountType(validateId(id)))
+  handle(IPC.accountTypesRemove, (id) => {
+    const typeId = validateId(id)
+    const accountIds = repo.listAccounts(typeId).map((a) => a.id)
+    repo.removeAccountType(typeId)
+    tabs.closeMany(accountIds)
+  })
   handle(IPC.accountsList, (typeId) => repo.listAccounts(validateOptionalTypeId(typeId)))
   handle(IPC.accountsSearch, (query) => repo.searchAccounts(validateQuery(query)))
   handle(IPC.accountsCreate, (input) => repo.createAccount(validateNewAccount(input)))
   handle(IPC.accountsUpdate, (id, patch) =>
     repo.updateAccount(validateId(id), validateAccountPatch(patch)),
   )
-  handle(IPC.accountsRemove, (id) => repo.removeAccount(validateId(id)))
+  handle(IPC.accountsRemove, (id) => {
+    const accountId = validateId(id)
+    repo.removeAccount(accountId)
+    tabs.close(accountId)
+  })
+
+  handle(IPC.tabsList, () => tabs.snapshot())
+  handle(IPC.tabsOpen, (id) => tabs.open(validateId(id)))
+  handle(IPC.tabsClose, (id) => tabs.close(validateId(id)))
+  handle(IPC.tabsActivate, (id) => tabs.activate(validateId(id)))
+  handle(IPC.tabsNavigate, (id, url) => tabs.navigate(validateId(id), validateNavUrl(url)))
+  handle(IPC.tabsBack, (id) => tabs.goBack(validateId(id)))
+  handle(IPC.tabsForward, (id) => tabs.goForward(validateId(id)))
+  handle(IPC.tabsReload, (id) => tabs.reload(validateId(id)))
+  handle(IPC.tabsSetArea, (rect) => tabs.setArea(validateRect(rect)))
 }

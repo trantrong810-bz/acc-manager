@@ -7,7 +7,9 @@ import {
   validateId,
   validateNewAccount,
   validateNewAccountType,
+  validateNavUrl,
   validateQuery,
+  validateRect,
 } from './validation'
 
 describe('validateId', () => {
@@ -90,5 +92,39 @@ describe('validateQuery', () => {
   it('rejects long or non-string', () => {
     expect(() => validateQuery('x'.repeat(101))).toThrow(ValidationError)
     expect(() => validateQuery(1)).toThrow(ValidationError)
+  })
+})
+
+describe('validateNavUrl', () => {
+  it('adds https:// when the scheme is missing', () => {
+    expect(validateNavUrl(' facebook.com ')).toBe('https://facebook.com/')
+  })
+  it('keeps http and https', () => {
+    expect(validateNavUrl('http://muse.ai/x')).toBe('http://muse.ai/x')
+  })
+  it('rejects other schemes', () => {
+    expect(() => validateNavUrl('javascript:alert(1)')).toThrow(/url/)
+    expect(() => validateNavUrl('file:///C:/x')).toThrow(/url/)
+    expect(() => validateNavUrl(1)).toThrow(/url/)
+  })
+})
+
+describe('validateRect', () => {
+  it('accepts null to hide', () => {
+    expect(validateRect(null)).toBeNull()
+  })
+  it('rounds a valid rect', () => {
+    expect(validateRect({ x: 260.4, y: 80, width: 800.6, height: 600 })).toEqual({
+      x: 260,
+      y: 80,
+      width: 801,
+      height: 600,
+    })
+  })
+  it('rejects bad values and extra keys', () => {
+    expect(() => validateRect({ x: -1, y: 0, width: 1, height: 1 })).toThrow(/rect/)
+    expect(() => validateRect({ x: 0, y: 0, width: Infinity, height: 1 })).toThrow(/rect/)
+    expect(() => validateRect({ x: 0, y: 0, width: 1, height: 1, z: 1 })).toThrow(/rect/)
+    expect(() => validateRect('x')).toThrow(/rect/)
   })
 })

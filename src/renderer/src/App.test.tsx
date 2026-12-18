@@ -1,10 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
+import { createMockApi } from './test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { initI18n } from './i18n'
-import type { AccApi } from '../../shared/ipc-contract'
 import type { Account, AccountType } from '../../shared/types'
 
 function makeType(overrides: Partial<AccountType> = {}): AccountType {
@@ -36,11 +36,11 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
 
 describe('App', () => {
   beforeEach(() => {
-    window.api = {
+    window.api = createMockApi({
       listAccountTypes: vi.fn(),
       listAccounts: vi.fn(),
       searchAccounts: vi.fn(),
-    } as unknown as AccApi
+    })
   })
 
   it('renders the shell in vietnamese by default', async () => {

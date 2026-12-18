@@ -37,3 +37,27 @@ export interface NewAccount {
 }
 
 export type AccountPatch = Partial<Omit<NewAccount, 'typeId'>>
+
+/** Một tab = một tài khoản đang mở. `id` chính là `accountId` (mỗi tài khoản tối đa một tab). */
+export interface TabState {
+  id: number
+  url: string
+  title: string
+  loading: boolean
+  canGoBack: boolean
+  canGoForward: boolean
+}
+
+export interface TabsSnapshot {
+  /** Theo thứ tự mở. */
+  tabs: TabState[]
+  activeId: number | null
+}
+
+/** Vùng hiển thị trang web trong cửa sổ, đơn vị px CSS (= DIP khi không zoom). */
+export interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
