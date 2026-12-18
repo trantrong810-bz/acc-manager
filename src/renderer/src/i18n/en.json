@@ -68,5 +68,23 @@
     "back": "Back",
     "forward": "Forward",
     "reload": "Reload"
+  },
+  "metrics": {
+    "open": "RAM usage",
+    "close": "Back to tabs",
+    "title": "RAM usage",
+    "appTotal": "App RAM",
+    "freeSystem": "Free system RAM",
+    "tabCount": "Open tabs",
+    "account": "Account",
+    "memory": "RAM",
+    "none": "No tabs are open.",
+    "waiting": "Measuring…",
+    "testCount": "Test tabs (1–60)",
+    "openTest": "Open {{n}} test tabs",
+    "opened": "Opened {{n}} more tabs.",
+    "export": "Export CSV",
+    "exported": "Saved: {{path}}",
+    "note": "Measured every 5 seconds; the CSV covers the last hour."
   }
 }
