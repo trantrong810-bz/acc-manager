@@ -30,6 +30,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | Trước mỗi đợt (~1 ngày việc) Claude báo sẽ làm gì và chờ chủ dự án xác nhận. |
 | 2026-12-18 | Chiến lược chia việc trong `docs/chien-luoc-ai.md` được áp dụng từ giai đoạn 1 (DeepSeek viết code, Claude kế hoạch/bảo mật/review). |
 | 2026-12-18 | Dùng **`node:sqlite`** (có sẵn trong Electron 45) thay cho better-sqlite3: không phải build module native cho Windows, test chạy thẳng bằng Node. |
+| 2026-12-18 | DeepSeek dùng **`deepseek-flash`** mặc định, mỗi task một lần gọi ngắn, không subagent; Claude viết sẵn test + chữ ký hàm để giữ chất lượng; ưu tiên chạy ngoài giờ cao điểm; báo chi phí mỗi đợt (`docs/chien-luoc-ai.md` mục 5a). |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.
