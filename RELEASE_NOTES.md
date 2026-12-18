@@ -1,5 +1,15 @@
 # Ghi chú phát hành
 
+## 0.8.0 — 2026-12-19
+
+- Đổi tên ứng dụng từ AccManager thành Tabby trên cửa sổ, lối tắt và file cài đặt.
+- Cần gỡ AccManager và cài Tabby lần đầu; dữ liệu cũ không tự động chuyển sang.
+- Bổ sung bản cài MSI dành cho Windows 64-bit.
+- Bổ sung file ZIP mã nguồn và CHECKSUMS.txt để kiểm tra tính toàn vẹn của file tải về.
+- Bản cài EXE tiếp tục tự động cập nhật như trước.
+- Với bản MSI, khi có phiên bản mới, ứng dụng sẽ thông báo và cung cấp nút Tải bản MSI mới để tải về, cài đè mà không mất dữ liệu.
+- Nếu sử dụng Claude Desktop để điều khiển Tabby, cần cập nhật lại cấu hình kết nối trong mục MCP.
+
 ## 0.7.0 — 2026-12-18
 
 - Không bắt buộc nhập Tên hiển thị khi thêm hoặc sửa tài khoản.

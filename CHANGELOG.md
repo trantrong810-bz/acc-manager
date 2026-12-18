@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.8.0 — 2026-12-19
+
+### Developer
+
+- Rename AccManager/acc-manager to Tabby: productName, appId `vn.trantrong.tabby`, npm name, window title, MCP server name, bridge messages, docs; userData is now `%APPDATA%\Tabby` (no migration, app not released to anyone yet).
+- electron-builder: x64 MSI target (`Tabby-<version>-x64.msi`, per-user), explicit NSIS artifactName, placeholder icon `build/icon.ico`, ASCII author/description (WiX code page 1252).
+- release.yml: attach `tabby-<version>-source.zip` (git archive) and `CHECKSUMS.txt` (sha256 of all assets); notes explain Get-FileHash. CI now packages both installers on every PR.
+- Updater: MSI installs (no `Uninstall Tabby.exe` next to the exe) get `available.manual`, and "download" opens the .msi URL instead of electron-updater.
+- Fix flaky App.updates test (wait for the onUpdateState subscription).
+
+### Commits
+
+#### Features
+
+- 93ae76e feat(build): rename the app to Tabby and add MSI, source zip and checksums to releases
+
+#### Fixes
+
+- 6e7dc65 fix(build): add an app icon and author so the MSI can be built
+- f8a41e5 fix(build): keep MSI metadata in ASCII (WiX code page 1252)
+- 4a6aaf9 fix(build): name the NSIS installer explicitly next to the MSI target
+
 ## 0.7.0 — 2026-12-18
 
 ### Developer
