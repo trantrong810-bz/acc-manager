@@ -1,12 +1,7 @@
 // Cập nhật app (electron-updater) và màn "Có gì mới". Logic ở đây không phụ thuộc Electron để test được;
 // index.ts nối với autoUpdater thật. Quy ước phát hành: docs/conventions/release-conventions.md
 import { join } from 'node:path'
-import {
-  extractNotes,
-  markdownBullets,
-  shouldShowWhatsNew,
-  updateNotes,
-} from '../shared/release-notes'
+import { collectNotes, shouldShowWhatsNew, updateNotes } from '../shared/release-notes'
 import type { UpdateState, WhatsNew } from '../shared/types'
 
 export interface UpdaterDeps {
@@ -161,8 +156,8 @@ export class WhatsNewStore {
     } catch {
       text = null
     }
-    const body = text === null ? null : extractNotes(text, current)
-    const notes = body === null ? [] : markdownBullets(body)
+    // Gộp mọi bản từ lần xem trước: bản patch không đăng Release nên người dùng có thể nhảy nhiều bản.
+    const notes = text === null ? [] : collectNotes(text, lastShown, current)
     if (notes.length === 0) {
       // Không có ghi chú cho bản này thì thôi, coi như đã xem.
       this.dismiss()

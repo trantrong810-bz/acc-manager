@@ -26,6 +26,7 @@ describe('parseFragment', () => {
     expect(parseFragment('a.md', ok)).toEqual({
       file: 'a.md',
       bump: 'minor',
+      urgent: false,
       user: ['Thêm chế độ tối, tự đổi theo cài đặt của hệ điều hành'],
       developer: ['Add nativeTheme listener in main process and theme IPC channel'],
     })
@@ -52,5 +53,22 @@ describe('parseFragment', () => {
   it.each(bad)('rejects %s and names the file', (_name, text, msg) => {
     expect(() => parseFragment('feat-x.md', text)).toThrow(msg)
     expect(() => parseFragment('feat-x.md', text)).toThrow(/^feat-x\.md: /)
+  })
+})
+
+describe('parseFragment release flag', () => {
+  it('reads release: true', () => {
+    const text = ok.replace('bump: minor', 'bump: patch\nrelease: true')
+    expect(parseFragment('a.md', text).urgent).toBe(true)
+  })
+
+  it('reads release: false', () => {
+    const text = ok.replace('bump: minor', 'release: false\nbump: patch')
+    expect(parseFragment('a.md', text).urgent).toBe(false)
+  })
+
+  it('rejects other values', () => {
+    const text = ok.replace('bump: minor', 'bump: patch\nrelease: yes')
+    expect(() => parseFragment('a.md', text)).toThrow('release must be true or false')
   })
 })

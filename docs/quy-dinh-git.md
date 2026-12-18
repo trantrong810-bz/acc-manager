@@ -50,4 +50,4 @@ Theo **`docs/conventions/release-conventions.md`** (áp dụng từ 2026-12-18, 
 
 - Mỗi PR vào `main` ra một phiên bản SemVer `X.Y.Z` mới. PR thêm một fragment `changes/<nhánh>.md` (`bump`, `## User`, `## Developer`), rồi chạy `npm run release` để script tăng version và ghi `CHANGELOG.md` (lập trình viên) và `RELEASE_NOTES.md` (người dùng). Không ai sửa tay ba thứ đó.
 - Commit `chore(release): <version>` là commit cuối của nhánh; CI chạy `npm run release:check`.
-- Sau khi merge, workflow `release.yml` tự gắn tag `v<version>`, build Windows và tạo GitHub Release (publish thẳng) với nội dung từ `RELEASE_NOTES.md`.
+- Sau khi merge, workflow `release.yml` tự gắn tag `v<version>`. Chỉ khi tăng minor/major (hoặc bản patch có `release: true`, hoặc chạy tay) mới build Windows và tạo GitHub Release, nội dung gộp từ `RELEASE_NOTES.md` của mọi bản kể từ Release trước.

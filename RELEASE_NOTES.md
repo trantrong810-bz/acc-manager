@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.11.0 — 2026-12-19
+
+- Màn "Có gì mới" giờ hiện đủ thay đổi của mọi bản bạn chưa xem, không chỉ bản mới nhất.
+- Bản cập nhật trên GitHub chỉ ra khi có tính năng mới hoặc khi có bản sửa lỗi gấp, nên bạn ít phải cập nhật hơn; ghi chú cập nhật gộp đủ các thay đổi từ lần trước.
+
 ## 0.10.2 — 2026-12-19
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  collectNotes,
   extractNotes,
   htmlToText,
   isNewerVersion,
@@ -66,5 +67,49 @@ describe('shouldShowWhatsNew', () => {
     expect(shouldShowWhatsNew({ current: '0.2.0', lastShown: '0.3.0', freshInstall: false })).toBe(
       false,
     )
+  })
+})
+
+describe('collectNotes', () => {
+  const text = [
+    '# Ghi chú phát hành',
+    '',
+    '## 0.11.0 — 2026-12-21',
+    '',
+    '- Tính năng mới',
+    '',
+    '## 0.10.2 — 2026-12-20',
+    '',
+    '- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.',
+    '',
+    '## 0.10.1 — 2026-12-19',
+    '',
+    '- Sửa lỗi A',
+    '- Tính năng mới',
+    '',
+    '## 0.10.0 — 2026-12-18',
+    '',
+    '- Cũ',
+    '',
+  ].join('\n')
+
+  it('merges every version after `from` up to `to`, newest first, without duplicates', () => {
+    expect(collectNotes(text, '0.10.0', '0.11.0')).toEqual(['Tính năng mới', 'Sửa lỗi A'])
+  })
+
+  it('drops the "no visible change" line unless it is all there is', () => {
+    expect(collectNotes(text, '0.10.1', '0.10.2')).toEqual([
+      'Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.',
+    ])
+    expect(collectNotes(text, '0.10.1', '0.11.0')).toEqual(['Tính năng mới'])
+  })
+
+  it('takes only `to` when `from` is null', () => {
+    expect(collectNotes(text, null, '0.10.1')).toEqual(['Sửa lỗi A', 'Tính năng mới'])
+  })
+
+  it('returns nothing when no entry is in range', () => {
+    expect(collectNotes(text, '0.11.0', '0.11.0')).toEqual([])
+    expect(collectNotes(text, null, '0.12.0')).toEqual([])
   })
 })

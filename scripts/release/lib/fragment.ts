@@ -4,6 +4,8 @@ import { BUMPS, type Bump } from './version.ts'
 export interface Fragment {
   file: string
   bump: Bump
+  /** `release: true`: bản patch này phát hành ngay (sửa lỗi gấp). */
+  urgent: boolean
   user: string[]
   developer: string[]
 }
@@ -27,10 +29,19 @@ export function parseFragment(file: string, text: string): Fragment {
   const end = lines.indexOf('---', 1)
   if (end < 0) fail('front matter is not closed with ---')
   let bump: Bump | null = null
+  let urgent = false
   for (const line of lines.slice(1, end)) {
     if (line.trim() === '') continue
+    const r = /^release:\s*(\S+)\s*$/.exec(line)
+    if (r) {
+      if (r[1] !== 'true' && r[1] !== 'false') fail(`release must be true or false, got "${r[1]}"`)
+      urgent = r[1] === 'true'
+      continue
+    }
     const m = /^bump:\s*(\S+)\s*$/.exec(line)
-    if (!m) fail(`unknown front matter line "${line}" (only "bump: major|minor|patch")`)
+    if (!m) {
+      fail(`unknown front matter line "${line}" (only "bump: major|minor|patch" and "release: true")`)
+    }
     const value = m![1] as Bump
     if (!BUMPS.includes(value)) fail(`bump must be major, minor or patch, got "${m![1]}"`)
     bump = value
@@ -61,5 +72,5 @@ export function parseFragment(file: string, text: string): Fragment {
   if (!sections.has('Developer')) fail('missing section "## Developer"')
   const developer = sections.get('Developer')!
   if (developer.length === 0) fail('"## Developer" needs at least one bullet')
-  return { file, bump: bump!, user: sections.get('User')!, developer }
+  return { file, bump: bump!, urgent, user: sections.get('User')!, developer }
 }
