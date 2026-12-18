@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createMainWindowOptions } from './window-options'
 
 describe('createMainWindowOptions', () => {
-  const opts = createMainWindowOptions('/app/out/preload/index.mjs')
+  const opts = createMainWindowOptions('/app/out/preload/index.cjs')
 
   it('isolates the renderer from Node', () => {
     expect(opts.webPreferences?.contextIsolation).toBe(true)
@@ -12,7 +12,7 @@ describe('createMainWindowOptions', () => {
   })
 
   it('uses the given preload script', () => {
-    expect(opts.webPreferences?.preload).toBe('/app/out/preload/index.mjs')
+    expect(opts.webPreferences?.preload).toBe('/app/out/preload/index.cjs')
   })
 
   it('opens at a usable default size and stays hidden until ready', () => {

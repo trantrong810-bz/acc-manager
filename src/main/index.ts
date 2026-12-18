@@ -1,16 +1,25 @@
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { createMainWindowOptions } from './window-options'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
+const rendererFile = join(import.meta.dirname, '../renderer/index.html')
 
+// Chỉ cho cửa sổ chính ở lại trang của app: so khớp đúng origin (dev) hoặc đúng file (bản build).
 function isAppUrl(url: string): boolean {
-  return rendererUrl ? url.startsWith(rendererUrl) : url.startsWith('file://')
+  try {
+    const target = new URL(url)
+    if (rendererUrl) return target.origin === new URL(rendererUrl).origin
+    return target.protocol === 'file:' && target.pathname === pathToFileURL(rendererFile).pathname
+  } catch {
+    return false
+  }
 }
 
 function createWindow(): void {
   const win = new BrowserWindow(
-    createMainWindowOptions(join(import.meta.dirname, '../preload/index.mjs')),
+    createMainWindowOptions(join(import.meta.dirname, '../preload/index.cjs')),
   )
 
   win.on('ready-to-show', () => {
@@ -28,7 +37,7 @@ function createWindow(): void {
   if (rendererUrl) {
     void win.loadURL(rendererUrl)
   } else {
-    void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+    void win.loadFile(rendererFile)
   }
 }
 
