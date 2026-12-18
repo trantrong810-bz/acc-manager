@@ -59,7 +59,16 @@ Workflow chạy trên mỗi lần push vào `main` (và chạy tay được qua 
 
 Build thử trên máy: `npm run dist:win` (không đăng gì, ra `release/`). Thư mục `release/` nằm trong `.gitignore`. App đóng gói lưu dữ liệu ở `%APPDATA%\acc-manager`; thử thì chạy `release\win-unpacked\AccManager.exe --user-data-dir=<thư mục tạm>` để không đụng dữ liệu thật.
 
-## 5. Khi build lỗi
+## 5. Cập nhật trong app (electron-updater)
+
+- Chỉ bản cài mới kiểm tra (chạy dev thì không). Kiểm tra 10 giây sau khi mở app và mỗi 6 giờ, đọc `latest.yml` của GitHub Release mới nhất (cấu hình `app-update.yml` do electron-builder sinh từ mục `publish`).
+- Có bản mới thì hiện hộp thoại "Có bản cập nhật <version>" với các dòng ghi chú của GitHub Release (đã bỏ HTML, hiện như chữ thường). **Không tự tải**: chỉ tải khi người dùng bấm "Cập nhật"; "Để sau" giấu tới khi có thay đổi.
+- Tải xong: bản mới cài khi thoát app (`autoInstallOnAppQuit`), hoặc ngay nếu bấm "Khởi động lại ngay". Dữ liệu ở `%APPDATA%\acc-manager` không bị đụng.
+- Lỗi khi kiểm tra ngầm (mất mạng, không đọc được feed) chỉ ghi log, không làm phiền người dùng; lỗi khi đang tải thì hiện trong hộp thoại kèm nút "Thử lại".
+- **Repo phải cho đọc Releases công khai** (hoặc phát hành sang một repo công khai riêng): app không mang token, nên với repo private GitHub trả 404 và app không bao giờ thấy bản mới.
+- "Có gì mới": lần mở đầu tiên sau khi lên version mới, app hiện mục của `app.getVersion()` trong `RELEASE_NOTES.md` đi kèm (extraResources); mỗi version một lần (ghi `whatsNew.lastShown` trong bảng `settings`). Cài mới thì chỉ ghi nhận, không hiện.
+
+## 6. Khi build lỗi
 
 - Lỗi do môi trường (mạng, runner, GitHub tạm lỗi): mở run đó trên tab Actions và bấm **Re-run jobs**, hoặc chạy tay workflow Release trên `main`. **Không tăng version.** Workflow tự nhận ra tag đã gắn vào đúng commit mà bản phát hành chưa đủ file, nên build và đăng lại (ghi đè file cũ).
 - Phải sửa code hoặc cấu hình: sửa trong một PR mới, PR đó ra version mới như mọi PR khác. Tag của bản lỗi vẫn giữ; nếu GitHub Release của nó đã tạo dở, xoá release đó trên GitHub (giữ tag) để người dùng không tải phải bản thiếu file.

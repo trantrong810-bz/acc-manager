@@ -1,5 +1,5 @@
 # Phát hành sau khi merge vào main: gắn tag v<version>, build Windows, đăng GitHub Release.
-# Quy ước: docs/conventions/release-conventions.md mục 4–5.
+# Quy ước: docs/conventions/release-conventions.md mục 4 và 6.
 name: Release
 
 on:
