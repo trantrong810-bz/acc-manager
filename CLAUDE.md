@@ -7,7 +7,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 
 ## Trạng thái hiện tại (2026-12-18)
 - **Chỉ lập kế hoạch, chưa xây.** Chủ dự án đã nói rõ "Lên kế hoạch thôi. Chưa xây". Không viết code app cho tới khi chủ dự án đồng ý bắt đầu giai đoạn 1.
-- Kế hoạch đã chốt, không còn câu hỏi mở. Bước tiếp theo: chủ dự án duyệt để bắt đầu **giai đoạn 1 (bản mẫu, ~1 tuần)**.
+- Kế hoạch đã chốt, không còn câu hỏi mở. Bước tiếp theo: chủ dự án duyệt để bắt đầu **giai đoạn 1 (bản mẫu + MCP, ~9–10 ngày)**.
 
 ## Đọc gì
 1. `docs/quyet-dinh.md` — quyết định đã chốt. Đây là nguồn đúng nhất; nếu khác với ke-hoach.md thì theo file này.
@@ -24,6 +24,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - Thùng rác có khôi phục; chọn nhiều để xóa/khôi phục hàng loạt.
 - Khóa tạm bằng PIN 6 số; mở bằng PIN hoặc nhập đúng 3 tên đăng nhập đã lưu (có thể tắt); sai 5 lần → mật khẩu chính.
 - Giao diện tiếng Việt + tiếng Anh (i18next).
+- MCP server trên 127.0.0.1 (token) cho Claude/AI agent: quản lý, tab, đọc trang; tắt mặc định, bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký. Thao tác trên trang để sau.
 
 ## Ngoài phạm vi (cố ý)
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để lách phát hiện của nền tảng.

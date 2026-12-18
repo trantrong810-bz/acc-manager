@@ -20,6 +20,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | **Chọn nhiều** tài khoản (ô tick, Ctrl/Shift + bấm, Chọn tất cả) để xóa hàng loạt; trong Thùng rác chọn nhiều để khôi phục/xóa vĩnh viễn. |
 | 2026-12-18 | **Khóa tạm bằng PIN 6 số**. Mở khóa bằng PIN hoặc nhập đúng 3 tên đăng nhập đã lưu (không phân biệt hoa thường, không tính Thùng rác). Có công tắc tắt cách mở bằng 3 tên. Sai 5 lần → cần mật khẩu chính. Khởi động lại app luôn cần mật khẩu chính. |
 | 2026-12-18 | **Đã bỏ** tùy chọn "chỉ mở một tài khoản tại một thời điểm". |
+| 2026-12-18 | Thêm **MCP server** để Claude và AI agent khác điều khiển app, làm ngay trong **giai đoạn 1**: quản lý loại/tài khoản, mở/đóng/chuyển tab, đọc chữ và ảnh chụp trang. Tắt mặc định, bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký, khóa theo PIN (GĐ 2). Thao tác trên trang (bấm, gõ) để sau. Giai đoạn 1 thành ~9–10 ngày. |
 | 2026-12-18 | Toàn bộ tài liệu lưu trong repo này để tiếp tục được từ bất kỳ tài khoản Claude nào. |
 
 ## Ngoài phạm vi

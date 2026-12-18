@@ -115,13 +115,17 @@ Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa
 
 App chỉ tách phiên đăng nhập, giống nhiều profile Chrome; không thay đổi việc nền tảng cho phép hay không. Facebook chỉ cho mỗi người một tài khoản cá nhân và có thể khóa khi thấy nhiều tài khoản cùng máy, cùng IP. Với trang/tài khoản quảng cáo doanh nghiệp, cách chính thức là Meta Business Suite. Muse và dịch vụ khác cần xem điều khoản riêng trước khi chạy 100 tài khoản.
 
+## 7b. MCP cho Claude và AI agent khác
+
+App chạy kèm MCP server trên máy (chỉ 127.0.0.1, cần token) để Claude Desktop, Claude Code và agent khác quản lý tài khoản, mở/đóng tab và đọc trang. Tắt mặc định, bật theo loại/tài khoản; không có tool đọc cookie hay mật khẩu; xóa phải được duyệt trên app; mọi lệnh ghi nhật ký; khóa theo PIN từ giai đoạn 2. Thao tác trên trang (bấm, gõ) để sau vì rủi ro điều khoản chống tự động hóa. Chi tiết trong `giai-doan-1.md` mục 7.
+
 ## 8. Lộ trình
 
-Tổng ~5–6 tuần (ước lượng). Mỗi giai đoạn kết thúc bằng một lần chủ dự án dùng thử.
+Tổng ~6–7 tuần (ước lượng). Mỗi giai đoạn kết thúc bằng một lần chủ dự án dùng thử.
 
 | Giai đoạn | Thời gian | Nội dung | Kiểm tra cuối |
 |---|---|---|---|
-| 1. Bản mẫu | ~1 tuần | Thêm loại, tài khoản; tab, cách ly profile; đo RAM máy 8 GB | Thử 10 tài khoản Facebook |
+| 1. Bản mẫu | ~2 tuần | Thêm loại, tài khoản; tab, cách ly profile; đo RAM máy 8 GB; MCP cho Claude/AI agent (quản lý, tab, đọc trang). Chi tiết: `giai-doan-1.md` | Thử 10 tài khoản Facebook + điều khiển qua Claude |
 | 2. Bản dùng được | ~2 tuần | Mã hóa mật khẩu; ngủ tab, trần RAM; lưới, tìm kiếm, song ngữ; Thùng rác, chọn nhiều, khóa PIN | Dùng thật 1 tuần |
 | 3. Đồng bộ | ~1–2 tuần | Thư mục Google Drive; xuất/nhập cookie; khóa theo máy | Thử trên 2 máy |
 | 4. Hoàn thiện | ~1 tuần | Sao lưu, nhập Excel; trạng thái tài khoản; file cài `.exe` | — |
