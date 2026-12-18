@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { checkWritable, parseArgs, parseFiles, taskSection } from './ds-task.mjs'
+
+describe('ds-task', () => {
+  it('parses arguments with lists and defaults', () => {
+    const o = parseArgs([
+      '--plan',
+      'p.md',
+      '--task',
+      '2',
+      '--write',
+      'a.ts, b.ts',
+      '--read',
+      'c.ts',
+    ])
+    expect(o).toMatchObject({ plan: 'p.md', task: '2', write: ['a.ts', 'b.ts'], read: ['c.ts'] })
+    expect(o.model).toBe('deepseek-flash')
+    expect(o.maxCalls).toBe(3)
+  })
+
+  it('needs plan, task and write list', () => {
+    expect(() => parseArgs(['--plan', 'p.md'])).toThrow()
+  })
+
+  it('extracts only the requested task section', () => {
+    const plan = '# P\n\n## Task 1: A\nfoo\n\n## Task 2: B\nbar\n\n## Điều kiện xong đợt\nz'
+    expect(taskSection(plan, 2)).toBe('## Task 2: B\nbar')
+    expect(() => taskSection(plan, 9)).toThrow()
+  })
+
+  it('parses full-file blocks from the answer', () => {
+    const text =
+      'x\n=== FILE: src/a.ts ===\n```ts\nconst a = 1\n```\n\n=== FILE: src/b.tsx ===\n```\nb\n```\n'
+    expect(parseFiles(text)).toEqual([
+      { path: 'src/a.ts', content: 'const a = 1\n' },
+      { path: 'src/b.tsx', content: 'b\n' },
+    ])
+  })
+
+  it('refuses protected files, paths outside the repo and files not in the list', () => {
+    expect(() => checkWritable('src/shared/types.ts', ['src/shared/types.ts'])).toThrow(/protected/)
+    expect(() => checkWritable('src/main/mcp/server.ts', ['src/main/mcp/server.ts'])).toThrow(
+      /protected/,
+    )
+    expect(() => checkWritable('../x.ts', ['../x.ts'])).toThrow(/outside/)
+    expect(() => checkWritable('src/a.ts', ['src/b.ts'])).toThrow(/not in/)
+    expect(checkWritable('src/a.ts', ['src/a.ts'])).toBe('src/a.ts')
+  })
+})

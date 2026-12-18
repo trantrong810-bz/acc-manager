@@ -87,10 +87,16 @@ Bài học đợt 2: chạy V4-Pro, kiểu "mỗi task một subagent + subagent
 3. Claude review diff một lần cuối đợt; phần bảo mật Claude tự viết như cũ.
 
 **Token ít đi:**
-4. **Mỗi task một lần gọi `claude -p` riêng**, ngữ cảnh ngắn: prompt chỉ gồm mô tả task + đường dẫn các file liên quan; không nạp Superpowers (quy trình TDD đã nằm sẵn trong kế hoạch), không subagent, không review bằng agent. Giới hạn `--max-turns 40`.
+4. **Gọi thẳng API DeepSeek bằng `scripts/ds-task.mjs`, không qua agent Claude Code.** Agent phải gửi lại toàn bộ ngữ cảnh (~30.000 token hướng dẫn hệ thống + mọi file đã đọc) ở *mỗi bước*, task 20–30 bước là hàng triệu token; đợt 2 tốn ~11 triệu token vì cả 7 task chạy chung một phiên. Script chỉ gửi **một lần**: luật chung (cố định, được cache) + đoạn `## Task N` của kế hoạch + đúng các file trong `--read`/`--write` (thường 2.000–20.000 token). DeepSeek trả nguyên nội dung file; script ghi file, chạy prettier/eslint/typecheck/test của task, đỏ thì gửi lỗi đã cắt ngắn để sửa.
+   ```powershell
+   node scripts/ds-task.mjs --plan docs/plans/gd1-dot-3.md --task 2 --write <file sửa>,<file sửa> --read <file chỉ đọc> --test <file test>
+   ```
+   - Mỗi task tối đa 3 lần gọi (lần 3 dùng `deepseek-v4-pro`), trần 150.000 token; quá thì dừng, Claude làm nốt. `--dry-run` in ra đúng phần sẽ gửi để kiểm tra.
+   - Script từ chối ghi file ngoài `--write`, ngoài repo, hoặc file chỉ Claude được sửa. Khóa đọc từ `.env`, không in ra.
+   - Vì vậy mỗi task trong kế hoạch **phải ghi rõ** danh sách file được sửa, file cần đọc và file test.
 5. Model `deepseek-flash`. Task hỏng (kiểm tra đỏ) → chạy lại 1 lần với lỗi đính kèm → vẫn hỏng thì `deepseek-v4-pro` → vẫn hỏng thì Claude làm.
 6. Chạy **ngoài giờ cao điểm** của DeepSeek khi được (giờ cao điểm giá gấp đôi: 8h–11h và 13h–17h thứ 2–6, giờ Việt Nam, theo trang giá DeepSeek ngày 2026-12-18).
-7. Ghi số dư trước và sau mỗi đợt (`GET https://api.deepseek.com/user/balance`) và chi phí từng task (`--output-format json` trả `total_cost_usd`/usage) vào báo cáo đợt, để chủ dự án thấy chi phí thật.
+7. Ghi số dư trước và sau mỗi đợt (`GET https://api.deepseek.com/user/balance`) và token từng lần gọi (script ghi vào `%TEMP%\ds-usage.csv`: cache hit, miss, output) vào báo cáo đợt, để chủ dự án thấy chi phí thật.
 
 ## 6. Git và changelog
 

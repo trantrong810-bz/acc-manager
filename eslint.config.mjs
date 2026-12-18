@@ -22,7 +22,7 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', '*.config.{ts,mjs,js}'],
+    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', '*.config.{ts,mjs,js}', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: globals.node,
     },
