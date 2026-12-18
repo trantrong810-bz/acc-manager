@@ -35,6 +35,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
       port: 47821,
       url: 'http://127.0.0.1:47821/mcp',
       token: 'test-token',
+      bridge: { command: 'C:\\AccManager\\AccManager.exe', args: ['--mcp-stdio'] },
       error: null,
     }),
     setMcpEnabled: vi.fn(),

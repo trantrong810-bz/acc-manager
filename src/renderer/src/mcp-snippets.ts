@@ -6,18 +6,20 @@ export interface McpSnippets {
 }
 
 /**
- * Claude Code nói chuyện HTTP trực tiếp. Claude Desktop chỉ chạy MCP kiểu stdio cho máy cục bộ,
- * nên dùng cầu nối `mcp-remote` (npx tải về lần đầu).
+ * Claude Code nói chuyện HTTP trực tiếp (cần token). Claude Desktop chỉ chạy MCP kiểu stdio, nên chạy
+ * cầu nối có sẵn trong app (`AccManager.exe --mcp-stdio`); cầu nối tự đọc token trên máy, nên đoạn
+ * cấu hình này không chứa token.
  */
-export function mcpSnippets(url: string, token: string): McpSnippets {
+export function mcpSnippets(
+  url: string,
+  token: string,
+  bridge: { command: string; args: string[] },
+): McpSnippets {
   const claudeCode = `claude mcp add --transport http acc-manager ${url} --header "Authorization: Bearer ${token}"`
   const claudeDesktop = JSON.stringify(
     {
       mcpServers: {
-        'acc-manager': {
-          command: 'npx',
-          args: ['-y', 'mcp-remote', url, '--header', `Authorization: Bearer ${token}`],
-        },
+        'acc-manager': { command: bridge.command, args: bridge.args },
       },
     },
     null,
