@@ -39,6 +39,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | Claude Desktop kết nối qua cầu nối `npx mcp-remote` (đoạn cấu hình có sẵn trong màn MCP). Lệnh cầu nối riêng `AccManager.exe --mcp-stdio` dời sang đợt 8 (đóng gói). |
 | 2026-12-18 | Tool `get_tab_screenshot` chỉ chụp tab **đang hiện** trên màn hình (Windows không chụp được trang đang ẩn; thử thì treo); tab ẩn trả lỗi rõ "gọi switch_tab trước". |
 | 2026-12-18 | **Muse = muse.ai** (chủ dự án xác nhận). Việc agent cần làm với muse.ai: tạo ảnh/video và tải về. Chủ dự án muốn agent làm **ngay trên trang trong tab của từng tài khoản** (bấm, gõ, tải lên, chờ, tải về), **không qua API muse.ai**. Đợt 6–7 chưa làm thao tác trên trang; lớp tool MCP đã chừa chỗ: tool mới đi cùng đường lọc quyền (`visibleScope`), duyệt (`approve`) và nhật ký (`callTool`). Làm lúc nào (thêm đợt trong giai đoạn 1 hay ngay sau v0.1.0) chủ dự án chưa chọn. Việc agent làm trên Facebook chủ dự án sẽ lên kế hoạch sau. |
+| 2026-12-18 | Tách làm hai (chủ dự án yêu cầu): **`CHANGELOG.md` cho lập trình viên** (thay đổi kỹ thuật) và **`RELEASE_NOTES.md` cho người dùng** (nội dung changelog cũ chuyển sang đây). Cả hai vẫn do ChatGPT soạn theo prompt riêng, Claude đối chiếu rồi commit. Thay cho dòng "Changelog viết theo góc nhìn người dùng" ở trên. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.

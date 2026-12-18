@@ -22,7 +22,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 4. `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM.
 5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang áp dụng).
 6. `docs/quy-dinh-git.md` — quy định nhánh, commit, PR, phiên bản, changelog. Bắt buộc theo.
-7. `docs/prompts/changelog-chatgpt.md` — prompt soạn changelog bằng ChatGPT.
+7. `docs/prompts/changelog-dev-chatgpt.md`, `docs/prompts/release-notes-chatgpt.md` — prompt soạn changelog (lập trình viên) và ghi chú phát hành (người dùng) bằng ChatGPT.
 
 ## Tóm tắt kỹ thuật đã chốt
 - **Electron** (React + Node.js), đóng gói `.exe` bằng electron-builder, tự cập nhật.
@@ -44,5 +44,5 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để 
 - Ghi mọi quyết định mới vào `docs/quyet-dinh.md` (kèm ngày) và cập nhật `docs/ke-hoach.md` cho khớp, rồi commit.
 - Thư mục làm việc trên máy chủ dự án: `D:\dev\acc-manager`.
 - **Mọi tài liệu phải nằm trong repo này** (đồng bộ với `D:\dev\acc-manager`), để chủ dự án tiếp tục được bằng bất kỳ tài khoản Claude nào. Không để tài liệu chỉ ở nơi khác.
-- Git theo `docs/quy-dinh-git.md`. Changelog (`CHANGELOG.md`) luôn soạn bằng ChatGPT theo prompt trong `docs/prompts/`.
+- Git theo `docs/quy-dinh-git.md`. `CHANGELOG.md` (cho lập trình viên) và `RELEASE_NOTES.md` (cho người dùng) luôn soạn bằng ChatGPT theo prompt trong `docs/prompts/`.
 - Không bao giờ commit `.env` hay khóa API (`DEEPSEEK_API_KEY` nằm trong `D:\dev\acc-manager\.env`, đã có trong `.gitignore`).

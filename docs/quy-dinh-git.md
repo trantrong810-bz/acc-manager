@@ -47,12 +47,16 @@ Lý do chọn tiếng Anh: công cụ (commitlint, sinh changelog, GitHub) và c
 ## 5. Phiên bản và phát hành
 
 - Đánh số theo SemVer, đang ở `0.x`: `0.MINOR.PATCH`. Hết giai đoạn 1 là `v0.1.0`; sửa lỗi sau vòng thử là `v0.1.1`.
-- Phát hành: cập nhật `CHANGELOG.md` (mục 6) và `version` trong `package.json` trong cùng một PR `chore(release): v0.1.0`; gộp xong gắn tag `v0.1.0` trên `main`; tạo GitHub Release đính file `.exe`, nội dung lấy từ changelog.
+- Phát hành: cập nhật `CHANGELOG.md`, `RELEASE_NOTES.md` (mục 6) và `version` trong `package.json` trong cùng một PR `chore(release): v0.1.0`; gộp xong gắn tag `v0.1.0` trên `main`; tạo GitHub Release đính file `.exe`, nội dung lấy từ `RELEASE_NOTES.md`.
 
-## 6. Changelog (góc nhìn người dùng)
+## 6. Changelog (lập trình viên) và ghi chú phát hành (người dùng)
 
-- File `CHANGELOG.md` ở gốc repo, theo kiểu [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), **tiếng Việt**, viết cho người dùng app chứ không cho lập trình viên.
-- Các mục: **Mới**, **Thay đổi**, **Sửa lỗi**, **Đã bỏ**, **Bảo mật**. Mục `[Chưa phát hành]` luôn ở trên cùng.
-- Viết điều người dùng thấy và làm được ("Mở được 10 tài khoản Facebook cùng lúc mà không bị đăng xuất nhau"), không viết tên hàm, tên file, hay việc nội bộ (refactor, test, CI).
-- Ai soạn: **ChatGPT trên Chrome của chủ dự án**, theo prompt cố định `docs/prompts/changelog-chatgpt.md`. Đầu vào chỉ gồm tiêu đề PR và mục "Ghi chú cho người dùng", không gửi code hay dữ liệu thật. Claude đối chiếu bản nháp với danh sách PR (không bỏ sót, không bịa) rồi commit.
-- Khi nào: cuối mỗi đợt (cập nhật mục Chưa phát hành) và khi phát hành (đổi thành số phiên bản + ngày).
+Hai file riêng ở gốc repo, cùng kiểu [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), **tiếng Việt**, mục `[Chưa phát hành]` luôn ở trên cùng:
+
+| File | Cho ai | Nội dung | Các mục | Prompt |
+|---|---|---|---|---|
+| `CHANGELOG.md` | Lập trình viên (Claude, DeepSeek, người làm tiếp) | Thay đổi kỹ thuật: module, kênh IPC, tool MCP, migration SQLite, phụ thuộc, phá vỡ tương thích, số PR | **Thêm**, **Thay đổi**, **Sửa lỗi**, **Bỏ**, **Bảo mật**, **Nội bộ** | `docs/prompts/changelog-dev-chatgpt.md` |
+| `RELEASE_NOTES.md` | Người dùng app | Điều người dùng thấy và làm được ("Mở được 10 tài khoản Facebook cùng lúc mà không bị đăng xuất nhau"), không tên hàm, tên file hay việc nội bộ | **Mới**, **Thay đổi**, **Sửa lỗi**, **Đã bỏ**, **Bảo mật** | `docs/prompts/release-notes-chatgpt.md` |
+
+- Ai soạn: **ChatGPT trên Chrome của chủ dự án**, theo hai prompt cố định trên. Đầu vào: danh sách commit, tiêu đề PR, mục "Làm gì" (cho changelog) và "Ghi chú cho người dùng" (cho ghi chú phát hành); không gửi code, khóa hay dữ liệu thật. Claude đối chiếu bản nháp với danh sách PR (không bỏ sót, không bịa) rồi commit.
+- Khi nào: cuối mỗi đợt (cập nhật mục Chưa phát hành của cả hai file) và khi phát hành (đổi thành số phiên bản + ngày).
