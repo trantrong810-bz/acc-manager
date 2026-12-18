@@ -1,5 +1,7 @@
-// KHUNG – DeepSeek viết thân. Không đổi tên/props.
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Account, AccountType, McpStatus } from '../../../shared/types'
+import { MASKED_TOKEN, mcpSnippets } from '../mcp-snippets'
 
 export interface McpSettingsProps {
   status: McpStatus
@@ -14,26 +16,157 @@ export interface McpSettingsProps {
   onCopy: (text: string) => void
 }
 
-/**
- * <section className="mcp-settings" aria-labelledby=…> gồm, theo thứ tự:
- * 1. <h2> t('mcp.title').
- * 2. Ô chọn (checkbox) nhãn t('mcp.enable'), checked = status.enabled, đổi → onSetEnabled(checked).
- *    Dòng trạng thái <p className="mcp-state">: running → t('mcp.running', { url });
- *    enabled && !running → t('mcp.error', { error: status.error ?? '' }); còn lại t('mcp.stopped').
- * 3. Ô số nhãn t('mcp.port') (mặc định String(status.port)) + nút t('mcp.savePort'): bấm → onSetPort(số);
- *    nút bị disabled khi không phải số nguyên 1024–65535 hoặc bằng status.port.
- * 4. Mã truy cập: nhãn t('mcp.token'), hiện MASKED_TOKEN (từ ../mcp-snippets) cho tới khi bấm
- *    nút t('mcp.showToken') (bấm lại: t('mcp.hideToken')). Nút t('mcp.regenerate') → onRegenerateToken().
- * 5. <h3> t('mcp.connect'); hai khối: nhãn t('mcp.claudeCode') và t('mcp.claudeDesktop'), mỗi khối một <pre>
- *    hiện đoạn từ mcpSnippets(status.url, mã) — khi đang che thì dùng MASKED_TOKEN làm mã —
- *    và nút t('mcp.copy') (aria-label `${t('mcp.copy')}: ${nhãn khối}`) → onCopy(đoạn với mã THẬT).
- * 6. <h3> t('mcp.scope'), <p> t('mcp.scopeHint'). Không có loại → t('mcp.noTypes').
- *    Mỗi loại: checkbox nhãn type.name, checked type.mcpEnabled → onSetTypeMcp(type.id, checked);
- *    bên dưới, mỗi tài khoản của loại (theo thứ tự `accounts`): checkbox nhãn account.label,
- *    checked account.mcpEnabled, disabled khi loại chưa bật → onSetAccountMcp(account.id, checked).
- * 7. <p className="mcp-note"> t('mcp.note').
- */
+function parsePort(value: string): number | null {
+  const trimmed = value.trim()
+  if (!/^\d+$/.test(trimmed)) return null
+  const port = Number(trimmed)
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) return null
+  return port
+}
+
 export function McpSettings(props: McpSettingsProps) {
-  void props
-  return null
+  const {
+    status,
+    types,
+    accounts,
+    onSetEnabled,
+    onSetPort,
+    onRegenerateToken,
+    onSetTypeMcp,
+    onSetAccountMcp,
+    onCopy,
+  } = props
+  const { t } = useTranslation()
+  const [portText, setPortText] = useState(String(status.port))
+  const [showToken, setShowToken] = useState(false)
+
+  const parsedPort = parsePort(portText)
+  const portIsValid =
+    parsedPort !== null && parsedPort >= 1024 && parsedPort <= 65535 && parsedPort !== status.port
+  const shownToken = showToken ? status.token : MASKED_TOKEN
+  const shownSnippets = mcpSnippets(status.url, shownToken)
+  const realSnippets = mcpSnippets(status.url, status.token)
+
+  const stateText = status.running
+    ? t('mcp.running', { url: status.url })
+    : status.enabled
+      ? t('mcp.error', { error: status.error ?? '' })
+      : t('mcp.stopped')
+
+  const blocks = [
+    {
+      key: 'claudeCode',
+      label: t('mcp.claudeCode'),
+      shown: shownSnippets.claudeCode,
+      real: realSnippets.claudeCode,
+    },
+    {
+      key: 'claudeDesktop',
+      label: t('mcp.claudeDesktop'),
+      shown: shownSnippets.claudeDesktop,
+      real: realSnippets.claudeDesktop,
+    },
+  ]
+
+  return (
+    <section className="mcp-settings" aria-labelledby="mcp-settings-title">
+      <h2 id="mcp-settings-title">{t('mcp.title')}</h2>
+
+      <label>
+        <input
+          type="checkbox"
+          checked={status.enabled}
+          onChange={(event) => onSetEnabled(event.target.checked)}
+        />
+        <span>{t('mcp.enable')}</span>
+      </label>
+      <p className="mcp-state">{stateText}</p>
+
+      <div>
+        <label>
+          <span>{t('mcp.port')}</span>
+          <input
+            type="number"
+            min={1024}
+            max={65535}
+            value={portText}
+            onChange={(event) => setPortText(event.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={!portIsValid}
+          onClick={() => {
+            if (parsedPort !== null) onSetPort(parsedPort)
+          }}
+        >
+          {t('mcp.savePort')}
+        </button>
+      </div>
+
+      <div>
+        <span>{t('mcp.token')}</span>
+        <code className="mcp-token">{shownToken}</code>
+        <button type="button" onClick={() => setShowToken((value) => !value)}>
+          {showToken ? t('mcp.hideToken') : t('mcp.showToken')}
+        </button>
+        <button type="button" onClick={onRegenerateToken}>
+          {t('mcp.regenerate')}
+        </button>
+      </div>
+
+      <h3>{t('mcp.connect')}</h3>
+      {blocks.map((block) => (
+        <div key={block.key}>
+          <p>{block.label}</p>
+          <pre className="mcp-snippet">{block.shown}</pre>
+          <button
+            type="button"
+            aria-label={`${t('mcp.copy')}: ${block.label}`}
+            onClick={() => onCopy(block.real)}
+          >
+            {t('mcp.copy')}
+          </button>
+        </div>
+      ))}
+
+      <h3>{t('mcp.scope')}</h3>
+      <p>{t('mcp.scopeHint')}</p>
+      {types.length === 0 ? (
+        <p>{t('mcp.noTypes')}</p>
+      ) : (
+        <div className="mcp-scope">
+          {types.map((type) => (
+            <div key={type.id}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={type.mcpEnabled}
+                  onChange={(event) => onSetTypeMcp(type.id, event.target.checked)}
+                />
+                <span>{type.name}</span>
+              </label>
+              <div>
+                {accounts
+                  .filter((account) => account.typeId === type.id)
+                  .map((account) => (
+                    <label key={account.id}>
+                      <input
+                        type="checkbox"
+                        checked={account.mcpEnabled}
+                        disabled={!type.mcpEnabled}
+                        onChange={(event) => onSetAccountMcp(account.id, event.target.checked)}
+                      />
+                      <span>{account.label}</span>
+                    </label>
+                  ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className="mcp-note">{t('mcp.note')}</p>
+    </section>
+  )
 }
