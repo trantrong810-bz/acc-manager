@@ -10,6 +10,7 @@ import {
   validateNavUrl,
   validateQuery,
   validateRect,
+  validateTestTabCount,
 } from './validation'
 
 describe('validateId', () => {
@@ -126,5 +127,16 @@ describe('validateRect', () => {
     expect(() => validateRect({ x: 0, y: 0, width: Infinity, height: 1 })).toThrow(/rect/)
     expect(() => validateRect({ x: 0, y: 0, width: 1, height: 1, z: 1 })).toThrow(/rect/)
     expect(() => validateRect('x')).toThrow(/rect/)
+  })
+})
+
+describe('validateTestTabCount', () => {
+  it('accepts integers from 1 to 60', () => {
+    expect(validateTestTabCount(1)).toBe(1)
+    expect(validateTestTabCount(60)).toBe(60)
+  })
+  it('rejects anything else', () => {
+    for (const v of [0, 61, 2.5, '10', null, NaN])
+      expect(() => validateTestTabCount(v)).toThrow(/count/)
   })
 })

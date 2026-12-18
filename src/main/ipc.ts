@@ -11,6 +11,7 @@ import {
   validateNavUrl,
   validateQuery,
   validateRect,
+  validateTestTabCount,
 } from '../shared/validation'
 import type { TabManager } from './tabs'
 
@@ -27,7 +28,14 @@ export type TabController = Pick<
   | 'goForward'
   | 'reload'
   | 'setArea'
+  | 'has'
 >
+
+/** Đo RAM: lần đo mới nhất và xuất CSV (main tự mở hộp thoại lưu). */
+export interface MetricsController {
+  latest(): unknown
+  exportCsv(): Promise<string | null>
+}
 
 export class UntrustedSenderError extends Error {
   override name = 'UntrustedSenderError'
@@ -42,6 +50,7 @@ export function registerIpc(
   repo: Repository,
   isTrustedUrl: (url: string) => boolean,
   tabs: TabController,
+  metrics: MetricsController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -84,4 +93,17 @@ export function registerIpc(
   handle(IPC.tabsForward, (id) => tabs.goForward(validateId(id)))
   handle(IPC.tabsReload, (id) => tabs.reload(validateId(id)))
   handle(IPC.tabsSetArea, (rect) => tabs.setArea(validateRect(rect)))
+  handle(IPC.tabsOpenTest, (n) => {
+    const count = validateTestTabCount(n)
+    const typeOrder = new Map(repo.listAccountTypes().map((t, i) => [t.id, i]))
+    const candidates = repo
+      .listAccounts()
+      .filter((a) => typeOrder.has(a.typeId) && !tabs.has(a.id))
+      .sort((a, b) => typeOrder.get(a.typeId)! - typeOrder.get(b.typeId)!)
+      .slice(0, count)
+    for (const a of candidates) tabs.open(a.id)
+    return candidates.length
+  })
+  handle(IPC.metricsLatest, () => metrics.latest())
+  handle(IPC.metricsExportCsv, () => metrics.exportCsv())
 }

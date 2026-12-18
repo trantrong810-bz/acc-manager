@@ -61,3 +61,24 @@ export interface Rect {
   width: number
   height: number
 }
+
+/** RAM của một tab (tiến trình trang web của tài khoản), KB. */
+export interface TabMemory {
+  accountId: number
+  label: string
+  /** null nếu trang chưa có tiến trình (đang tạo). */
+  pid: number | null
+  memoryKB: number
+}
+
+/** Một lần đo (mỗi 5 giây). Đơn vị KB. */
+export interface MetricsSample {
+  /** ISO 8601. */
+  time: string
+  tabCount: number
+  tabs: TabMemory[]
+  /** Tổng RAM mọi tiến trình của app (gồm giao diện, GPU, các tab). */
+  appMemoryKB: number
+  freeSystemKB: number
+  totalSystemKB: number
+}

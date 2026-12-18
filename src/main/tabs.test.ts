@@ -22,6 +22,7 @@ class FakeWebContents extends EventEmitter {
     goBack: vi.fn(),
     goForward: vi.fn(),
   }
+  getOSProcessId = vi.fn(() => 4242)
   getURL = () => this.url
   getTitle = () => 'Title'
   isLoading = () => false
@@ -142,6 +143,19 @@ describe('TabManager', () => {
     expect(views[0]!.webContents.navigationHistory.goBack).toHaveBeenCalled()
     expect(views[0]!.webContents.navigationHistory.goForward).not.toHaveBeenCalled()
     expect(views[0]!.webContents.reload).toHaveBeenCalled()
+  })
+})
+
+describe('TabManager.processes', () => {
+  it('lists open tabs with their page process ids', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.open(2)
+    views[1]!.webContents.getOSProcessId.mockReturnValue(0)
+    expect(tabs.processes()).toEqual([
+      { accountId: 1, pid: 4242 },
+      { accountId: 2, pid: null },
+    ])
   })
 })
 

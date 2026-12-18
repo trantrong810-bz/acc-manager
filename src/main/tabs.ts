@@ -72,6 +72,14 @@ export class TabManager {
     }
   }
 
+  /** Tab đang mở theo thứ tự, kèm pid tiến trình trang (null nếu chưa có). */
+  processes(): { accountId: number; pid: number | null }[] {
+    return [...this.tabs].map(([accountId, view]) => {
+      const pid = view.webContents.getOSProcessId()
+      return { accountId, pid: pid > 0 ? pid : null }
+    })
+  }
+
   has(accountId: number): boolean {
     return this.tabs.has(accountId)
   }

@@ -1,10 +1,12 @@
-import { app, BrowserWindow, ipcMain, session, WebContentsView } from 'electron'
-import { mkdirSync } from 'node:fs'
+import { app, BrowserWindow, dialog, ipcMain, session, WebContentsView } from 'electron'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { freemem, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
 import { IPC_EVENTS } from '../shared/ipc-contract'
+import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import { cleanUserAgent, setupAccountSession } from './partitions'
 import { createRepository } from './repository'
 import { TabManager } from './tabs'
@@ -66,10 +68,42 @@ void app.whenReady().then(() => {
       return type ? { uid: account.uid, homeUrl: type.homeUrl } : null
     },
   })
-  registerIpc(ipcMain, repo, (url) => isAppUrl(url, rendererUrl, rendererFile), tabs)
+  const recorder = new MetricsRecorder({
+    collect: () => {
+      const labels = new Map(repo.listAccounts().map((a) => [a.id, a.label]))
+      return buildSample({
+        now: new Date(),
+        processes: app.getAppMetrics(),
+        tabs: tabs.processes().map((t) => ({ ...t, label: labels.get(t.accountId) ?? '' })),
+        freeSystemKB: Math.round(freemem() / 1024),
+        totalSystemKB: Math.round(totalmem() / 1024),
+      })
+    },
+    publish: (sample) => {
+      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.metricsSample, sample)
+    },
+  })
+  const metrics = {
+    latest: () => recorder.latest(),
+    exportCsv: async (): Promise<string | null> => {
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
+      const result = await dialog.showSaveDialog(win, {
+        defaultPath: join(app.getPath('documents'), `acc-manager-ram-${stamp}.csv`),
+        filters: [{ name: 'CSV', extensions: ['csv'] }],
+      })
+      if (result.canceled || !result.filePath) return null
+      writeFileSync(result.filePath, toCsv(recorder.history()), 'utf8')
+      return result.filePath
+    },
+  }
+  registerIpc(ipcMain, repo, (url) => isAppUrl(url, rendererUrl, rendererFile), tabs, metrics)
+  win.webContents.once('did-finish-load', () => recorder.start())
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
-  win.on('close', () => tabs.closeAll())
+  win.on('close', () => {
+    recorder.stop()
+    tabs.closeAll()
+  })
   app.on('will-quit', () => db.close())
 })
 

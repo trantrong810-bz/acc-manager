@@ -6,6 +6,7 @@ import type {
   AccountTypePatch,
   NewAccount,
   NewAccountType,
+  MetricsSample,
   Rect,
   TabsSnapshot,
 } from './types'
@@ -29,11 +30,15 @@ export const IPC = {
   tabsForward: 'tabs:forward',
   tabsReload: 'tabs:reload',
   tabsSetArea: 'tabs:setArea',
+  tabsOpenTest: 'tabs:openTest',
+  metricsLatest: 'metrics:latest',
+  metricsExportCsv: 'metrics:exportCsv',
 } as const
 
 /** Kênh main → renderer (không phải invoke). */
 export const IPC_EVENTS = {
   tabsChanged: 'tabs:changed',
+  metricsSample: 'metrics:sample',
 } as const
 
 /**
@@ -82,8 +87,20 @@ export interface TabsApi {
   onTabsChanged: (listener: (snapshot: TabsSnapshot) => void) => () => void
 }
 
+/** Đo RAM. */
+export interface MetricsApi {
+  /** Lần đo mới nhất (null nếu chưa đo lần nào). */
+  getMetrics: () => Promise<MetricsSample | null>
+  /** Mỗi 5 giây main gửi một lần đo. Trả hàm hủy đăng ký. */
+  onMetrics: (listener: (sample: MetricsSample) => void) => () => void
+  /** Mở hộp thoại lưu file và ghi lịch sử đo (tối đa 1 giờ gần nhất) ra CSV. Trả đường dẫn, hoặc null nếu người dùng hủy. */
+  exportMetricsCsv: () => Promise<string | null>
+  /** Mở tab cho tối đa n tài khoản đang có mà chưa mở (theo thứ tự ở thanh bên), n từ 1 đến 60. Trả số tab đã mở thêm. */
+  openTestTabs: (n: number) => Promise<number>
+}
+
 /** Toàn bộ `window.api`. */
-export type AppApi = AccApi & TabsApi
+export type AppApi = AccApi & TabsApi & MetricsApi
 
 export class NotFoundError extends Error {
   override name = 'NotFoundError'

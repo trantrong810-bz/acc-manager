@@ -23,6 +23,10 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     reload: vi.fn().mockResolvedValue(undefined),
     setTabArea: vi.fn().mockResolvedValue(undefined),
     onTabsChanged: vi.fn(() => () => undefined),
+    getMetrics: vi.fn().mockResolvedValue(null),
+    onMetrics: vi.fn(() => () => undefined),
+    exportMetricsCsv: vi.fn().mockResolvedValue(null),
+    openTestTabs: vi.fn().mockResolvedValue(0),
     ...overrides,
   }
 }
