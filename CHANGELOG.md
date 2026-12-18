@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0 — 2026-12-19
+
+### Developer
+
+- `validateMasterPassword` now requires exactly 6 ASCII digits (`MASTER_PASSWORD_DIGITS`, `isMasterPassword`); unlock attempts keep the old length-only check so existing vaults still open.
+- Vault retry policy: `retryDelayAfter(n)` = 60 s after 5 consecutive failures, 300 s after every further 5; counter and deadline persisted in settings (`vault.failures`, `vault.blockedUntil`), deadline clamped to now + 5 min if the clock moves back.
+- LockScreen/SecurityScreen new-password fields: `inputMode="numeric"`, `maxLength={6}`; i18n texts updated. E2E master password is now `246813`; vault e2e waits up to 75 s.
+- No Windows/DPAPI binding and no recovery code (owner decision 2026-12-19).
+
+### Commits
+
+#### Features
+
+- 6924094 feat(security): six-digit master password with persisted retry delays
+
 ## 0.9.0 — 2026-12-19
 
 ### Developer

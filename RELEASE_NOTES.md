@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.10.0 — 2026-12-19
+
+- Mật khẩu chính khi tạo mới hoặc thay đổi phải gồm đúng 6 chữ số; ô nhập tối đa 6 ký tự.
+- Mật khẩu cũ vẫn sử dụng được cho đến khi bạn thay đổi mật khẩu.
+- Nhập sai mật khẩu 5 lần liên tiếp sẽ bị khóa trong 1 phút; 5 lần sai tiếp theo bị khóa 5 phút và mỗi 5 lần sai sau đó tiếp tục bị khóa 5 phút.
+- Thời gian khóa vẫn được duy trì khi bạn tắt và mở lại ứng dụng.
+- Nhập đúng mật khẩu sẽ đặt lại số lần nhập sai về 0.
+
 ## 0.9.0 — 2026-12-19
 
 - Tự động có sẵn hai loại tài khoản Facebook và Muse khi mở app lần đầu, không cần tạo thủ công.
