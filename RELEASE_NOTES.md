@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.3.0 — 2026-12-18
+
+- App tự động kiểm tra phiên bản mới khi khởi động và thông báo khi có bản cập nhật.
+- Hiển thị số phiên bản và ghi chú thay đổi; người dùng có thể cập nhật ngay hoặc để sau.
+- Bản cập nhật được tải về và cài đặt khi khởi động lại app.
+- Sau khi cập nhật, hiển thị màn hình "Có gì mới" trong lần mở app đầu tiên; mỗi phiên bản chỉ hiển thị một lần.
+- Giữ nguyên dữ liệu tài khoản sau khi cập nhật.
+
 ## 0.2.0 — 2026-12-18
 
 - Có file cài đặt AccManager (.exe) dành cho Windows, có thể tải về và cài đặt trực tiếp từ trang Releases trên GitHub.
