@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.8.2 — 2026-12-19
+
+- File cài đặt .exe và .msi có dung lượng nhỏ hơn: chỉ giữ tiếng Việt và tiếng Anh cho trình duyệt bên trong, nén mạnh hơn.
+- Bộ cài .exe vẫn đầy đủ, có thể cài đặt khi không có mạng mà không cần tải thêm dữ liệu.
+- Khi tự cập nhật, Tabby chỉ tải phần thay đổi thay vì tải lại toàn bộ bộ cài.
+
 ## 0.8.1 — 2026-12-19
 
 - Thay biểu tượng tạm chữ T bằng biểu tượng mới hình vòng xoáy ba màu đỏ, tím và vàng.
