@@ -16,6 +16,8 @@ async function renderApp() {
       <App />
     </I18nextProvider>,
   )
+  // Màn chính chỉ hiện sau khi nạp xong trạng thái khóa.
+  await screen.findByLabelText('Ngôn ngữ')
 }
 
 describe('App updates and what is new', () => {

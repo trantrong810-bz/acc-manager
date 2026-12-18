@@ -17,6 +17,14 @@ export interface Account {
   uid: string
   label: string
   username: string | null
+  /** Ghi chú, chữ thường (không mã hóa, để tìm kiếm được). */
+  notes: string
+  /** Nhãn, đã cắt khoảng trắng, không trùng. */
+  tags: string[]
+  /** Đã lưu mật khẩu (mật khẩu không bao giờ gửi sang giao diện). */
+  hasPassword: boolean
+  /** Đã lưu khóa 2FA (TOTP). */
+  hasTotp: boolean
   sortOrder: number
   mcpEnabled: boolean
   updatedAt: string
@@ -34,6 +42,8 @@ export interface NewAccount {
   typeId: number
   label: string
   username?: string | null
+  notes?: string
+  tags?: string[]
 }
 
 export type AccountPatch = Partial<Omit<NewAccount, 'typeId'>>
@@ -126,4 +136,36 @@ export type UpdateState =
 export interface WhatsNew {
   version: string
   notes: string[]
+}
+
+/**
+ * Đổi bí mật của tài khoản (main mã hóa trước khi ghi). Không có khóa = giữ nguyên,
+ * `null` hoặc chuỗi rỗng = xóa. `totpSecret` nhận khóa base32 hoặc link `otpauth://`.
+ */
+export interface AccountSecretsPatch {
+  password?: string | null
+  totpSecret?: string | null
+}
+
+/** Trường được sao chép; main tự ghi clipboard và xóa sau 30 giây. */
+export type CopyField = 'username' | 'password' | 'totp'
+
+/** Mã 2FA hiện tại. */
+export interface TotpCode {
+  code: string
+  /** Số giây mã còn dùng được (1–30). */
+  secondsLeft: number
+}
+
+/**
+ * Trạng thái kho mã hóa.
+ * - `setup`: chưa có mật khẩu chính (lần đầu mở app).
+ * - `locked`: phải nhập mật khẩu chính. `retryAfterMs` > 0 khi sai nhiều lần, phải chờ.
+ * - `unlocked`: đang dùng.
+ */
+export interface VaultStatus {
+  state: 'setup' | 'locked' | 'unlocked'
+  retryAfterMs: number
+  /** Tự khóa sau N phút máy không được dùng; 0 = tắt. */
+  autoLockMinutes: number
 }

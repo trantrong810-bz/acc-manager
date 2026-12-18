@@ -23,6 +23,10 @@ const acc = (id: number, label: string): Account => ({
   uid: `uid-${id}`,
   label,
   username: null,
+  notes: '',
+  tags: [],
+  hasPassword: false,
+  hasTotp: false,
   sortOrder: id,
   mcpEnabled: false,
   updatedAt: '2026-12-18T00:00:00.000Z',
@@ -88,7 +92,75 @@ describe('account forms', () => {
     expect(window.api.updateAccount).toHaveBeenCalledWith(10, {
       label: 'Tài khoản chính',
       username: 'me@x.vn',
+      notes: '',
+      tags: [],
     })
+    // Không nhập gì vào ô mật khẩu / 2FA thì không đụng tới bí mật đã lưu.
+    expect(window.api.setAccountSecrets).not.toHaveBeenCalled()
+  })
+
+  it('adds an account with notes, tags, password and 2FA key', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
+    const dialog = screen.getByRole('dialog', { name: 'Thêm tài khoản' })
+    const d = within(dialog)
+    await user.type(d.getByLabelText('Tên hiển thị'), 'FB mới')
+    await user.type(d.getByLabelText('Ghi chú'), 'mua tháng 12')
+    await user.type(d.getByLabelText('Nhãn (cách nhau bằng dấu phẩy)'), 'vip, shop ,, ')
+    const pw = d.getByLabelText('Mật khẩu')
+    expect(pw.getAttribute('type')).toBe('password')
+    await user.type(pw, 'p@ss')
+    await user.type(
+      d.getByLabelText('Khóa 2FA (base32 hoặc link otpauth://)'),
+      'jbsw y3dp ehpk 3pxp',
+    )
+    await user.click(d.getByRole('button', { name: 'Lưu' }))
+    expect(window.api.createAccount).toHaveBeenCalledWith({
+      typeId: 1,
+      label: 'FB mới',
+      username: '',
+      notes: 'mua tháng 12',
+      tags: ['vip', 'shop'],
+    })
+    expect(window.api.setAccountSecrets).toHaveBeenCalledWith(12, {
+      password: 'p@ss',
+      totpSecret: 'jbsw y3dp ehpk 3pxp',
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('checks the 2FA key before saving anything', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
+    const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
+    await user.type(d.getByLabelText('Tên hiển thị'), 'FB mới')
+    await user.type(d.getByLabelText('Khóa 2FA (base32 hoặc link otpauth://)'), '123')
+    await user.click(d.getByRole('button', { name: 'Lưu' }))
+    expect((await d.findByRole('alert')).textContent).toMatch(/^Khóa 2FA phải là chuỗi base32/)
+    expect(window.api.createAccount).not.toHaveBeenCalled()
+  })
+
+  it('keeps saved secrets unless the user types a new one or ticks remove', async () => {
+    window.api = createMockApi({
+      ...window.api,
+      listAccounts: vi
+        .fn()
+        .mockResolvedValue([{ ...acc(10, 'Tài khoản 1'), hasPassword: true, hasTotp: true }]),
+      setAccountSecrets: vi.fn().mockResolvedValue(acc(10, 'Tài khoản 1')),
+    })
+    const user = userEvent.setup()
+    await renderApp()
+    const row = screen.getByText('Tài khoản 1').closest('li')!
+    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
+    await user.click(within(row).getByRole('button', { name: 'Sửa' }))
+    const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))
+    expect(d.getByText('Đã lưu mật khẩu. Để trống để giữ nguyên.')).toBeTruthy()
+    expect(d.getByText('Đã lưu khóa 2FA. Để trống để giữ nguyên.')).toBeTruthy()
+    await user.click(d.getByLabelText('Xóa mật khẩu đã lưu'))
+    await user.click(d.getByRole('button', { name: 'Lưu' }))
+    expect(window.api.setAccountSecrets).toHaveBeenCalledWith(10, { password: null })
   })
 
   it('warns how many accounts go with a deleted type and deletes only after confirming', async () => {

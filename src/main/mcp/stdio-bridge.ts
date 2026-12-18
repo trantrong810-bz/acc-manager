@@ -32,6 +32,8 @@ export const MSG_MCP_OFF =
   'MCP is turned off in AccManager: open AccManager → "MCP cho AI" and tick "Bật MCP server".'
 export const MSG_NOT_RUNNING =
   'AccManager is not running (or its MCP server is not listening): open AccManager and keep it running.'
+export const MSG_LOCKED =
+  'AccManager is not running or has not been unlocked yet: open AccManager and enter the master password.'
 export const MSG_BAD_TOKEN =
   'AccManager rejected the bridge (the token changed or the port is used by another program): open AccManager → "MCP cho AI" and check the server state.'
 
@@ -54,8 +56,9 @@ export function readBridgeConfig(dbPath: string): BridgeConfig {
       }
     }
     if (get('mcp.enabled') !== '1') throw new BridgeConfigError(MSG_MCP_OFF)
+    // Token chữ thường chỉ có khi app đang chạy và đã mở khóa (GĐ 2: token lưu mã hóa).
     const token = get('mcp.token')
-    if (!token) throw new BridgeConfigError(MSG_MCP_OFF)
+    if (!token) throw new BridgeConfigError(MSG_LOCKED)
     const n = Number(get('mcp.port'))
     const port = Number.isInteger(n) && n >= 1024 && n <= 65535 ? n : DEFAULT_PORT
     return { url: `http://${MCP_HOST}:${port}${MCP_PATH}`, token }

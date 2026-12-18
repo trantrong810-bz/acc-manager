@@ -1,4 +1,14 @@
-const FIELDS = ['name', 'homeUrl', 'color', 'label', 'username'] as const
+const FIELDS = [
+  'name',
+  'homeUrl',
+  'color',
+  'label',
+  'username',
+  'notes',
+  'tags',
+  'password',
+  'totpSecret',
+] as const
 export type FormField = (typeof FIELDS)[number]
 
 /**

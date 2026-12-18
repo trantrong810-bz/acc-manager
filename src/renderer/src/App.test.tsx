@@ -1,11 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { createMockApi } from './test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { initI18n } from './i18n'
-import type { Account, AccountType } from '../../shared/types'
+import type { Account, AccountType, VaultStatus } from '../../shared/types'
 
 function makeType(overrides: Partial<AccountType> = {}): AccountType {
   return {
@@ -27,6 +27,10 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
     uid: 'acc-10',
     label: 'acc1',
     username: 'user1',
+    notes: '',
+    tags: [],
+    hasPassword: false,
+    hasTotp: false,
     sortOrder: 0,
     mcpEnabled: false,
     updatedAt: '2026-12-18T00:00:00.000Z',
@@ -52,7 +56,7 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    expect(screen.getByRole('heading', { name: 'Quản lý tài khoản' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản' })).toBeTruthy()
     expect(await screen.findByText('Chưa có loại tài khoản nào.')).toBeTruthy()
     expect(screen.getByText('Chọn một tài khoản ở thanh bên để mở.')).toBeTruthy()
   })
@@ -67,7 +71,7 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    await user.selectOptions(screen.getByLabelText('Ngôn ngữ'), 'en')
+    await user.selectOptions(await screen.findByLabelText('Ngôn ngữ'), 'en')
     expect(await screen.findByRole('heading', { name: 'Account Manager' })).toBeTruthy()
   })
 
@@ -112,7 +116,7 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    const main = screen.getByRole('main')
+    const main = await screen.findByRole('main')
     expect(await within(main).findByRole('tab', { name: 'acc1' })).toBeTruthy()
     expect(screen.queryByText('Chọn một tài khoản ở thanh bên để mở.')).toBeNull()
     expect(within(main).getByTestId('tab-area')).toBeTruthy()
@@ -183,7 +187,7 @@ describe('App', () => {
     )
     await screen.findByTestId('tab-area')
     await user.click(screen.getByRole('button', { name: 'Đo RAM' }))
-    const main = screen.getByRole('main')
+    const main = await screen.findByRole('main')
     expect(within(main).getByRole('heading', { name: 'Đo RAM' })).toBeTruthy()
     expect(screen.queryByTestId('tab-area')).toBeNull()
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
@@ -222,11 +226,61 @@ describe('App', () => {
     )
     await screen.findByTestId('tab-area')
     await user.click(screen.getByRole('button', { name: 'MCP cho AI' }))
-    const main = screen.getByRole('main')
+    const main = await screen.findByRole('main')
     expect(main.querySelector('.mcp-screen')).toBeTruthy()
     expect(screen.queryByTestId('tab-area')).toBeNull()
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
     await user.click(screen.getByRole('button', { name: 'Quay lại tab' }))
     expect(await screen.findByTestId('tab-area')).toBeTruthy()
+  })
+
+  it('shows only the lock screen while locked and loads no data', async () => {
+    let push: (s: VaultStatus) => void = () => undefined
+    window.api = createMockApi({
+      getVaultStatus: vi
+        .fn()
+        .mockResolvedValue({ state: 'locked', retryAfterMs: 0, autoLockMinutes: 15 }),
+      onVaultStatus: vi.fn((listener: (s: VaultStatus) => void) => {
+        push = listener
+        return () => undefined
+      }),
+      unlockVault: vi
+        .fn()
+        .mockResolvedValue({ state: 'unlocked', retryAfterMs: 0, autoLockMinutes: 15 }),
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
+    expect(window.api.listAccounts).not.toHaveBeenCalled()
+    expect(window.api.listTabs).not.toHaveBeenCalled()
+    await user.type(screen.getByLabelText('Mật khẩu chính'), 'mat-khau-chinh{Enter}')
+    expect(window.api.unlockVault).toHaveBeenCalledWith('mat-khau-chinh')
+    expect(await screen.findByLabelText('Ngôn ngữ')).toBeTruthy()
+    expect(window.api.listAccounts).toHaveBeenCalled()
+    // Tự khóa (main báo) thì quay lại màn khóa.
+    act(() => push({ state: 'locked', retryAfterMs: 0, autoLockMinutes: 15 }))
+    expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
+  })
+
+  it('locks from the sidebar and opens the security screen', async () => {
+    window.api = createMockApi()
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Bảo mật' }))
+    expect(await screen.findByRole('heading', { name: 'Bảo mật' })).toBeTruthy()
+    expect(window.api.setTabArea).toHaveBeenCalledWith(null)
+    await user.click(screen.getByRole('button', { name: 'Khóa app' }))
+    expect(window.api.lockVault).toHaveBeenCalled()
+    expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
   })
 })

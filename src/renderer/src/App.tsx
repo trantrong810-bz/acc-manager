@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountType, WhatsNew } from '../../shared/types'
+import type { Account, AccountType, VaultStatus, WhatsNew } from '../../shared/types'
 import { AccountForm } from './components/AccountForm'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { AddressBar } from './components/AddressBar'
@@ -13,6 +13,10 @@ import { TabArea } from './components/TabArea'
 import { TabBar } from './components/TabBar'
 import { UpdateDialog } from './components/UpdateDialog'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
+import { CredentialBar } from './components/CredentialBar'
+import { LockScreen } from './components/LockScreen'
+import { SecurityScreen } from './components/SecurityScreen'
+import { useVault } from './hooks/useVault'
 import { useAccountData } from './hooks/useAccountData'
 import { useMetrics } from './hooks/useMetrics'
 import { useTabs } from './hooks/useTabs'
@@ -24,14 +28,41 @@ type Modal =
   | { kind: 'deleteType'; type: AccountType }
   | { kind: 'deleteAccount'; account: Account }
 
+/** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
 export default function App() {
+  const [vault, setVault] = useVault()
+  if (vault === null) return null
+  if (vault.state !== 'unlocked') {
+    const apply = async (next: Promise<VaultStatus>): Promise<VaultStatus> => {
+      const status = await next
+      setVault(status)
+      return status
+    }
+    return (
+      <LockScreen
+        status={vault}
+        onSetup={(password) => apply(window.api.setupVault(password))}
+        onUnlock={(password) => apply(window.api.unlockVault(password))}
+      />
+    )
+  }
+  return <UnlockedApp vault={vault} onVault={setVault} />
+}
+
+function UnlockedApp({
+  vault,
+  onVault,
+}: {
+  vault: VaultStatus
+  onVault: (status: VaultStatus) => void
+}) {
   const { t, i18n } = useTranslation()
   const { types, accounts, reload } = useAccountData()
   const snapshot = useTabs()
   const metricsSample = useMetrics()
   const [modal, setModal] = useState<Modal | null>(null)
   // Vùng chính: tab, màn đo RAM hoặc màn MCP (hai màn sau ẩn trang web).
-  const [view, setView] = useState<'tabs' | 'metrics' | 'mcp'>('tabs')
+  const [view, setView] = useState<'tabs' | 'metrics' | 'mcp' | 'security'>('tabs')
   const update = useUpdateState()
   // "Để sau" giấu hộp thoại cập nhật tới khi có bản khác hoặc tải xong.
   const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(null)
@@ -60,6 +91,9 @@ export default function App() {
     update.status !== 'idle' && updateKey !== dismissedUpdate && modal === null && whatsNew === null
 
   const activeTab = snapshot.tabs.find((tab) => tab.id === snapshot.activeId) ?? null
+  const activeAccount = activeTab
+    ? (accounts.find((account) => account.id === activeTab.id) ?? null)
+    : null
   const labelFor = (accountId: number): string =>
     accounts.find((account) => account.id === accountId)?.label ?? String(accountId)
 
@@ -100,10 +134,28 @@ export default function App() {
         >
           {view === 'metrics' ? t('metrics.close') : t('metrics.open')}
         </button>
+        <button
+          type="button"
+          className="metrics-toggle"
+          onClick={() => setView((prev) => (prev === 'security' ? 'tabs' : 'security'))}
+        >
+          {view === 'security' ? t('security.close') : t('security.open')}
+        </button>
+        <button
+          type="button"
+          className="metrics-toggle"
+          onClick={() => {
+            void window.api.lockVault().then(onVault)
+          }}
+        >
+          {t('lock.lockNow')}
+        </button>
         <LanguageSwitcher />
       </aside>
       <main className="main">
-        {view === 'mcp' ? (
+        {view === 'security' ? (
+          <SecurityScreen status={vault} onStatus={onVault} />
+        ) : view === 'mcp' ? (
           <McpScreen
             types={types}
             accounts={accounts}
@@ -148,6 +200,7 @@ export default function App() {
                 }}
               />
             )}
+            {activeAccount && <CredentialBar account={activeAccount} />}
             <TabArea hidden={modal !== null || whatsNew !== null || showUpdate} />
           </>
         )}

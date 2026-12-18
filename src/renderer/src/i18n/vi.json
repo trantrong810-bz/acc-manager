@@ -50,8 +50,20 @@
       "homeUrl": "Trang chủ phải là địa chỉ http:// hoặc https:// hợp lệ.",
       "color": "Màu không hợp lệ.",
       "label": "Tên hiển thị không được để trống và tối đa 100 ký tự.",
-      "username": "Tên đăng nhập tối đa 200 ký tự."
-    }
+      "username": "Tên đăng nhập tối đa 200 ký tự.",
+      "notes": "Ghi chú tối đa 5000 ký tự.",
+      "tags": "Tối đa 20 nhãn, mỗi nhãn tối đa 40 ký tự.",
+      "password": "Mật khẩu tối đa 1000 ký tự.",
+      "totpSecret": "Khóa 2FA phải là chuỗi base32 (A–Z, 2–7) từ 16 ký tự, hoặc link otpauth://totp."
+    },
+    "notes": "Ghi chú",
+    "tags": "Nhãn (cách nhau bằng dấu phẩy)",
+    "password": "Mật khẩu",
+    "passwordSaved": "Đã lưu mật khẩu. Để trống để giữ nguyên.",
+    "clearPassword": "Xóa mật khẩu đã lưu",
+    "totpSecret": "Khóa 2FA (base32 hoặc link otpauth://)",
+    "totpSaved": "Đã lưu khóa 2FA. Để trống để giữ nguyên.",
+    "clearTotp": "Xóa khóa 2FA đã lưu"
   },
   "confirm": {
     "deleteTypeTitle": "Xóa loại tài khoản",
@@ -137,5 +149,44 @@
   "whatsNew": {
     "title": "Có gì mới ở bản {{version}}",
     "close": "Đã hiểu"
+  },
+  "lock": {
+    "setupTitle": "Tạo mật khẩu chính",
+    "setupHint": "Mật khẩu chính dùng để mở app và mã hóa mật khẩu, mã 2FA của các tài khoản. Tối thiểu 8 ký tự.",
+    "setupWarning": "Quên mật khẩu chính thì không lấy lại được mật khẩu và mã 2FA đã lưu.",
+    "unlockTitle": "Nhập mật khẩu chính",
+    "password": "Mật khẩu chính",
+    "confirm": "Nhập lại mật khẩu chính",
+    "create": "Tạo và mở app",
+    "unlock": "Mở khóa",
+    "tooShort": "Mật khẩu chính cần ít nhất 8 ký tự.",
+    "mismatch": "Hai lần nhập không khớp.",
+    "wrong": "Sai mật khẩu chính.",
+    "wait": "Sai nhiều lần. Thử lại sau {{seconds}} giây.",
+    "lockNow": "Khóa app"
+  },
+  "credentials": {
+    "label": "Thông tin đăng nhập",
+    "copyUsername": "Chép tên đăng nhập",
+    "copyPassword": "Chép mật khẩu",
+    "copyTotp": "Chép mã 2FA",
+    "totpLeft": "còn {{seconds}} giây",
+    "copied": "Đã chép, tự xóa sau 30 giây"
+  },
+  "security": {
+    "open": "Bảo mật",
+    "close": "Quay lại tab",
+    "title": "Bảo mật",
+    "changeTitle": "Đổi mật khẩu chính",
+    "oldPassword": "Mật khẩu chính hiện tại",
+    "newPassword": "Mật khẩu chính mới",
+    "confirmPassword": "Nhập lại mật khẩu chính mới",
+    "change": "Đổi mật khẩu",
+    "changed": "Đã đổi mật khẩu chính.",
+    "wrongOld": "Mật khẩu chính hiện tại không đúng.",
+    "autoLock": "Tự khóa khi máy không dùng (phút, 0 = tắt)",
+    "autoLockSave": "Lưu",
+    "autoLockSaved": "Đã lưu.",
+    "autoLockInvalid": "Nhập số phút từ 0 đến 1440."
   }
 }

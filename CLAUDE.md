@@ -7,20 +7,21 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 
 ## Trạng thái hiện tại
 - 2026-12-18: chủ dự án đã cho bắt đầu **giai đoạn 1**. Đang làm theo các đợt trong `docs/plans/gd1-dot-N.md` (xem bảng đợt ở `docs/chien-luoc-ai.md` mục 3).
-- 2026-12-18 (đợt 9): code giai đoạn 1 đã đủ (đợt 1–8, R1–R3; bản 0.4.0 trên GitHub Releases). Chờ chủ dự án thử theo `docs/huong-dan-thu-gd1.md` và gửi số đo RAM. Chưa bắt đầu giai đoạn 2.
+- 2026-12-18 (đợt 9): code giai đoạn 1 đã đủ (đợt 1–8, R1–R3; bản 0.4.1 trên GitHub Releases). Chờ chủ dự án thử theo `docs/huong-dan-thu-gd1.md` và gửi số đo RAM.
+- 2026-12-18: chủ dự án cho bắt đầu **giai đoạn 2** (`docs/giai-doan-2.md`, đợt trong `docs/plans/gd2-dot-N.md`). Đợt 1: mật khẩu chính và kho mã hóa.
 
 ## Lệnh kiểm tra chuẩn
 `npm run lint && npm run typecheck && npm test && npm run build` — phải xanh trước mỗi commit và trước khi báo xong.
 
 ## File chỉ Claude được sửa
 DeepSeek hay agent khác **không được sửa** các file này; cần thay đổi thì ghi vào báo cáo để Claude làm:
-`src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`.
+`src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`, `src/main/mcp/controller.ts` (token), `src/main/vault.ts`, `src/main/secrets.ts`, `src/main/security.ts`, `src/main/clipboard.ts`, `src/main/totp.ts`.
 
 ## Đọc gì
 1. `docs/quyet-dinh.md` — quyết định đã chốt. Đây là nguồn đúng nhất; nếu khác với ke-hoach.md thì theo file này.
 2. `docs/ke-hoach.md` — kế hoạch chi tiết.
 3. `docs/yeu-cau-goc.md` — lời của chủ dự án.
-4. `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM. Hướng dẫn chủ dự án thử: `docs/huong-dan-thu-gd1.md`; kết quả rà soát cuối giai đoạn 1: `docs/ra-soat-gd1.md`.
+4. `docs/giai-doan-2.md` — kế hoạch giai đoạn 2 (đang làm). `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM. Hướng dẫn chủ dự án thử: `docs/huong-dan-thu-gd1.md`; kết quả rà soát cuối giai đoạn 1: `docs/ra-soat-gd1.md`.
 5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang áp dụng).
 6. `docs/quy-dinh-git.md` — quy định nhánh, commit, PR. Bắt buộc theo.
 7. `docs/conventions/release-conventions.md` — version, changelog, release note, phát hành. Bắt buộc theo; prompt ChatGPT cho mục `## User` của fragment ở `docs/prompts/fragment-user-chatgpt.md`.

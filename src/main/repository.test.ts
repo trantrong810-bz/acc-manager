@@ -269,3 +269,27 @@ describe('MCP switches', () => {
     expect(() => repo.setAccountMcp(acc.id, true)).toThrow(NotFoundError)
   })
 })
+
+describe('account notes and tags (GĐ 2)', () => {
+  it('stores notes and tags, defaults to empty, and patches them', () => {
+    const repo = createRepository(openDatabase(':memory:'))
+    const type = repo.createAccountType({
+      name: 'FB',
+      homeUrl: 'https://facebook.com/',
+      color: null,
+    })
+    const a = repo.createAccount({ typeId: type.id, label: 'A', username: null })
+    expect(a).toMatchObject({ notes: '', tags: [], hasPassword: false, hasTotp: false })
+    const b = repo.createAccount({
+      typeId: type.id,
+      label: 'B',
+      username: null,
+      notes: 'mua 2024',
+      tags: ['vip', 'shop'],
+    })
+    expect(b).toMatchObject({ notes: 'mua 2024', tags: ['vip', 'shop'] })
+    expect(repo.updateAccount(a.id, { tags: ['x'] })).toMatchObject({ notes: '', tags: ['x'] })
+    expect(repo.updateAccount(a.id, { notes: 'n' })).toMatchObject({ notes: 'n', tags: ['x'] })
+    expect(repo.searchAccounts('B')[0]).toMatchObject({ tags: ['vip', 'shop'] })
+  })
+})

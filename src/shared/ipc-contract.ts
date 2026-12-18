@@ -4,6 +4,8 @@ import type {
   AccountPatch,
   AccountType,
   AccountTypePatch,
+  AccountSecretsPatch,
+  CopyField,
   NewAccount,
   NewAccountType,
   McpAuditEntry,
@@ -11,7 +13,9 @@ import type {
   MetricsSample,
   Rect,
   TabsSnapshot,
+  TotpCode,
   UpdateState,
+  VaultStatus,
   WhatsNew,
 } from './types'
 
@@ -49,7 +53,29 @@ export const IPC = {
   updatesInstall: 'updates:install',
   whatsNewGet: 'whatsNew:get',
   whatsNewDismiss: 'whatsNew:dismiss',
+  vaultStatus: 'vault:status',
+  vaultSetup: 'vault:setup',
+  vaultUnlock: 'vault:unlock',
+  vaultLock: 'vault:lock',
+  vaultChangePassword: 'vault:changePassword',
+  vaultSetAutoLock: 'vault:setAutoLock',
+  accountsSetSecrets: 'accounts:setSecrets',
+  accountsCopy: 'accounts:copy',
+  accountsTotp: 'accounts:totp',
 } as const
+
+/** Kênh vẫn gọi được khi app đang khóa. Mọi kênh khác trả LockedError. */
+export const IPC_WHEN_LOCKED: ReadonlySet<string> = new Set([
+  IPC.vaultStatus,
+  IPC.vaultSetup,
+  IPC.vaultUnlock,
+  IPC.vaultLock,
+  IPC.updatesState,
+  IPC.updatesDownload,
+  IPC.updatesInstall,
+  IPC.whatsNewGet,
+  IPC.whatsNewDismiss,
+])
 
 /** Kênh main → renderer (không phải invoke). */
 export const IPC_EVENTS = {
@@ -58,6 +84,8 @@ export const IPC_EVENTS = {
   /** Dữ liệu loại/tài khoản bị đổi từ ngoài giao diện (MCP): renderer tải lại danh sách. */
   dataChanged: 'data:changed',
   updatesChanged: 'updates:changed',
+  /** Khóa/mở khóa (kể cả tự khóa): renderer hiện hoặc bỏ màn khóa. */
+  vaultChanged: 'vault:changed',
 } as const
 
 /**
@@ -152,9 +180,40 @@ export interface UpdatesApi {
   dismissWhatsNew: () => Promise<void>
 }
 
+/** Mật khẩu chính, khóa app, và bí mật của tài khoản. */
+export interface VaultApi {
+  getVaultStatus: () => Promise<VaultStatus>
+  /** Trả hàm hủy đăng ký. */
+  onVaultStatus: (listener: (status: VaultStatus) => void) => () => void
+  /** Chỉ khi `setup`: tạo mật khẩu chính (8–1024 ký tự) và mở khóa. */
+  setupVault: (password: string) => Promise<VaultStatus>
+  /** Sai thì vẫn `locked` (có thể kèm `retryAfterMs`). */
+  unlockVault: (password: string) => Promise<VaultStatus>
+  /** Khóa ngay: trang web bị ẩn nhưng tab vẫn chạy. */
+  lockVault: () => Promise<VaultStatus>
+  /** false nếu mật khẩu cũ sai. Mật khẩu mới 8–1024 ký tự. */
+  changeMasterPassword: (oldPassword: string, newPassword: string) => Promise<boolean>
+  /** 0 (tắt) đến 1440 phút. */
+  setAutoLockMinutes: (minutes: number) => Promise<VaultStatus>
+  /** Lưu/xóa mật khẩu, khóa 2FA. Trả tài khoản sau khi đổi (`hasPassword`, `hasTotp`). */
+  setAccountSecrets: (id: number, patch: AccountSecretsPatch) => Promise<Account>
+  /** Main ghi clipboard và tự xóa sau 30 giây. Ném NotFoundError nếu trường chưa có. */
+  copyAccountField: (id: number, field: CopyField) => Promise<void>
+  /** Mã 2FA hiện tại. Ném NotFoundError nếu chưa lưu khóa 2FA. */
+  getTotpCode: (id: number) => Promise<TotpCode>
+}
+
 /** Toàn bộ `window.api`. */
-export type AppApi = AccApi & TabsApi & MetricsApi & McpApi & UpdatesApi
+export type AppApi = AccApi & TabsApi & MetricsApi & McpApi & UpdatesApi & VaultApi
 
 export class NotFoundError extends Error {
   override name = 'NotFoundError'
+}
+
+/** App đang khóa (chưa nhập mật khẩu chính). */
+export class LockedError extends Error {
+  override name = 'LockedError'
+  constructor(message = 'AccManager is locked') {
+    super(message)
+  }
 }

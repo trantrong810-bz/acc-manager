@@ -12,7 +12,17 @@ import type {
 import { normalizeText } from './text'
 
 const ACCOUNT_TYPE_COLUMNS = 'id, name, home_url, color, sort_order, mcp_enabled, updated_at'
-const ACCOUNT_COLUMNS = 'id, type_id, uid, label, username, sort_order, mcp_enabled, updated_at'
+const ACCOUNT_COLUMNS =
+  'id, type_id, uid, label, username, notes, tags, password_enc IS NOT NULL AS has_password, totp_enc IS NOT NULL AS has_totp, sort_order, mcp_enabled, updated_at'
+
+function parseTags(raw: unknown): string[] {
+  try {
+    const v: unknown = JSON.parse(typeof raw === 'string' ? raw : '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
 
 function mapAccountType(row: Record<string, unknown>): AccountType {
   return {
@@ -33,6 +43,10 @@ function mapAccount(row: Record<string, unknown>): Account {
     uid: row.uid as string,
     label: row.label as string,
     username: (row.username as string | null) ?? null,
+    notes: (row.notes as string | null) ?? '',
+    tags: parseTags(row.tags),
+    hasPassword: Number(row.has_password) === 1,
+    hasTotp: Number(row.has_totp) === 1,
     sortOrder: Number(row.sort_order),
     mcpEnabled: Number(row.mcp_enabled) === 1,
     updatedAt: row.updated_at as string,
@@ -147,7 +161,9 @@ export function createRepository(db: DatabaseSync): Repository {
 
       const rows = db
         .prepare(
-          `SELECT a.id, a.type_id, a.uid, a.label, a.username, a.sort_order, a.mcp_enabled, a.updated_at
+          `SELECT ${ACCOUNT_COLUMNS.split(', ')
+            .map((c) => `a.${c}`)
+            .join(', ')}
            FROM accounts a
            JOIN account_types t ON t.id = a.type_id
            WHERE a.deleted_at IS NULL AND t.deleted_at IS NULL`,
@@ -178,9 +194,18 @@ export function createRepository(db: DatabaseSync): Repository {
 
       const result = db
         .prepare(
-          'INSERT INTO accounts (label, username, type_id, uid, sort_order, mcp_enabled, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?)',
+          'INSERT INTO accounts (label, username, notes, tags, type_id, uid, sort_order, mcp_enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)',
         )
-        .run(input.label, input.username ?? null, input.typeId, uid, sortOrder, now)
+        .run(
+          input.label,
+          input.username ?? null,
+          input.notes ?? '',
+          JSON.stringify(input.tags ?? []),
+          input.typeId,
+          uid,
+          sortOrder,
+          now,
+        )
 
       return getAccountById(Number(result.lastInsertRowid))!
     },
@@ -193,6 +218,8 @@ export function createRepository(db: DatabaseSync): Repository {
       }> = [
         { key: 'label', column: 'label' },
         { key: 'username', column: 'username' },
+        { key: 'notes', column: 'notes' },
+        { key: 'tags', column: 'tags' },
       ]
 
       const setParts: string[] = []
@@ -200,7 +227,8 @@ export function createRepository(db: DatabaseSync): Repository {
       for (const { key, column } of columnByKey) {
         if (key in patch) {
           setParts.push(`${column} = ?`)
-          values.push(patch[key] ?? null)
+          const value = patch[key]
+          values.push(Array.isArray(value) ? JSON.stringify(value) : (value ?? null))
         }
       }
       setParts.push('updated_at = ?')

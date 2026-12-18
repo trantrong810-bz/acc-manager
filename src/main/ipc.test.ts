@@ -47,6 +47,19 @@ function setup() {
     whatsNew: vi.fn(() => null),
     dismissWhatsNew: vi.fn(),
   }
+  const unlocked = { value: true }
+  const security = {
+    status: vi.fn(() => ({ state: 'unlocked', retryAfterMs: 0, autoLockMinutes: 15 })),
+    isUnlocked: vi.fn(() => unlocked.value),
+    setup: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    unlock: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    lock: vi.fn(() => ({ state: 'locked' })),
+    changePassword: vi.fn(() => Promise.resolve(true)),
+    setAutoLockMinutes: vi.fn(() => ({ autoLockMinutes: 5 })),
+    setSecrets: vi.fn(() => ({ id: 1 })),
+    copy: vi.fn(() => Promise.resolve()),
+    totp: vi.fn(() => ({ code: '123456', secondsLeft: 10 })),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -55,10 +68,11 @@ function setup() {
     metrics,
     mcp,
     updates,
+    security as never,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
-  return { handlers, repo, tabs, metrics, mcp, updates, call }
+  return { handlers, repo, tabs, metrics, mcp, updates, security, unlocked, call }
 }
 
 describe('registerIpc', () => {
@@ -196,5 +210,55 @@ describe('update channels', () => {
     expect(updates.dismissWhatsNew).toHaveBeenCalledOnce()
     expect(() => call(IPC.updatesInstall, 'https://evil.example')).toThrow(/untrusted/)
     expect(updates.install).toHaveBeenCalledOnce()
+  })
+
+  it('refuse every data channel while locked, but allow unlocking and updates', async () => {
+    const { call, repo, tabs, security, unlocked } = setup()
+    unlocked.value = false
+    expect(() => call(IPC.accountsList, 'app://ok')).toThrow(/locked/)
+    expect(() => call(IPC.tabsOpen, 'app://ok', 11)).toThrow(/locked/)
+    expect(() => call(IPC.mcpStatus, 'app://ok')).toThrow(/locked/)
+    expect(() => call(IPC.accountsCopy, 'app://ok', 1, 'password')).toThrow(/locked/)
+    expect(() => call(IPC.vaultChangePassword, 'app://ok', 'a', 'bbbbbbbb')).toThrow(/locked/)
+    expect(repo.listAccounts).not.toHaveBeenCalled()
+    expect(tabs.open).not.toHaveBeenCalled()
+    await call(IPC.vaultUnlock, 'app://ok', 'secret')
+    expect(security.unlock).toHaveBeenCalledWith('secret')
+    call(IPC.vaultStatus, 'app://ok')
+    call(IPC.updatesState, 'app://ok')
+    // Vẫn kiểm tra người gửi trước.
+    expect(() => call(IPC.vaultUnlock, 'https://evil.example', 'x')).toThrow(/untrusted/)
+  })
+
+  it('validate vault and secret input before reaching security', () => {
+    const { call, security } = setup()
+    expect(() => call(IPC.vaultSetup, 'app://ok', 'short')).toThrow(/at least 8/)
+    expect(() => call(IPC.vaultSetup, 'app://ok', 123)).toThrow()
+    expect(() => call(IPC.vaultUnlock, 'app://ok', 'x'.repeat(2000))).toThrow(/too long/)
+    expect(() => call(IPC.vaultChangePassword, 'app://ok', 'old', 'short')).toThrow(/newPassword/)
+    expect(() => call(IPC.vaultSetAutoLock, 'app://ok', -1)).toThrow()
+    expect(() => call(IPC.vaultSetAutoLock, 'app://ok', 1.5)).toThrow()
+    expect(() => call(IPC.accountsSetSecrets, 'app://ok', 1, { uid: 'x' })).toThrow(/unknown key/)
+    expect(() => call(IPC.accountsSetSecrets, 'app://ok', 1, { totpSecret: 'abc' })).toThrow()
+    expect(() => call(IPC.accountsCopy, 'app://ok', 1, 'cookie')).toThrow()
+    expect(() => call(IPC.accountsTotp, 'app://ok', 0)).toThrow()
+    expect(security.setup).not.toHaveBeenCalled()
+    expect(security.setSecrets).not.toHaveBeenCalled()
+    expect(security.copy).not.toHaveBeenCalled()
+
+    call(IPC.vaultSetup, 'app://ok', ' long enough ')
+    expect(security.setup).toHaveBeenCalledWith(' long enough ')
+    call(IPC.accountsSetSecrets, 'app://ok', 3, {
+      password: 'p@ss',
+      totpSecret: 'jbsw y3dp ehpk 3pxp',
+    })
+    expect(security.setSecrets).toHaveBeenCalledWith(3, {
+      password: 'p@ss',
+      totpSecret: 'JBSWY3DPEHPK3PXP',
+    })
+    call(IPC.accountsCopy, 'app://ok', 3, 'totp')
+    expect(security.copy).toHaveBeenCalledWith(3, 'totp')
+    call(IPC.vaultSetAutoLock, 'app://ok', 0)
+    expect(security.setAutoLockMinutes).toHaveBeenCalledWith(0)
   })
 })

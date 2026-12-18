@@ -49,6 +49,18 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     installUpdate: vi.fn().mockResolvedValue(undefined),
     getWhatsNew: vi.fn().mockResolvedValue(null),
     dismissWhatsNew: vi.fn().mockResolvedValue(undefined),
+    getVaultStatus: vi
+      .fn()
+      .mockResolvedValue({ state: 'unlocked', retryAfterMs: 0, autoLockMinutes: 15 }),
+    onVaultStatus: vi.fn(() => () => undefined),
+    setupVault: vi.fn(),
+    unlockVault: vi.fn(),
+    lockVault: vi.fn().mockResolvedValue({ state: 'locked', retryAfterMs: 0, autoLockMinutes: 15 }),
+    changeMasterPassword: vi.fn().mockResolvedValue(true),
+    setAutoLockMinutes: vi.fn(),
+    setAccountSecrets: vi.fn(),
+    copyAccountField: vi.fn().mockResolvedValue(undefined),
+    getTotpCode: vi.fn().mockResolvedValue({ code: '123456', secondsLeft: 20 }),
     ...overrides,
   }
 }

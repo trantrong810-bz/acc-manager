@@ -47,6 +47,13 @@ CREATE TABLE settings (
 UPDATE accounts SET mcp_enabled = 1;
 CREATE INDEX idx_mcp_audit_at ON mcp_audit(at);
 `,
+  // 3 (GĐ 2 đợt 1): ghi chú, nhãn (JSON), mật khẩu và khóa 2FA đã mã hóa (src/main/secrets.ts).
+  `
+ALTER TABLE accounts ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+ALTER TABLE accounts ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE accounts ADD COLUMN password_enc TEXT;
+ALTER TABLE accounts ADD COLUMN totp_enc TEXT;
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {
