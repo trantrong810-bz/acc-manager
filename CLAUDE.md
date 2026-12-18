@@ -13,6 +13,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 1. `docs/quyet-dinh.md` — quyết định đã chốt. Đây là nguồn đúng nhất; nếu khác với ke-hoach.md thì theo file này.
 2. `docs/ke-hoach.md` — kế hoạch chi tiết.
 3. `docs/yeu-cau-goc.md` — lời của chủ dự án.
+4. `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM.
 
 ## Tóm tắt kỹ thuật đã chốt
 - **Electron** (React + Node.js), đóng gói `.exe` bằng electron-builder, tự cập nhật.
