@@ -58,10 +58,111 @@ body {
 
 .main {
   flex: 1;
+  min-width: 0;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   justify-content: center;
   color: #666;
+}
+
+.main > p {
+  text-align: center;
+}
+
+.tabbar {
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px 0;
+  background: #dfe3e8;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  max-width: 200px;
+  border-radius: 6px 6px 0 0;
+  background: #cfd5dc;
+}
+
+.tab.active {
+  background: #fff;
+}
+
+.tab.loading .tab-button::before {
+  content: '⋯ ';
+}
+
+.tab-button {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px 6px 12px;
+  border: none;
+  background: none;
+  font: inherit;
+  color: #1a1a1a;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.tab-close {
+  border: none;
+  background: none;
+  padding: 2px 8px;
+  font-size: 1rem;
+  color: #555;
+  cursor: pointer;
+}
+
+.tab-close:hover {
+  color: #b3261e;
+}
+
+.address-bar {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #fff;
+  border-bottom: 1px solid #d0d0d0;
+  flex-shrink: 0;
+}
+
+.address-bar button {
+  width: 32px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.address-bar button:hover:not(:disabled) {
+  background: #eef1f4;
+}
+
+.address-bar button:disabled {
+  color: #bbb;
+  cursor: default;
+}
+
+.address-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 10px;
+  border: 1px solid #c4c4c4;
+  border-radius: 16px;
+  font: inherit;
+}
+
+.tab-area {
+  flex: 1;
+  min-height: 0;
+  background: #fff;
 }
 
 .sidebar-content {

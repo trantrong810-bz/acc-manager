@@ -20,13 +20,9 @@ type Modal =
 
 export default function App() {
   const { t, i18n } = useTranslation()
-  const { types: loadedTypes, accounts: loadedAccounts, reload } = useAccountData()
+  const { types, accounts, reload } = useAccountData()
   const snapshot = useTabs()
   const [modal, setModal] = useState<Modal | null>(null)
-
-  // Dữ liệu có thể chưa nạp xong (hoặc main trả về rỗng) — luôn dùng mảng an toàn.
-  const types: AccountType[] = loadedTypes ?? []
-  const accounts: Account[] = loadedAccounts ?? []
 
   useEffect(() => {
     document.documentElement.lang = i18n.language

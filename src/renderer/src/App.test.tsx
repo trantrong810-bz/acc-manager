@@ -130,6 +130,8 @@ describe('App', () => {
   })
 
   it('hides the page while a dialog is open', async () => {
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([])
     vi.mocked(window.api.listTabs).mockResolvedValue({
       tabs: [
         {
