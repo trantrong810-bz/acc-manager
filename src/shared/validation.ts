@@ -318,3 +318,21 @@ export function validateRect(v: unknown): Rect | null {
   }
   return out
 }
+
+/** PIN: đúng 6 chữ số. */
+export function validatePin(v: unknown): string {
+  if (typeof v !== 'string' || !/^\d{6}$/.test(v))
+    throw new ValidationError('pin', 'must be 6 digits')
+  return v
+}
+
+/** 3 tên đăng nhập để mở khóa tạm: mảng đúng 3 chuỗi, mỗi chuỗi tối đa 200 ký tự. */
+export function validateUsernameAttempt(v: unknown): string[] {
+  if (!Array.isArray(v) || v.length !== 3)
+    throw new ValidationError('usernames', 'must be an array of 3 strings')
+  return v.map((item) => {
+    if (typeof item !== 'string' || item.length > MAX_USERNAME)
+      throw new ValidationError('usernames', 'must be an array of 3 strings')
+    return item
+  })
+}

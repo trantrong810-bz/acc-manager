@@ -56,6 +56,11 @@ function setup() {
     lock: vi.fn(() => ({ state: 'locked' })),
     changePassword: vi.fn(() => Promise.resolve(true)),
     setAutoLockMinutes: vi.fn(() => ({ autoLockMinutes: 5 })),
+    unlockWithPin: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    unlockWithUsernames: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    setPin: vi.fn(() => Promise.resolve(true)),
+    clearPin: vi.fn(() => Promise.resolve(true)),
+    setUsernameUnlock: vi.fn(() => ({ usernameUnlock: false })),
     setSecrets: vi.fn(() => ({ id: 1 })),
     copy: vi.fn(() => Promise.resolve()),
     totp: vi.fn(() => ({ code: '123456', secondsLeft: 10 })),
@@ -228,6 +233,41 @@ describe('update channels', () => {
     call(IPC.updatesState, 'app://ok')
     // Vẫn kiểm tra người gửi trước.
     expect(() => call(IPC.vaultUnlock, 'https://evil.example', 'x')).toThrow(/untrusted/)
+    // Khóa PIN: mở bằng PIN hoặc 3 tên được; đặt PIN và bật/tắt đường 3 tên thì không.
+    await call(IPC.vaultUnlockPin, 'app://ok', '123456')
+    expect(security.unlockWithPin).toHaveBeenCalledWith('123456')
+    await call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b', 'c'])
+    expect(security.unlockWithUsernames).toHaveBeenCalledWith(['a', 'b', 'c'])
+    expect(() => call(IPC.vaultSetPin, 'app://ok', 'mat-khau', '123456')).toThrow(/locked/)
+    expect(() => call(IPC.vaultClearPin, 'app://ok', 'mat-khau')).toThrow(/locked/)
+    expect(() => call(IPC.vaultSetUsernameUnlock, 'app://ok', false)).toThrow(/locked/)
+    expect(security.setPin).not.toHaveBeenCalled()
+  })
+
+  it('validate PIN, names and switches before reaching security', () => {
+    const { call, security } = setup()
+    for (const bad of ['12345', '1234567', 'abcdef', 123456, ' 123456', '12 456'])
+      expect(() => call(IPC.vaultUnlockPin, 'app://ok', bad)).toThrow()
+    expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b'])).toThrow()
+    expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b', 'c', 'd'])).toThrow()
+    expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b', 1])).toThrow()
+    expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', 'a,b,c')).toThrow()
+    expect(() => call(IPC.vaultSetPin, 'app://ok', 'mat-khau', '12ab56')).toThrow()
+    expect(() => call(IPC.vaultSetPin, 'app://ok', 'x'.repeat(2000), '123456')).toThrow()
+    expect(() => call(IPC.vaultClearPin, 'app://ok', 42)).toThrow()
+    expect(() => call(IPC.vaultSetUsernameUnlock, 'app://ok', 'no')).toThrow()
+    expect(security.unlockWithPin).not.toHaveBeenCalled()
+    expect(security.unlockWithUsernames).not.toHaveBeenCalled()
+    expect(security.setPin).not.toHaveBeenCalled()
+    expect(security.clearPin).not.toHaveBeenCalled()
+    expect(security.setUsernameUnlock).not.toHaveBeenCalled()
+
+    call(IPC.vaultSetPin, 'app://ok', 'mat-khau', '000123')
+    expect(security.setPin).toHaveBeenCalledWith('mat-khau', '000123')
+    call(IPC.vaultClearPin, 'app://ok', 'mat-khau')
+    expect(security.clearPin).toHaveBeenCalledWith('mat-khau')
+    call(IPC.vaultSetUsernameUnlock, 'app://ok', false)
+    expect(security.setUsernameUnlock).toHaveBeenCalledWith(false)
   })
 
   it('validate vault and secret input before reaching security', () => {

@@ -43,6 +43,8 @@ export default function App() {
         status={vault}
         onSetup={(password) => apply(window.api.setupVault(password))}
         onUnlock={(password) => apply(window.api.unlockVault(password))}
+        onUnlockPin={(pin) => apply(window.api.unlockWithPin(pin))}
+        onUnlockUsernames={(names) => apply(window.api.unlockWithUsernames(names))}
       />
     )
   }

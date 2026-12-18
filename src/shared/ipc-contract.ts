@@ -59,6 +59,11 @@ export const IPC = {
   vaultLock: 'vault:lock',
   vaultChangePassword: 'vault:changePassword',
   vaultSetAutoLock: 'vault:setAutoLock',
+  vaultSetPin: 'vault:setPin',
+  vaultClearPin: 'vault:clearPin',
+  vaultUnlockPin: 'vault:unlockPin',
+  vaultUnlockUsernames: 'vault:unlockUsernames',
+  vaultSetUsernameUnlock: 'vault:setUsernameUnlock',
   accountsSetSecrets: 'accounts:setSecrets',
   accountsCopy: 'accounts:copy',
   accountsTotp: 'accounts:totp',
@@ -70,6 +75,8 @@ export const IPC_WHEN_LOCKED: ReadonlySet<string> = new Set([
   IPC.vaultSetup,
   IPC.vaultUnlock,
   IPC.vaultLock,
+  IPC.vaultUnlockPin,
+  IPC.vaultUnlockUsernames,
   IPC.updatesState,
   IPC.updatesDownload,
   IPC.updatesInstall,
@@ -187,9 +194,19 @@ export interface VaultApi {
   onVaultStatus: (listener: (status: VaultStatus) => void) => () => void
   /** Chỉ khi `setup`: tạo mật khẩu chính (8–1024 ký tự) và mở khóa. */
   setupVault: (password: string) => Promise<VaultStatus>
-  /** Sai thì vẫn `locked` (có thể kèm `retryAfterMs`). */
+  /** Mở bằng mật khẩu chính (cả khi đang `pin`). Sai thì giữ trạng thái (có thể kèm `retryAfterMs`). */
   unlockVault: (password: string) => Promise<VaultStatus>
-  /** Khóa ngay: trang web bị ẩn nhưng tab vẫn chạy. */
+  /** Khi `pin`: mở bằng PIN 6 số. Sai thì `attemptsLeft` giảm; hết lượt → `locked`. */
+  unlockWithPin: (pin: string) => Promise<VaultStatus>
+  /** Khi `pin`: mở bằng 3 tên đăng nhập khác nhau đang có (không phân biệt hoa thường). Sai tính như PIN sai. */
+  unlockWithUsernames: (usernames: string[]) => Promise<VaultStatus>
+  /** Đặt hoặc đổi PIN (6 chữ số); cần mật khẩu chính. false nếu mật khẩu chính sai. */
+  setPin: (masterPassword: string, pin: string) => Promise<boolean>
+  /** Bỏ PIN (khóa app trở lại là đòi mật khẩu chính); cần mật khẩu chính. */
+  clearPin: (masterPassword: string) => Promise<boolean>
+  /** Bật/tắt cách mở bằng 3 tên đăng nhập. */
+  setUsernameUnlock: (enabled: boolean) => Promise<VaultStatus>
+  /** Khóa ngay (khóa PIN nếu đã đặt PIN): trang web bị ẩn nhưng tab vẫn chạy. */
   lockVault: () => Promise<VaultStatus>
   /** false nếu mật khẩu cũ sai. Mật khẩu mới 8–1024 ký tự. */
   changeMasterPassword: (oldPassword: string, newPassword: string) => Promise<boolean>

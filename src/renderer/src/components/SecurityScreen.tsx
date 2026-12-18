@@ -5,7 +5,7 @@ import type { VaultStatus } from '../../../shared/types'
 
 export interface SecurityScreenProps {
   status: VaultStatus
-  /** Gọi khi lưu số phút tự khóa xong, với trạng thái mới từ main. */
+  /** Gọi với trạng thái mới từ main sau khi lưu tự khóa, đặt/bỏ PIN, bật/tắt mở bằng 3 tên. */
   onStatus: (status: VaultStatus) => void
 }
 
@@ -22,6 +22,21 @@ export interface SecurityScreenProps {
  *   status.autoLockMinutes; nút t('security.autoLockSave'). Không phải số nguyên 0–1440 →
  *   t('security.autoLockInvalid') (role="alert"). Hợp lệ → window.api.setAutoLockMinutes(n),
  *   gọi onStatus(kết quả), hiện t('security.autoLockSaved') (role="status").
+ * - Form 3 (đợt 2 GĐ2): <form aria-label={t('security.pinTitle')} noValidate>, <h3> cùng chữ,
+ *   đoạn t('security.pinHint'), đoạn t(status.pinSet ? 'security.pinOn' : 'security.pinOff').
+ *   Ba ô type="password": nhãn t('security.pinMaster') (autoComplete="current-password"),
+ *   t('security.pinNew') và t('security.pinConfirm') (hai ô này inputMode="numeric" maxLength={6},
+ *   autoComplete="off"). Nút submit t(status.pinSet ? 'security.pinChange' : 'security.pinSet'):
+ *   PIN không khớp /^\d{6}$/ → t('lock.pinInvalid'); hai ô PIN khác nhau → t('security.pinMismatch')
+ *   (không gọi API). window.api.setPin(master, pin): true → xóa ba ô, onStatus(await
+ *   window.api.getVaultStatus()), hiện t('security.pinSaved') (role="status"); false →
+ *   t('security.wrongMaster') (role="alert" className="field-error").
+ *   Khi status.pinSet: thêm nút type="button" t('security.pinRemove') → window.api.clearPin(master):
+ *   true → xóa ô, onStatus(await window.api.getVaultStatus()), t('security.pinRemoved') (role="status");
+ *   false → t('security.wrongMaster'). Lỗi API khác → t('form.errorGeneric').
+ * - Sau form 3: <label className="inline"><input type="checkbox" checked={status.usernameUnlock}>
+ *   {t('security.usernameUnlock')}</label> và <p className="hint">{t('security.usernameUnlockHint')}</p>.
+ *   Đổi ô → onStatus(await window.api.setUsernameUnlock(checked)).
  */
 export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
   const { t } = useTranslation()
@@ -33,6 +48,11 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
   const [autoLock, setAutoLock] = useState(String(status.autoLockMinutes))
   const [autoLockError, setAutoLockError] = useState<string | null>(null)
   const [autoLockSaved, setAutoLockSaved] = useState(false)
+  const [pinMaster, setPinMaster] = useState('')
+  const [pinNew, setPinNew] = useState('')
+  const [pinConfirm, setPinConfirm] = useState('')
+  const [pinError, setPinError] = useState<string | null>(null)
+  const [pinMessage, setPinMessage] = useState<string | null>(null)
 
   async function changePassword() {
     setChanged(false)
@@ -78,6 +98,60 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
     }
   }
 
+  async function savePin() {
+    setPinError(null)
+    setPinMessage(null)
+    if (!/^\d{6}$/.test(pinNew)) {
+      setPinError(t('lock.pinInvalid'))
+      return
+    }
+    if (pinNew !== pinConfirm) {
+      setPinError(t('security.pinMismatch'))
+      return
+    }
+    try {
+      const ok = await window.api.setPin(pinMaster, pinNew)
+      if (ok) {
+        setPinMaster('')
+        setPinNew('')
+        setPinConfirm('')
+        onStatus(await window.api.getVaultStatus())
+        setPinMessage(t('security.pinSaved'))
+      } else {
+        setPinError(t('security.wrongMaster'))
+      }
+    } catch {
+      setPinError(t('form.errorGeneric'))
+    }
+  }
+
+  async function removePin() {
+    setPinError(null)
+    setPinMessage(null)
+    try {
+      const ok = await window.api.clearPin(pinMaster)
+      if (ok) {
+        setPinMaster('')
+        setPinNew('')
+        setPinConfirm('')
+        onStatus(await window.api.getVaultStatus())
+        setPinMessage(t('security.pinRemoved'))
+      } else {
+        setPinError(t('security.wrongMaster'))
+      }
+    } catch {
+      setPinError(t('form.errorGeneric'))
+    }
+  }
+
+  async function toggleUsernameUnlock(enabled: boolean) {
+    try {
+      onStatus(await window.api.setUsernameUnlock(enabled))
+    } catch {
+      // Không đổi được; giữ nguyên trạng thái hiện tại.
+    }
+  }
+
   function onChangeSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     void changePassword()
@@ -86,6 +160,15 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
   function onAutoLockSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     void saveAutoLock()
+  }
+
+  function onPinSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void savePin()
+  }
+
+  function onRemovePin() {
+    void removePin()
   }
 
   return (
@@ -149,6 +232,65 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
         )}
         {autoLockSaved && <p role="status">{t('security.autoLockSaved')}</p>}
       </form>
+
+      <form aria-label={t('security.pinTitle')} noValidate onSubmit={onPinSubmit}>
+        <h3>{t('security.pinTitle')}</h3>
+        <p>{t('security.pinHint')}</p>
+        <p>{t(status.pinSet ? 'security.pinOn' : 'security.pinOff')}</p>
+        <label>
+          {t('security.pinMaster')}
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={pinMaster}
+            onChange={(event) => setPinMaster(event.target.value)}
+          />
+        </label>
+        <label>
+          {t('security.pinNew')}
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={6}
+            autoComplete="off"
+            value={pinNew}
+            onChange={(event) => setPinNew(event.target.value)}
+          />
+        </label>
+        <label>
+          {t('security.pinConfirm')}
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={6}
+            autoComplete="off"
+            value={pinConfirm}
+            onChange={(event) => setPinConfirm(event.target.value)}
+          />
+        </label>
+        <button type="submit">{t(status.pinSet ? 'security.pinChange' : 'security.pinSet')}</button>
+        {status.pinSet && (
+          <button type="button" onClick={onRemovePin}>
+            {t('security.pinRemove')}
+          </button>
+        )}
+        {pinError && (
+          <p role="alert" className="field-error">
+            {pinError}
+          </p>
+        )}
+        {pinMessage && <p role="status">{pinMessage}</p>}
+      </form>
+
+      <label className="inline">
+        <input
+          type="checkbox"
+          checked={status.usernameUnlock}
+          onChange={(event) => void toggleUsernameUnlock(event.target.checked)}
+        />
+        {t('security.usernameUnlock')}
+      </label>
+      <p className="hint">{t('security.usernameUnlockHint')}</p>
     </section>
   )
 }

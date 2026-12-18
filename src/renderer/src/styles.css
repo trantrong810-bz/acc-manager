@@ -688,6 +688,22 @@ body {
   cursor: default;
 }
 
+.lock-modes {
+  order: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  justify-content: center;
+}
+
+.lock-form .lock-modes button {
+  margin-top: 4px;
+  padding: 2px;
+  background: none;
+  color: #1f6feb;
+  text-decoration: underline;
+}
+
 .credential-bar {
   display: flex;
   align-items: center;

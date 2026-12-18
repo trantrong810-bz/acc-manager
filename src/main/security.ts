@@ -1,4 +1,5 @@
 // Mật khẩu chính, khóa/mở app, tự khóa, và thao tác với bí mật của tài khoản. CHỈ CLAUDE sửa file này.
+import { timingSafeEqual } from 'node:crypto'
 import { NotFoundError, type Repository } from '../shared/ipc-contract'
 import type {
   Account,
@@ -12,13 +13,19 @@ import type { AccountSecrets } from './secrets'
 import type { Vault, VaultStore } from './vault'
 
 const KEY_AUTO_LOCK = 'vault.autoLockMinutes'
+/** PIN mã hóa bằng khóa dữ liệu: không có mật khẩu chính thì không dò được PIN từ file. */
+const KEY_PIN = 'pin.enc'
+const PIN_AAD = 'pin'
+const KEY_USERNAME_UNLOCK = 'pin.usernameUnlock'
+/** Sai PIN / 3 tên tổng cộng 5 lần liên tiếp → khóa hẳn, đòi mật khẩu chính. */
+export const PIN_ATTEMPTS = 5
 export const DEFAULT_AUTO_LOCK_MINUTES = 15
 /** Kiểm tra máy rảnh mỗi 30 giây. */
 export const IDLE_CHECK_MS = 30_000
 
 export interface SecurityDeps {
   vault: Vault
-  settings: VaultStore
+  settings: VaultStore & { delete(key: string): void }
   secrets: AccountSecrets
   repo: Pick<Repository, 'listAccounts'>
   clipboard: ClipboardGuard
@@ -35,6 +42,9 @@ export interface SecurityDeps {
 
 export class Security {
   private timer: ReturnType<typeof setInterval> | null = null
+  /** Khóa tạm bằng PIN: khóa dữ liệu vẫn trong bộ nhớ, nhưng giao diện, IPC và MCP bị chặn. */
+  private pinLocked = false
+  private pinFailures = 0
 
   constructor(private readonly deps: SecurityDeps) {}
 
@@ -50,15 +60,32 @@ export class Security {
 
   status(): VaultStatus {
     const { vault } = this.deps
+    const state = !vault.isSetUp()
+      ? 'setup'
+      : !vault.isUnlocked()
+        ? 'locked'
+        : this.pinLocked
+          ? 'pin'
+          : 'unlocked'
+    const usernameUnlock = this.deps.settings.get(KEY_USERNAME_UNLOCK) !== '0'
     return {
-      state: !vault.isSetUp() ? 'setup' : vault.isUnlocked() ? 'unlocked' : 'locked',
+      state,
       retryAfterMs: vault.retryAfterMs(),
       autoLockMinutes: this.autoLockMinutes(),
+      pinSet: this.pinSet(),
+      usernameUnlock,
+      usernameUnlockAvailable: usernameUnlock && this.usernames().size >= 3,
+      attemptsLeft: PIN_ATTEMPTS - this.pinFailures,
     }
   }
 
+  /** Dùng được app (đã mở khóa và không đang khóa PIN). IPC và MCP dựa vào hàm này. */
   isUnlocked(): boolean {
-    return this.deps.vault.isUnlocked()
+    return this.deps.vault.isUnlocked() && !this.pinLocked
+  }
+
+  pinSet(): boolean {
+    return this.deps.settings.get(KEY_PIN) !== null
   }
 
   /** Bắt đầu kiểm tra máy rảnh để tự khóa. */
@@ -88,6 +115,11 @@ export class Security {
 
   async unlock(password: string): Promise<VaultStatus> {
     if (this.isUnlocked()) return this.status()
+    if (this.pinLocked) {
+      // Đang khóa PIN: mật khẩu chính luôn mở được.
+      if (await this.deps.vault.verify(password)) return this.leavePin()
+      return this.status()
+    }
     if (await this.deps.vault.unlock(password)) {
       await this.deps.onUnlocked()
       return this.changed()
@@ -95,12 +127,93 @@ export class Security {
     return this.status()
   }
 
+  /** Khóa: có PIN thì khóa tạm (giữ khóa dữ liệu), không thì khóa hẳn. */
   lock(): VaultStatus {
     if (!this.isUnlocked()) return this.status()
+    if (this.pinSet()) {
+      this.pinLocked = true
+      this.pinFailures = 0
+      this.afterLock()
+      return this.changed()
+    }
+    return this.hardLock()
+  }
+
+  /** Khóa hẳn: xóa khóa dữ liệu khỏi bộ nhớ, lần mở sau phải nhập mật khẩu chính. */
+  hardLock(): VaultStatus {
+    if (!this.deps.vault.isUnlocked()) return this.status()
+    const wasUsable = this.isUnlocked()
     this.deps.vault.lock()
+    this.pinLocked = false
+    this.pinFailures = 0
+    if (wasUsable) this.afterLock()
+    return this.changed()
+  }
+
+  async unlockWithPin(pin: string): Promise<VaultStatus> {
+    if (!this.pinLocked) return this.status()
+    const stored = this.deps.settings.get(KEY_PIN)
+    const expected = stored === null ? null : this.deps.vault.decrypt(stored, PIN_AAD)
+    if (expected !== null && sameText(pin, expected)) return this.leavePin()
+    return this.failPin()
+  }
+
+  async unlockWithUsernames(names: string[]): Promise<VaultStatus> {
+    if (!this.pinLocked) return this.status()
+    const status = this.status()
+    if (!status.usernameUnlockAvailable) return status
+    const known = this.usernames()
+    const given = new Set(names.map(normalizeName))
+    const ok = given.size === 3 && [...given].every((n) => n !== '' && known.has(n))
+    return ok ? this.leavePin() : this.failPin()
+  }
+
+  /** Đặt hoặc đổi PIN; cần mật khẩu chính. */
+  async setPin(masterPassword: string, pin: string): Promise<boolean> {
+    if (!(await this.deps.vault.verify(masterPassword))) return false
+    this.deps.settings.set(KEY_PIN, this.deps.vault.encrypt(pin, PIN_AAD))
+    this.changed()
+    return true
+  }
+
+  async clearPin(masterPassword: string): Promise<boolean> {
+    if (!(await this.deps.vault.verify(masterPassword))) return false
+    this.deps.settings.delete(KEY_PIN)
+    this.changed()
+    return true
+  }
+
+  setUsernameUnlock(enabled: boolean): VaultStatus {
+    this.deps.settings.set(KEY_USERNAME_UNLOCK, enabled ? '1' : '0')
+    return this.changed()
+  }
+
+  private afterLock(): void {
     void this.deps.clipboard.clearNow().catch(() => undefined)
     this.deps.onLocked()
+  }
+
+  private async leavePin(): Promise<VaultStatus> {
+    this.pinLocked = false
+    this.pinFailures = 0
+    await this.deps.onUnlocked()
     return this.changed()
+  }
+
+  private failPin(): VaultStatus {
+    this.pinFailures += 1
+    if (this.pinFailures >= PIN_ATTEMPTS) return this.hardLock()
+    return this.changed()
+  }
+
+  /** Tên đăng nhập (chữ thường, bỏ khoảng trắng hai đầu) của các tài khoản đang có (không tính Thùng rác). */
+  private usernames(): Set<string> {
+    const names = new Set<string>()
+    for (const a of this.deps.repo.listAccounts()) {
+      const n = normalizeName(a.username ?? '')
+      if (n !== '') names.add(n)
+    }
+    return names
   }
 
   changePassword(oldPassword: string, newPassword: string): Promise<boolean> {
@@ -142,4 +255,15 @@ export class Security {
     this.deps.publish(status)
     return status
   }
+}
+
+function normalizeName(s: string): string {
+  return s.trim().toLowerCase()
+}
+
+/** So sánh không lộ thời gian (độ dài khác nhau thì sai luôn; PIN luôn 6 ký tự). */
+function sameText(a: string, b: string): boolean {
+  const x = Buffer.from(a, 'utf8')
+  const y = Buffer.from(b, 'utf8')
+  return x.length === y.length && timingSafeEqual(x, y)
 }

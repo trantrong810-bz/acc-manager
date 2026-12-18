@@ -18,6 +18,8 @@ import {
   validateSecretsPatch,
   validateCopyField,
   validateAutoLockMinutes,
+  validatePin,
+  validateUsernameAttempt,
 } from './validation'
 
 describe('validateId', () => {
@@ -209,5 +211,23 @@ describe('vault input', () => {
     expect(validateAutoLockMinutes(0)).toBe(0)
     expect(validateAutoLockMinutes(1440)).toBe(1440)
     for (const v of [-1, 1441, 2.5, '15']) expect(() => validateAutoLockMinutes(v)).toThrow()
+  })
+
+  it('accepts only 6 ASCII digits as a PIN', () => {
+    expect(validatePin('012345')).toBe('012345')
+    for (const v of ['12345', '1234567', '١٢٣٤٥٦', '12345a', ' 123456', 123456, null])
+      expect(() => validatePin(v)).toThrow()
+  })
+
+  it('accepts exactly 3 username strings', () => {
+    expect(validateUsernameAttempt(['a', 'b', 'c'])).toEqual(['a', 'b', 'c'])
+    for (const v of [
+      ['a', 'b'],
+      ['a', 'b', 'c', 'd'],
+      ['a', 'b', 3],
+      'abc',
+      ['a', 'b', 'x'.repeat(201)],
+    ])
+      expect(() => validateUsernameAttempt(v)).toThrow()
   })
 })

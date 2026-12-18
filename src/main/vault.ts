@@ -128,24 +128,11 @@ export class Vault {
 
   /** true nếu đúng. Sai nhiều lần thì phải chờ (`retryAfterMs`); thử trong lúc chờ trả false ngay. */
   async unlock(password: string): Promise<boolean> {
-    if (!this.isSetUp()) throw new VaultError('vault not set up')
-    if (this.retryAfterMs() > 0 || this.busy) return false
-    this.busy = true
-    try {
-      const dek = await this.unwrap(password)
-      if (!dek) {
-        this.failures += 1
-        if (this.failures >= FREE_ATTEMPTS) this.blockedUntil = this.now() + RETRY_DELAY_MS
-        return false
-      }
-      this.failures = 0
-      this.blockedUntil = 0
-      this.dek?.fill(0)
-      this.dek = dek
-      return true
-    } finally {
-      this.busy = false
-    }
+    const dek = await this.check(password)
+    if (!dek) return false
+    this.dek?.fill(0)
+    this.dek = dek
+    return true
   }
 
   /** Xóa khóa khỏi bộ nhớ. */
@@ -156,19 +143,39 @@ export class Vault {
 
   /** Bọc lại khóa dữ liệu bằng mật khẩu mới. false nếu mật khẩu cũ sai (tính như một lần sai). */
   async changePassword(oldPassword: string, newPassword: string): Promise<boolean> {
+    const dek = await this.check(oldPassword)
+    if (!dek) return false
+    try {
+      await this.wrap(newPassword, dek)
+      return true
+    } finally {
+      dek.fill(0)
+    }
+  }
+
+  /** Kiểm tra mật khẩu chính mà không đổi trạng thái khóa (cùng giới hạn số lần sai). */
+  async verify(password: string): Promise<boolean> {
+    const dek = await this.check(password)
+    if (!dek) return false
+    dek.fill(0)
+    return true
+  }
+
+  /** Mở khóa dữ liệu bằng mật khẩu; tính lần sai, chặn khi đang phải chờ. Trả DEK hoặc null. */
+  private async check(password: string): Promise<Buffer | null> {
     if (!this.isSetUp()) throw new VaultError('vault not set up')
-    if (this.retryAfterMs() > 0 || this.busy) return false
+    if (this.retryAfterMs() > 0 || this.busy) return null
     this.busy = true
     try {
-      const dek = await this.unwrap(oldPassword)
+      const dek = await this.unwrap(password)
       if (!dek) {
         this.failures += 1
         if (this.failures >= FREE_ATTEMPTS) this.blockedUntil = this.now() + RETRY_DELAY_MS
-        return false
+        return null
       }
       this.failures = 0
-      await this.wrap(newPassword, dek)
-      return true
+      this.blockedUntil = 0
+      return dek
     } finally {
       this.busy = false
     }

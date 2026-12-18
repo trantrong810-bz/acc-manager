@@ -90,8 +90,10 @@ Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa
 - Quên mật khẩu chính thì không khôi phục được mật khẩu đã lưu; app nhắc tạo sao lưu mã hóa.
 
 **Khóa tạm bằng PIN 6 số** (khác mật khẩu chính: PIN chỉ che màn hình khi app đang mở):
-- Mở bằng PIN, hoặc nhập đúng 3 tên đăng nhập bất kỳ đang có trong app (không phân biệt hoa thường, không tính Thùng rác).
-- Sai 5 lần liên tiếp → khóa hẳn, đòi mật khẩu chính.
+- Có PIN thì nút "Khóa app", tự khóa, khóa màn hình Windows và máy ngủ chỉ khóa tạm: tab vẫn chạy và nhận tin, app và MCP bị chặn. Không có PIN thì khóa hẳn.
+- Mở bằng PIN, hoặc nhập đúng 3 tên đăng nhập khác nhau đang có trong app (không phân biệt hoa thường, không tính Thùng rác), hoặc bằng mật khẩu chính.
+- Sai 5 lần liên tiếp (PIN và 3 tên cộng dồn) → khóa hẳn, đòi mật khẩu chính.
+- Đặt, đổi, bỏ PIN đều phải nhập mật khẩu chính; PIN lưu mã hóa.
 - Tắt app rồi mở lại luôn cần mật khẩu chính.
 - Lưu ý: tên đăng nhập thường người khác cũng biết nên cách mở bằng 3 tên yếu hơn PIN. Có công tắc trong Cài đặt để tắt.
 

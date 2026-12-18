@@ -92,6 +92,21 @@ describe('Vault', () => {
     expect(vault.decrypt(blob, 'x')).toBe('dữ liệu')
   })
 
+  it('verifies the master password without changing the lock state, with the same wait', async () => {
+    let now = 0
+    const vault = new Vault(memoryStore(), { kdf: FAST, now: () => now })
+    await vault.setup('mat-khau-chinh')
+    vault.lock()
+    expect(await vault.verify('mat-khau-chinh')).toBe(true)
+    expect(vault.isUnlocked()).toBe(false)
+    await vault.unlock('mat-khau-chinh')
+    for (let i = 0; i < FREE_ATTEMPTS; i++) expect(await vault.verify('sai')).toBe(false)
+    expect(vault.isUnlocked()).toBe(true)
+    expect(await vault.verify('mat-khau-chinh')).toBe(false)
+    now += RETRY_DELAY_MS
+    expect(await vault.verify('mat-khau-chinh')).toBe(true)
+  })
+
   it('refuses damaged settings instead of guessing', async () => {
     const store = memoryStore()
     store.set('vault', '{"alg":"scrypt"}')
