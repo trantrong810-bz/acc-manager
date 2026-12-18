@@ -1,0 +1,150 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { I18nextProvider } from 'react-i18next'
+import { describe, expect, it, vi } from 'vitest'
+import type { Account, AccountType, McpStatus } from '../../../shared/types'
+import { initI18n } from '../i18n'
+import { McpSettings } from './McpSettings'
+
+const status: McpStatus = {
+  enabled: true,
+  running: true,
+  port: 47821,
+  url: 'http://127.0.0.1:47821/mcp',
+  token: 'SECRET-TOKEN',
+  error: null,
+}
+const type = (id: number, name: string, mcpEnabled: boolean): AccountType => ({
+  id,
+  name,
+  homeUrl: 'https://x/',
+  color: null,
+  sortOrder: id,
+  mcpEnabled,
+  updatedAt: '',
+})
+const account = (id: number, typeId: number, label: string, mcpEnabled = true): Account => ({
+  id,
+  typeId,
+  uid: `u${id}`,
+  label,
+  username: null,
+  sortOrder: id,
+  mcpEnabled,
+  updatedAt: '',
+})
+
+async function setup(s: Partial<McpStatus> = {}) {
+  const i18n = await initI18n()
+  const props = {
+    status: { ...status, ...s },
+    types: [type(1, 'Facebook', true), type(2, 'muse', false)],
+    accounts: [account(10, 1, 'FB 1'), account(11, 1, 'FB 2', false), account(20, 2, 'Muse 1')],
+    onSetEnabled: vi.fn(),
+    onSetPort: vi.fn(),
+    onRegenerateToken: vi.fn(),
+    onSetTypeMcp: vi.fn(),
+    onSetAccountMcp: vi.fn(),
+    onCopy: vi.fn(),
+  }
+  render(
+    <I18nextProvider i18n={i18n}>
+      <McpSettings {...props} />
+    </I18nextProvider>,
+  )
+  return { ...props, user: userEvent.setup() }
+}
+
+describe('McpSettings', () => {
+  it('shows the switch and the running state', async () => {
+    const { user, onSetEnabled } = await setup()
+    expect(screen.getByRole('heading', { name: 'MCP cho Claude và AI agent' })).toBeTruthy()
+    expect(screen.getByText('Đang chạy ở http://127.0.0.1:47821/mcp')).toBeTruthy()
+    const toggle = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Bật MCP server' })
+    expect(toggle.checked).toBe(true)
+    await user.click(toggle)
+    expect(onSetEnabled).toHaveBeenCalledWith(false)
+  })
+
+  it('shows off and error states', async () => {
+    await setup({ enabled: false, running: false })
+    expect(screen.getByText('Đang tắt')).toBeTruthy()
+  })
+
+  it('shows why the server could not start', async () => {
+    await setup({ running: false, error: 'port 47821 is in use' })
+    expect(screen.getByText('Không chạy được: port 47821 is in use')).toBeTruthy()
+  })
+
+  it('changes the port only to a valid new port', async () => {
+    const { user, onSetPort } = await setup()
+    const input = screen.getByLabelText('Cổng')
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Đổi cổng' })
+    expect(save.disabled).toBe(true)
+    await user.clear(input)
+    await user.type(input, '80')
+    expect(save.disabled).toBe(true)
+    await user.clear(input)
+    await user.type(input, '50000')
+    await user.click(save)
+    expect(onSetPort).toHaveBeenCalledWith(50000)
+  })
+
+  it('hides the token until asked, everywhere, but copies the real one', async () => {
+    const { user, onCopy, onRegenerateToken } = await setup()
+    expect(document.body.textContent).not.toContain('SECRET-TOKEN')
+    await user.click(
+      screen.getByRole('button', { name: 'Sao chép: Claude Code (chạy trong terminal)' }),
+    )
+    expect(onCopy).toHaveBeenCalledWith(
+      'claude mcp add --transport http acc-manager http://127.0.0.1:47821/mcp --header "Authorization: Bearer SECRET-TOKEN"',
+    )
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Sao chép: Claude Desktop (thêm vào claude_desktop_config.json)',
+      }),
+    )
+    expect(String(onCopy.mock.calls[1]![0])).toContain('Bearer SECRET-TOKEN')
+    await user.click(screen.getByRole('button', { name: 'Hiện mã' }))
+    expect(document.body.textContent).toContain('SECRET-TOKEN')
+    expect(screen.getByRole('button', { name: 'Ẩn mã' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Tạo mã mới' }))
+    expect(onRegenerateToken).toHaveBeenCalled()
+  })
+
+  it('switches MCP per type and per account; accounts of an off type are locked', async () => {
+    const { user, onSetTypeMcp, onSetAccountMcp } = await setup()
+    const fb = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Facebook' })
+    const muse = screen.getByRole<HTMLInputElement>('checkbox', { name: 'muse' })
+    expect([fb.checked, muse.checked]).toEqual([true, false])
+    await user.click(muse)
+    expect(onSetTypeMcp).toHaveBeenCalledWith(2, true)
+    const fb2 = screen.getByRole<HTMLInputElement>('checkbox', { name: 'FB 2' })
+    expect(fb2.checked).toBe(false)
+    await user.click(fb2)
+    expect(onSetAccountMcp).toHaveBeenCalledWith(11, true)
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Muse 1' }).disabled).toBe(true)
+  })
+
+  it('says when there are no types and shows the safety note', async () => {
+    const i18n = await initI18n()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <McpSettings
+          status={status}
+          types={[]}
+          accounts={[]}
+          onSetEnabled={vi.fn()}
+          onSetPort={vi.fn()}
+          onRegenerateToken={vi.fn()}
+          onSetTypeMcp={vi.fn()}
+          onSetAccountMcp={vi.fn()}
+          onCopy={vi.fn()}
+        />
+      </I18nextProvider>,
+    )
+    expect(screen.getByText('Chưa có loại tài khoản nào.')).toBeTruthy()
+    expect(screen.getByText(/không đọc được cookie hay mật khẩu/)).toBeTruthy()
+    expect(within(document.body).getByRole('heading', { name: 'Kết nối từ Claude' })).toBeTruthy()
+  })
+})

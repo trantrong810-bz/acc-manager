@@ -519,3 +519,102 @@ body {
   border-color: #c62828;
   color: #fff;
 }
+
+.mcp-screen {
+  flex: 1;
+  overflow: auto;
+  padding: 24px 32px;
+  color: #1a1a1a;
+}
+
+.mcp-screen h2 {
+  margin: 0 0 16px;
+}
+
+.mcp-screen h3 {
+  margin: 24px 0 8px;
+}
+
+.mcp-screen label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mcp-screen input[type='number'] {
+  width: 90px;
+  padding: 5px 8px;
+  border: 1px solid #c4c4c4;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.mcp-screen button {
+  margin-left: 8px;
+  padding: 5px 12px;
+  border: 1px solid #c4c4c4;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mcp-screen button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.mcp-state {
+  color: #555;
+}
+
+.mcp-token code,
+.mcp-snippet pre {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+}
+
+.mcp-snippet pre {
+  max-width: 900px;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #eceff3;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.mcp-scope ul {
+  margin: 4px 0;
+  padding-left: 24px;
+  list-style: none;
+}
+
+.mcp-note {
+  max-width: 760px;
+  color: #666;
+  font-size: 0.85rem;
+}
+
+.mcp-audit table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.mcp-audit th,
+.mcp-audit td {
+  padding: 4px 10px;
+  border-bottom: 1px solid #e2e2e2;
+  text-align: left;
+  vertical-align: top;
+}
+
+.mcp-audit code {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  word-break: break-all;
+}
+
+.mcp-audit-bad td {
+  color: #b3261e;
+}

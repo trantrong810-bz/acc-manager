@@ -11,6 +11,9 @@ import {
   validateNavUrl,
   validateQuery,
   validateRect,
+  validateAuditLimit,
+  validateBoolean,
+  validatePort,
   validateTestTabCount,
 } from '../shared/validation'
 import type { TabManager } from './tabs'
@@ -37,6 +40,15 @@ export interface MetricsController {
   exportCsv(): Promise<string | null>
 }
 
+/** Điều khiển MCP server (main/mcp/controller.ts). */
+export interface McpSettingsController {
+  status(): unknown
+  setEnabled(enabled: boolean): Promise<unknown>
+  setPort(port: number): Promise<unknown>
+  regenerateToken(): unknown
+  audit(limit: number): unknown
+}
+
 export class UntrustedSenderError extends Error {
   override name = 'UntrustedSenderError'
 }
@@ -51,6 +63,7 @@ export function registerIpc(
   isTrustedUrl: (url: string) => boolean,
   tabs: TabController,
   metrics: MetricsController,
+  mcp: McpSettingsController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -106,4 +119,16 @@ export function registerIpc(
   })
   handle(IPC.metricsLatest, () => metrics.latest())
   handle(IPC.metricsExportCsv, () => metrics.exportCsv())
+
+  handle(IPC.accountTypesSetMcp, (id, enabled) =>
+    repo.setAccountTypeMcp(validateId(id), validateBoolean(enabled)),
+  )
+  handle(IPC.accountsSetMcp, (id, enabled) =>
+    repo.setAccountMcp(validateId(id), validateBoolean(enabled)),
+  )
+  handle(IPC.mcpStatus, () => mcp.status())
+  handle(IPC.mcpSetEnabled, (enabled) => mcp.setEnabled(validateBoolean(enabled)))
+  handle(IPC.mcpSetPort, (port) => mcp.setPort(validatePort(port)))
+  handle(IPC.mcpRegenerateToken, () => mcp.regenerateToken())
+  handle(IPC.mcpAudit, (limit) => mcp.audit(validateAuditLimit(limit)))
 }

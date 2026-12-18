@@ -96,6 +96,28 @@ describe('TabManager', () => {
     expect(views[0]!.setVisible).toHaveBeenLastCalledWith(false)
     tabs.setArea(null)
     expect(views[1]!.setVisible).toHaveBeenLastCalledWith(false)
+    // Tab ẩn giữ cỡ vùng gần nhất (để chụp ảnh được khi đang ở màn khác).
+    expect(views[1]!.setBounds).toHaveBeenLastCalledWith(area)
+  })
+
+  it('captures only the tab on screen and refuses hidden ones without touching them', async () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.open(2)
+    const shoot = vi.fn(() => Promise.resolve('png'))
+    await expect(tabs.capture(2, shoot)).rejects.toThrow(/not on screen/)
+    tabs.setArea({ x: 0, y: 0, width: 500, height: 400 })
+    await expect(tabs.capture(1, shoot)).rejects.toThrow(/not on screen/)
+    expect(shoot).not.toHaveBeenCalled()
+    expect(await tabs.capture(2, shoot)).toBe('png')
+    expect(shoot).toHaveBeenCalledWith(views[1]!.webContents)
+  })
+
+  it('gives tabs opened while hidden a default size', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    expect(views[0]!.setBounds).toHaveBeenLastCalledWith({ x: 0, y: 0, width: 1280, height: 800 })
+    expect(views[0]!.setVisible).toHaveBeenLastCalledWith(false)
   })
 
   it('closes a tab, destroys its page and activates the last remaining tab', () => {

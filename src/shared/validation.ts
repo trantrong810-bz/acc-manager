@@ -137,6 +137,30 @@ export function validateNavUrl(v: unknown): string {
 export const MAX_TEST_TABS = 60
 
 /** Số tab thử: số nguyên 1..60. */
+export const MIN_MCP_PORT = 1024
+export const MAX_MCP_PORT = 65535
+
+export function validatePort(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < MIN_MCP_PORT || v > MAX_MCP_PORT) {
+    throw new ValidationError('port', `must be an integer ${MIN_MCP_PORT}–${MAX_MCP_PORT}`)
+  }
+  return v
+}
+
+export function validateBoolean(v: unknown, field = 'enabled'): boolean {
+  if (typeof v !== 'boolean') throw new ValidationError(field, 'must be true or false')
+  return v
+}
+
+/** undefined → 200; còn lại phải là số nguyên 1–1000. */
+export function validateAuditLimit(v: unknown): number {
+  if (v === undefined) return 200
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 1000) {
+    throw new ValidationError('limit', 'must be an integer 1–1000')
+  }
+  return v
+}
+
 export function validateTestTabCount(v: unknown): number {
   if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > MAX_TEST_TABS) {
     throw new ValidationError('count', `must be an integer from 1 to ${MAX_TEST_TABS}`)

@@ -123,7 +123,7 @@ describe('createRepository', () => {
       expect(created.label).toBe('Tài Khoản 1')
       expect(created.username).toBe('user@example.com')
       expect(created.sortOrder).toBe(1)
-      expect(created.mcpEnabled).toBe(false)
+      expect(created.mcpEnabled).toBe(true)
       expect(created.updatedAt).toBe(new Date(created.updatedAt).toISOString())
     })
 
@@ -252,5 +252,20 @@ describe('createRepository', () => {
 
       expect(repo.searchAccounts('deleted type')).toEqual([])
     })
+  })
+})
+
+describe('MCP switches', () => {
+  it('turn MCP on for a type, on by default for new accounts, and off per account', () => {
+    const repo = createRepository(openDatabase(':memory:'))
+    const type = repo.createAccountType({ name: 'T', homeUrl: 'https://x/', color: null })
+    expect(type.mcpEnabled).toBe(false)
+    const acc = repo.createAccount({ typeId: type.id, label: 'A', username: null })
+    expect(acc.mcpEnabled).toBe(true)
+    expect(repo.setAccountTypeMcp(type.id, true).mcpEnabled).toBe(true)
+    expect(repo.setAccountMcp(acc.id, false).mcpEnabled).toBe(false)
+    expect(() => repo.setAccountMcp(999, true)).toThrow(NotFoundError)
+    repo.removeAccount(acc.id)
+    expect(() => repo.setAccountMcp(acc.id, true)).toThrow(NotFoundError)
   })
 })

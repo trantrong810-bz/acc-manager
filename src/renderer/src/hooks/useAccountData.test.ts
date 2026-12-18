@@ -87,3 +87,22 @@ describe('useAccountData', () => {
     })
   })
 })
+
+describe('useAccountData + MCP', () => {
+  it('reloads when main reports data changed by an agent, and unsubscribes on unmount', async () => {
+    let fire: () => void = () => undefined
+    const unsubscribe = vi.fn()
+    window.api = createMockApi({
+      onDataChanged: vi.fn((listener: () => void) => {
+        fire = listener
+        return unsubscribe
+      }),
+    })
+    const { unmount } = renderHook(() => useAccountData())
+    await waitFor(() => expect(window.api.listAccounts).toHaveBeenCalledTimes(1))
+    act(() => fire())
+    await waitFor(() => expect(window.api.listAccounts).toHaveBeenCalledTimes(2))
+    unmount()
+    expect(unsubscribe).toHaveBeenCalled()
+  })
+})
