@@ -45,17 +45,21 @@ Ai viết:
 - còn fragment chưa release;
 - commit cuối không phải `chore(release): <version>`.
 
-## 4. Phát hành sau khi merge (`.github/workflows/release.yml`, làm ở đợt R2)
+## 4. Phát hành sau khi merge (`.github/workflows/release.yml`)
 
-1. Đọc `version` từ `package.json`. Nếu tag `v<version>` đã tồn tại thì dừng, không làm gì.
-2. Tạo tag `v<version>` trỏ vào merge commit rồi push tag đó (bằng `GITHUB_TOKEN`; phiên Claude trên cloud không tự gắn tag được).
-3. Build trên `windows-latest` (chỉ Windows) và đẩy `.exe` cùng `latest.yml` lên GitHub Release `v<version>`.
-4. Nội dung GitHub Release = `npm run release:notes -- <version>`. Không dùng nội dung tự sinh từ commit.
-5. Release **publish thẳng** (không draft), nên bản cài đã có sẽ thấy bản mới ngay.
-6. Ký số lấy chứng chỉ từ GitHub Secrets. Chưa có chứng chỉ thì build bản chưa ký kèm cảnh báo (Windows SmartScreen sẽ báo "Unrecognized app"). Không đưa secret vào repo.
-7. Khi build lỗi: xem mục 5.
+Workflow chạy trên mỗi lần push vào `main` (và chạy tay được qua `workflow_dispatch`), trên `windows-latest`, quyền `contents: write`.
+
+1. Đọc `version` từ `package.json`, tag là `v<version>`.
+2. Nếu tag đã có và trỏ vào commit khác thì dừng (commit này không ra bản mới, ví dụ push lại cùng version). Nếu tag trỏ đúng commit này và GitHub Release đã có `latest.yml` thì dừng (đã phát hành xong).
+3. `npm ci`, rồi lấy nội dung phát hành bằng `npm run release:notes -- <version>`; thiếu mục thì dừng ở đây.
+4. Tạo tag có chú thích `v<version>` trỏ vào merge commit và push (bằng `GITHUB_TOKEN`). Tag đã có thì giữ nguyên.
+5. `npm run dist:win` (electron-builder, NSIS x64, cấu hình ở `electron-builder.yml`), rồi kiểm `release/latest.yml` đúng version.
+6. Đăng GitHub Release `v<version>`, **publish thẳng** (không draft, đánh dấu latest), nội dung = bước 3 (không dùng nội dung tự sinh từ commit), kèm `AccManager-Setup-<version>.exe`, `.exe.blockmap` và `latest.yml` (electron-updater đọc file này). Release đã có thì sửa nội dung và ghi đè file.
+7. Ký số: nếu có secret `CSC_LINK` (file .pfx dạng base64) và `CSC_KEY_PASSWORD` thì electron-builder ký file cài. Chưa có thì build **bản chưa ký** và workflow ghi `::warning::` "Unsigned build". Khi cài, Windows SmartScreen báo "Windows protected your PC / Unrecognized app": bấm **More info → Run anyway**. Không đưa chứng chỉ hay mật khẩu vào repo.
+
+Build thử trên máy: `npm run dist:win` (không đăng gì, ra `release/`). Thư mục `release/` nằm trong `.gitignore`. App đóng gói lưu dữ liệu ở `%APPDATA%\acc-manager`; thử thì chạy `release\win-unpacked\AccManager.exe --user-data-dir=<thư mục tạm>` để không đụng dữ liệu thật.
 
 ## 5. Khi build lỗi
 
-- Lỗi do môi trường (mạng, runner): chạy lại workflow cho tag đó (Actions → Re-run), **không tăng version**.
-- Phải sửa code hoặc cấu hình: sửa trong một PR mới; PR đó ra version mới như mọi PR khác.
+- Lỗi do môi trường (mạng, runner, GitHub tạm lỗi): mở run đó trên tab Actions và bấm **Re-run jobs**, hoặc chạy tay workflow Release trên `main`. **Không tăng version.** Workflow tự nhận ra tag đã gắn vào đúng commit mà bản phát hành chưa đủ file, nên build và đăng lại (ghi đè file cũ).
+- Phải sửa code hoặc cấu hình: sửa trong một PR mới, PR đó ra version mới như mọi PR khác. Tag của bản lỗi vẫn giữ; nếu GitHub Release của nó đã tạo dở, xoá release đó trên GitHub (giữ tag) để người dùng không tải phải bản thiếu file.

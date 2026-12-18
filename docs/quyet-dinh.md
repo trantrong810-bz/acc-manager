@@ -46,6 +46,8 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | ChatGPT chỉ còn soạn mục `## User` của fragment (`docs/prompts/fragment-user-chatgpt.md`); Claude viết `## Developer`. Bỏ hai prompt soạn cả file changelog. |
 | 2026-12-18 | `0.1.0` là bản đầu tiên theo quy trình mới (`npm run release -- --set-version 0.1.0`), không còn nghĩa "hết giai đoạn 1"; hết giai đoạn 1 là một bản minor kế tiếp, ghi rõ trong ghi chú phát hành. Mục `0.0.1` cũ giữ nội dung, đổi tiêu đề sang dạng `## 0.0.1 — 2026-12-18`. |
 | 2026-12-18 | Phát hành: GitHub Releases của `trantrong810-bz/acc-manager`, **chỉ build Windows**, **publish thẳng** (không draft), electron-builder (NSIS) + electron-updater; chưa có chứng chỉ thì build bản chưa ký. Đóng gói `.exe` chuyển từ đợt 9 lên đợt R2; đợt 8 (`--mcp-stdio`) làm sau R1–R3. |
+| 2026-12-18 | Đóng gói (đợt R2): `appId` `vn.trantrong.accmanager`, tên `AccManager`, NSIS x64 cho phép chọn thư mục cài, cài theo người dùng (không cần quyền admin), gỡ cài không xoá dữ liệu. File cài `AccManager-Setup-<version>.exe`. `RELEASE_NOTES.md` đi kèm app (extraResources) cho màn "Có gì mới" ở R3. |
+| 2026-12-18 | Workflow phát hành chạy lại được mà không tăng version: tag đã trỏ đúng commit mà release thiếu file thì build và đăng lại. Chưa có chứng chỉ ký số nên bản cài chưa ký, SmartScreen sẽ cảnh báo (More info → Run anyway). |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.

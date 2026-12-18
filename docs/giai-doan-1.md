@@ -38,7 +38,7 @@ Không có trong tiêu chí: mã hóa, PIN, đồng bộ, thùng rác (giao di�
 | Màn hình đo RAM + xuất CSV | |
 | Khung i18next với 2 file `vi.json`, `en.json` | Dịch đầy đủ mọi màn hình (làm dần mỗi giai đoạn) |
 | Lưu tên đăng nhập dạng chữ thường (chưa có mật khẩu) | Mật khẩu chính, mã hóa mật khẩu/2FA, khóa PIN (GĐ 2) |
-| File cài `.exe` (NSIS), chưa ký số, chưa tự cập nhật | Tự cập nhật, đồng bộ Google Drive (GĐ 3–4) |
+| File cài `.exe` (NSIS), chưa ký số, tự đăng lên GitHub Releases sau mỗi lần merge (đợt R2); tự cập nhật ở đợt R3 | Tự cập nhật, đồng bộ Google Drive (GĐ 3–4) |
 | MCP: quản lý loại/tài khoản, mở/đóng/chuyển tab, đọc chữ và ảnh chụp trang, đọc số đo RAM | MCP thao tác trên trang (bấm, gõ, gửi), đếm tin chưa đọc, cho tab ngủ (khi có tính năng ngủ tab ở GĐ 2) |
 | Chốt an toàn MCP: tắt mặc định, bật theo loại/tài khoản, duyệt hành động xóa, nhật ký | Khóa MCP khi app khóa PIN (GĐ 2, khi có PIN) |
 
@@ -185,7 +185,7 @@ App chạy kèm một MCP server ngay trên máy anh. Claude Desktop, Claude Cod
 | 6 | MCP server Streamable HTTP trên 127.0.0.1, token; tool quản lý và tab; bật MCP theo loại/tài khoản | Claude Code liệt kê và mở được tab |
 | 7 | Tool đọc trang (chữ, ảnh chụp), đo RAM; hộp duyệt khi xóa; nhật ký MCP và màn hình xem nhật ký | Xóa qua Claude phải chờ anh duyệt |
 | 8 | Cầu nối `--mcp-stdio` cho Claude Desktop; màn hình Cài đặt MCP với đoạn cấu hình sao chép sẵn; thử với Claude Desktop | Claude Desktop kết nối được |
-| 9 | Đóng gói NSIS `.exe`; viết `docs/huong-dan-thu-gd1.md` (các bước thử, gồm cả MCP) | File cài gửi được |
+| 9 | (Đóng gói NSIS `.exe` đã làm ở đợt R2.) Viết `docs/huong-dan-thu-gd1.md` (các bước thử, gồm cả MCP) | File cài gửi được |
 | 10 | Dự phòng: sửa lỗi sau vòng thử đầu tiên | |
 
 ## 9. Cách đo RAM
@@ -217,6 +217,6 @@ App chạy kèm một MCP server ngay trên máy anh. Claude Desktop, Claude Cod
 ## 12. Bàn giao cuối giai đoạn 1
 
 - Code trong repo `acc-manager`, nhánh riêng và pull request để chủ dự án xem.
-- File cài `AccManager-Setup-0.1.0.exe`.
+- File cài `AccManager-Setup-<version>.exe` trên GitHub Releases (đợt R2 tự đăng sau mỗi lần merge).
 - `docs/huong-dan-thu-gd1.md` và kết quả đo RAM trong `docs/do-ram-gd1.md`.
 - Cập nhật `docs/quyet-dinh.md` với các con số RAM đã chốt.
