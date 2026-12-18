@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.2 — 2026-12-19
+
+### Developer
+
+- Main process bundles every runtime library (`build.externalizeDeps: false`); all packages moved to `devDependencies`, so the installer ships no `node_modules` (app.asar ~2.3 MB).
+- `electronLanguages: [vi, en-US]` and `compression: maximum` in `electron-builder.yml`; targets stay full NSIS `.exe` + MSI x64 (owner rejected the nsis-web stub).
+- CI package step also checks `Tabby-Setup-<version>.exe.blockmap`.
+
 ## 0.8.1 — 2026-12-19
 
 ### Developer
