@@ -5,16 +5,22 @@
 ## Dự án là gì
 App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài khoản web (mỗi loại < 100 tài khoản, tổng < 1000; 20–40 tài khoản chạy cùng lúc để nhận tin nhắn). Ví dụ: 10 tài khoản Facebook và 100 tài khoản muse.ai cùng mở mà không xung đột.
 
-## Trạng thái hiện tại (2026-12-18)
-- **Chỉ lập kế hoạch, chưa xây.** Chủ dự án đã nói rõ "Lên kế hoạch thôi. Chưa xây". Không viết code app cho tới khi chủ dự án đồng ý bắt đầu giai đoạn 1.
-- Kế hoạch đã chốt, không còn câu hỏi mở. Bước tiếp theo: chủ dự án duyệt để bắt đầu **giai đoạn 1 (bản mẫu + MCP, ~9–10 ngày)**.
+## Trạng thái hiện tại
+- 2026-12-18: chủ dự án đã cho bắt đầu **giai đoạn 1**. Đang làm theo các đợt trong `docs/plans/gd1-dot-N.md` (xem bảng đợt ở `docs/chien-luoc-ai.md` mục 3).
+
+## Lệnh kiểm tra chuẩn
+`npm run lint && npm run typecheck && npm test && npm run build` — phải xanh trước mỗi commit và trước khi báo xong.
+
+## File chỉ Claude được sửa
+DeepSeek hay agent khác **không được sửa** các file này; cần thay đổi thì ghi vào báo cáo để Claude làm:
+`src/main/window-options.ts`, `src/preload/index.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`.
 
 ## Đọc gì
 1. `docs/quyet-dinh.md` — quyết định đã chốt. Đây là nguồn đúng nhất; nếu khác với ke-hoach.md thì theo file này.
 2. `docs/ke-hoach.md` — kế hoạch chi tiết.
 3. `docs/yeu-cau-goc.md` — lời của chủ dự án.
 4. `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM.
-5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang chờ duyệt).
+5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang áp dụng).
 6. `docs/quy-dinh-git.md` — quy định nhánh, commit, PR, phiên bản, changelog. Bắt buộc theo.
 7. `docs/prompts/changelog-chatgpt.md` — prompt soạn changelog bằng ChatGPT.
 
@@ -34,6 +40,7 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để 
 
 ## Quy ước làm việc
 - Trao đổi với chủ dự án bằng **tiếng Việt**.
+- **Trước khi bắt đầu mỗi đợt (khoảng 1 ngày việc)**: báo chủ dự án ngắn gọn sẽ làm gì, chờ chủ dự án xác nhận rồi mới làm. Trong đợt thì tự làm, không bắt chủ dự án thao tác.
 - Ghi mọi quyết định mới vào `docs/quyet-dinh.md` (kèm ngày) và cập nhật `docs/ke-hoach.md` cho khớp, rồi commit.
 - Thư mục làm việc trên máy chủ dự án: `D:\dev\acc-manager`.
 - **Mọi tài liệu phải nằm trong repo này** (đồng bộ với `D:\dev\acc-manager`), để chủ dự án tiếp tục được bằng bất kỳ tài khoản Claude nào. Không để tài liệu chỉ ở nơi khác.
