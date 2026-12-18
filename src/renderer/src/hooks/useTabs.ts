@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { TabsSnapshot } from '../../../shared/types'
 
 /**
@@ -5,5 +6,27 @@ import type { TabsSnapshot } from '../../../shared/types'
  * `window.api.onTabsChanged`; hủy đăng ký khi unmount. Trước khi nạp xong: { tabs: [], activeId: null }.
  */
 export function useTabs(): TabsSnapshot {
-  throw new Error('not implemented')
+  const [snapshot, setSnapshot] = useState<TabsSnapshot>({ tabs: [], activeId: null })
+
+  useEffect(() => {
+    let cancelled = false
+
+    const unsubscribe = window.api.onTabsChanged((next) => {
+      if (!cancelled) setSnapshot(next)
+    })
+
+    void window.api
+      .listTabs()
+      .then((next) => {
+        if (!cancelled) setSnapshot(next)
+      })
+      .catch(() => undefined)
+
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
+  }, [])
+
+  return snapshot
 }
