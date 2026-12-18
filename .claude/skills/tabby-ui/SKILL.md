@@ -11,44 +11,46 @@ Tabby là app desktop Windows 11 để mở song song nhiều tài khoản web. 
 
 ## 1. Hướng thiết kế
 
-- **Phong cách Windows 11 (Fluent) tối giản**: nền xám rất nhạt, bề mặt trắng, viền mảnh, bo góc nhỏ, một màu nhấn xanh. Không gradient, không bóng đổ đậm, không icon trang trí thừa.
-- **Mật độ vừa phải**: hàng danh sách cao 32 px, khoảng cách theo bội số 4 px. Ưu tiên hiển thị được nhiều tài khoản mà vẫn dễ bấm.
-- **Nội dung trang web là nhân vật chính**: khung app (sidebar, thanh tab, thanh địa chỉ) phải nhẹ và không chiếm chỗ.
-- **Nhất quán hơn sáng tạo**: trước khi tạo kiểu mới, tìm component hoặc class đã có (`Dialog.tsx`, `ConfirmDialog.tsx`, `form-error.ts`, các class trong `styles.css`) và dùng lại.
+Design system **"Than chì"** (chủ dự án chọn 2026-12-19). Chi tiết đầy đủ và lý do: `DESIGN.md` ở gốc repo. Trang mẫu mọi thành phần: `docs/design/ui-3/gallery.html` (ảnh `gallery.png`); bản mẫu màn chính: `docs/design/ui-2/mockups/Chot-*.html`.
+
+- **Thanh bên tối, nội dung sáng.** Tab đang mở xếp dọc trong thanh bên (không có thanh tab ngang), trang web của tài khoản cao tối đa.
+- **Một màu nhấn xanh mòng két** cho nút chính, mục đang chọn, viền focus. Không gradient, không bóng màu, không icon trang trí.
+- **Mật độ cao:** chữ 13 px, hàng 30 px, nút/ô nhập 32 px, khoảng cách bội số 4 px.
+- **Tìm nhanh Ctrl+K** là đường chính để mở tài khoản, lệnh, cài đặt.
+- **Nhất quán hơn sáng tạo:** dùng class dùng chung (mục 3) trước khi viết CSS mới.
 
 ## 2. Token
 
-Token khai báo trong `:root` của `src/renderer/src/styles.css`. **Code mới chỉ dùng `var(--...)`**, không viết mã màu hay số px lẻ. Khi sửa một khối CSS cũ còn mã màu cứng, đổi sang token gần nhất trong cùng lần sửa.
+Token khai báo trong `:root` của `src/renderer/src/styles.css`, giá trị chép lại ở frontmatter `DESIGN.md`. **Mã màu chỉ được viết trong `:root`**: test `scripts/checks/styles.test.ts` báo lỗi nếu có mã màu ở chỗ khác hoặc dùng token chưa khai báo. Code mới chỉ dùng `var(--...)`.
 
-| Nhóm        | Token                                                  | Giá trị                         | Dùng cho                        |
-| ----------- | ------------------------------------------------------ | ------------------------------- | ------------------------------- |
-| Nền         | `--color-bg`                                           | `#f5f5f5`                       | nền cửa sổ                      |
-|             | `--color-surface`                                      | `#fff`                          | thẻ, hộp thoại, ô nhập          |
-|             | `--color-surface-muted`                                | `#ececec`                       | sidebar                         |
-|             | `--color-selected`                                     | `#d5e6fb`                       | hàng/tab đang chọn              |
-| Chữ         | `--color-text`                                         | `#1a1a1a`                       | chữ chính                       |
-|             | `--color-text-muted`                                   | `#666`                          | chú thích, trạng thái trống     |
-| Viền        | `--color-border`                                       | `#c4c4c4`                       | ô nhập, nút phụ                 |
-|             | `--color-border-subtle`                                | `#d0d0d0`                       | đường chia vùng                 |
-| Nhấn        | `--color-accent`                                       | `#2f6fdb`                       | nút chính, liên kết, viền focus |
-|             | `--color-accent-text`                                  | `#fff`                          | chữ trên nền nhấn               |
-| Lỗi         | `--color-danger`                                       | `#b3261e`                       | chữ lỗi                         |
-|             | `--color-danger-strong`                                | `#c62828`                       | nút xóa                         |
-| Khoảng cách | `--space-1` … `--space-6`                              | 4, 8, 12, 16, 24, 32 px         | padding, gap                    |
-| Bo góc      | `--radius-sm` / `--radius-md`                          | 4 / 8 px                        | nút, ô nhập / hộp thoại, thẻ    |
-| Chữ         | `--font-size-sm` / `--font-size-md` / `--font-size-lg` | 13 / 14 / 18 px                 | phụ / thường / tiêu đề          |
-| Focus       | `--focus-ring`                                         | `0 0 0 2px var(--color-accent)` | `:focus-visible`                |
+| Nhóm               | Token chính                                                                                                                                                                                                 | Dùng cho                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Nền                | `--color-bg`, `--color-surface`, `--color-surface-muted`, `--color-surface-hover`, `--color-surface-pressed`                                                                                                | nền vùng, thẻ/ô nhập, di chuột, đang bấm   |
+| Chữ                | `--color-text`, `--color-text-muted`, `--color-text-disabled`                                                                                                                                               | chữ chính, chú thích, chữ tắt              |
+| Viền               | `--color-border`, `--color-border-subtle`, `--color-border-strong`                                                                                                                                          | ô nhập/nút phụ, đường chia, viền khi hover |
+| Nhấn               | `--color-accent` (+ `-hover`, `-pressed`, `-soft`, `-disabled`), `--color-accent-text`                                                                                                                      | nút chính, mục chọn, focus                 |
+| Đang chọn          | `--color-selected`                                                                                                                                                                                          | hàng/tab đang chọn                         |
+| Trạng thái         | `--color-danger`, `--color-danger-strong`, `--color-success`, `--color-warning` (+ `-soft`), `--color-running`                                                                                              | lỗi, nút xóa, thông báo, chấm đang chạy    |
+| Thanh bên          | `--sidebar-bg`, `--sidebar-raised`, `--sidebar-hover`, `--sidebar-input`, `--sidebar-border`, `--sidebar-text`, `--sidebar-text-secondary`, `--sidebar-text-muted`, `--sidebar-selected`, `--sidebar-focus` | chỉ dùng qua class `.theme-sidebar`        |
+| Lớp phủ/bóng       | `--color-overlay`, `--shadow-menu`, `--shadow-dialog`                                                                                                                                                       | sau hộp thoại, menu, hộp thoại             |
+| Chữ                | `--font-family`, `--font-mono`, `--font-size-xs/sm/md/lg/xl/2xl` (11/12/13/15/18/22), `--font-weight-regular/semibold/bold`, `--line-height`, `--line-height-tight`, `--letter-spacing-caps`                |                                            |
+| Kích thước         | `--space-1` … `--space-6` (4…32), `--control-height-sm/md` (28/32), `--row-height` (30), `--radius-sm/md/lg/full` (4/6/10), `--border-width`                                                                |                                            |
+| Focus, chuyển động | `--focus-ring`, `--duration-fast`, `--ease-out`                                                                                                                                                             | `:focus-visible`, chuyển màu nút           |
 
-Thêm token mới chỉ khi không token nào khớp, và ghi vào bảng này trong cùng commit.
+Vùng tối: đặt class `.theme-sidebar` lên phần tử; nó gán lại token ngữ nghĩa nên thành phần bên trong tự đổi màu. Thêm token mới chỉ khi không token nào khớp, ghi vào bảng này và `DESIGN.md` trong cùng commit.
 
 ## 3. Mẫu component
 
-- **Nút**: chính (nền `--color-accent`, chữ trắng), phụ (nền trắng, viền `--color-border`), nguy hiểm (nền `--color-danger-strong`, chỉ cho hành động xóa). Mỗi màn hình tối đa một nút chính. Nút chỉ có icon phải có `aria-label` và `title`.
-- **Ô nhập**: luôn có `<label>` gắn với ô. Lỗi hiện ngay dưới ô hoặc cuối form bằng `role="alert"` và class `field-error`. Thông báo thành công dùng `role="status"`. Không dùng `alert()`/`confirm()` của trình duyệt: dùng `ConfirmDialog`.
-- **Hộp thoại**: dùng `Dialog.tsx` (thẻ `<dialog>` modal: tiêu đề, focus vào ô đầu tiên, Esc để đóng). Khi hộp thoại mở, trang web của tab bị ẩn (đã làm sẵn ở main): không tự vẽ lớp phủ khác.
-- **Danh sách tài khoản**: hàng 32 px, một dòng chữ `ID (tên hiển thị) - tên đăng nhập` cắt bằng dấu "…" khi dài, màu loại ở chấm tròn đầu hàng. Danh sách dài phải cuộn mượt với 1000 hàng (không render lại cả danh sách khi gõ tìm).
-- **Trạng thái trống / đang tải / lỗi**: mỗi màn hình đều có đủ ba trạng thái, câu ngắn nói người dùng làm gì tiếp.
-- **Icon**: ký tự Unicode đơn giản hoặc SVG inline nhỏ; không thêm thư viện icon (file cài phải nhỏ, xem `docs/quyet-dinh.md`).
+Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (bảng đầy đủ ở `DESIGN.md` › Components). Class cũ phía trên được thay dần ở UI-4; khi sửa một màn, chuyển nó sang class dùng chung.
+
+- **Nút**: `.btn` (phụ), `.btn-primary`, `.btn-danger` (chỉ cho xóa), `.btn-ghost`, `.btn-icon`, `.btn-sm`. Mỗi màn tối đa một nút chính. Đang lưu: `aria-busy="true"` (tự hiện vòng xoay). Nút chỉ có icon phải có `aria-label` và `title`.
+- **Ô nhập**: `.field` > `label.field-label` + `.input` (cả `select`, `textarea`) + `.field-hint` hoặc `.field-error` (`role="alert"`, ô có `aria-invalid="true"` và `aria-describedby`). "(không bắt buộc)" đặt trong `span.optional`. Thông báo thành công dùng `.notice-success` với `role="status"`. Không dùng `alert()`/`confirm()`: dùng `ConfirmDialog`.
+- **Hộp thoại**: dùng `Dialog.tsx` (thẻ `<dialog>` modal: tiêu đề, focus vào ô đầu tiên, Esc để đóng). Khi hộp thoại mở, trang web của tab bị ẩn (main làm sẵn).
+- **Thanh bên**: `.theme-sidebar`; hàng dùng `.nav-row` (cao 30 px) với `.type-mark` (màu loại), `.nav-row-label` (cắt "…"), `.nav-row-meta`; tab đang xem `aria-current="true"`; tab ngủ thêm `.sleeping` và chữ "ngủ". Nhãn nhóm `.nav-heading`. Danh sách tài khoản hiện `ID (tên hiển thị) - tên đăng nhập`, phải cuộn mượt với 1000 hàng.
+- **Tìm nhanh Ctrl+K**: `<dialog class="palette theme-sidebar">` với `.palette-search`, `.palette-results` (`role="listbox"`, mục `role="option"` + `aria-selected`), `.palette-footer`.
+- **Menu, bảng, thông báo**: `.menu-list`/`.menu-item`, `table.table` (cột số `.num`), `.notice` (+ `-success`, `-error`, `-warning`).
+- **Trạng thái trống / đang tải / lỗi**: `.empty-state` (+ `.empty-state-title`, một câu nói làm gì tiếp, tối đa một nút), `.spinner`, `.notice-error`.
+- **Icon**: SVG nội tuyến 16 px, nét 1.4–1.6, `stroke="currentColor"`; không thêm thư viện icon (file cài phải nhỏ), không dùng emoji/ký tự Unicode làm icon ở màn mới.
 
 ## 4. Chữ hiển thị
 
@@ -60,7 +62,7 @@ Thêm token mới chỉ khi không token nào khớp, và ghi vào bảng này t
 ## 5. Trợ năng
 
 - Đi được toàn bộ bằng bàn phím: Tab theo thứ tự đọc, Enter gửi form, Esc đóng hộp thoại, `:focus-visible` luôn thấy rõ (`--focus-ring`).
-- Tương phản chữ thường ≥ 4.5:1 với nền (token ở trên đã đạt; đừng làm nhạt thêm `--color-text-muted`).
+- Tương phản chữ thường ≥ 4.5:1 với nền (token đã đạt, kể cả trong `.theme-sidebar`; đừng làm nhạt thêm `--color-text-muted`).
 - Không dùng màu là cách duy nhất để báo trạng thái (thêm chữ hoặc icon).
 - Test component tìm phần tử theo vai trò và nhãn (`getByRole`, `getByLabelText`), như các file `*.test.tsx` hiện có. Nếu có skill `design:accessibility-review` thì chạy cho màn hình mới.
 
@@ -75,7 +77,7 @@ Thêm token mới chỉ khi không token nào khớp, và ghi vào bảng này t
 Bốn skill ngoài nằm cạnh skill này (nguồn và quy tắc ở `.claude/skills/README.md`). Skill này đứng trên hết khi chúng gợi ý khác.
 
 - `frontend-design`: khi dựng màn mới, để bố cục và chữ có chủ đích.
-- `ui-ux-pro-max`: tra quy tắc UX, màu, chữ, trợ năng; không dùng để đổi phong cách Fluent.
+- `ui-ux-pro-max`: tra quy tắc UX, màu, chữ, trợ năng; không dùng để đổi phong cách Than chì.
 - `impeccable`: critique và polish màn đã làm.
 - `web-design-guidelines`: rà code giao diện theo quy tắc trợ năng và tương tác.
 
