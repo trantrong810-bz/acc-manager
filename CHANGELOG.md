@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.2 — 2026-12-19
+
+### Developer
+
+- UI wave UI-2: three static design directions (A Fluent light, B Graphite, C Paper and ink) in docs/design/ui-2/ (HTML mockups + screenshots + README) for the owner to choose
+- Add PRODUCT.md (product facts for the design skills, Impeccable schema)
+
 ## 0.11.1 — 2026-12-19
 
 ### Developer
