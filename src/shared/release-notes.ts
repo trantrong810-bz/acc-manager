@@ -14,6 +14,32 @@ export function extractNotes(text: string, version: string): string | null {
   return body.join('\n').trim()
 }
 
+/** Dòng ghi chú khi một bản không có thay đổi người dùng thấy (script release ghi vào RELEASE_NOTES.md). */
+export const NO_USER_CHANGES = 'Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.'
+
+/**
+ * Gộp ghi chú của mọi bản trong khoảng (`from`, `to`] của RELEASE_NOTES.md, mới trước cũ (thứ tự file).
+ * `from` = null: chỉ lấy bản `to`. Bỏ dòng trùng; bỏ dòng "không có thay đổi" nếu còn dòng khác.
+ * Dùng cho trang GitHub Release (gộp các bản patch chưa phát hành) và màn "Có gì mới".
+ */
+export function collectNotes(text: string, from: string | null, to: string): string[] {
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  const out: string[] = []
+  let found = false
+  for (const line of lines) {
+    const m = /^## (\d+\.\d+\.\d+) — /.exec(line)
+    if (!m) continue
+    const v = m[1]!
+    const inRange = from === null ? v === to : !isNewerVersion(v, to) && isNewerVersion(v, from)
+    if (!inRange) continue
+    found = true
+    for (const b of markdownBullets(extractNotes(text, v) ?? '')) if (!out.includes(b)) out.push(b)
+  }
+  if (!found) return []
+  const real = out.filter((b) => b !== NO_USER_CHANGES)
+  return real.length > 0 ? real : out
+}
+
 /** Các gạch đầu dòng (`- ` hoặc `* `) của một đoạn markdown, bỏ dấu đầu dòng. */
 export function markdownBullets(markdown: string): string[] {
   return markdown

@@ -5,6 +5,7 @@ import { isFirstRelease, planRelease, type ReleaseInput } from './plan.ts'
 const frag = (bump: Fragment['bump'], user: string[] = [], file = `${bump}.md`): Fragment => ({
   file,
   bump,
+  urgent: false,
   user,
   developer: [`dev ${file}`],
 })
@@ -58,5 +59,16 @@ describe('planRelease', () => {
     const again = planRelease(input())
     expect(() => planRelease(input({ changelog: again.changelog }))).toThrow(/restore those files from git first, then rerun/)
     expect(() => planRelease(input({ notes: again.notes }))).toThrow(/restore those files/)
+  })
+})
+
+describe('planRelease urgent', () => {
+  it('writes the urgent mark when a fragment has release: true', () => {
+    const out = planRelease(input({ fragments: [{ ...frag('patch'), urgent: true }] }))
+    expect(out.changelog).toContain('## 0.1.1 — 2026-12-19\n\nRelease: urgent\n\n### Developer')
+  })
+
+  it('writes no mark otherwise', () => {
+    expect(planRelease(input()).changelog).not.toContain('Release: urgent')
   })
 })

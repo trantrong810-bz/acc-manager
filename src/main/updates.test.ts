@@ -145,6 +145,17 @@ describe('WhatsNewStore', () => {
     expect(settings.data.get(WHATS_NEW_KEY)).toBe('0.3.0')
   })
 
+  it('merges notes of every version since the last one shown', () => {
+    const settings = memorySettings({ [WHATS_NEW_KEY]: '0.1.0' })
+    const s = new WhatsNewStore({
+      current: '0.3.0',
+      freshInstall: false,
+      readNotes: () => NOTES,
+      settings,
+    })
+    expect(s.pending()).toEqual({ version: '0.3.0', notes: ['Mới a', 'Mới b', 'Cũ'] })
+  })
+
   it('shows the current entry once after an update', () => {
     const settings = memorySettings({ [WHATS_NEW_KEY]: '0.2.0' })
     const s = new WhatsNewStore({
