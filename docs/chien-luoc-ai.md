@@ -62,18 +62,18 @@ Trên Windows (PowerShell, trong `D:\dev\acc-manager`):
 Get-ChildItem env: | Where-Object { $_.Name -match '^(CLAUDE|ANTHROPIC)' } | ForEach-Object { Remove-Item "env:$($_.Name)" }
 $k = ((Get-Content .env | Where-Object { $_ -match '^DEEPSEEK_API_KEY=' }) -replace '^DEEPSEEK_API_KEY=', '').Trim('"')
 $env:ANTHROPIC_BASE_URL = 'https://api.deepseek.com/anthropic'; $env:ANTHROPIC_AUTH_TOKEN = $k; $env:ANTHROPIC_API_KEY = ''
-$env:ANTHROPIC_MODEL = 'deepseek-v4-pro'; $env:ANTHROPIC_SMALL_FAST_MODEL = 'deepseek-flash'
+$env:ANTHROPIC_MODEL = 'deepseek-flash'; $env:ANTHROPIC_SMALL_FAST_MODEL = 'deepseek-flash'
 claude -p "Dùng superpowers:subagent-driven-development thực hiện docs/plans/gd1-dot-N.md" --permission-mode bypassPermissions --strict-mcp-config
 ```
 
 Trên cloud (bash):
 ```bash
 ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic ANTHROPIC_AUTH_TOKEN="$DEEPSEEK_API_KEY" ANTHROPIC_API_KEY= \
-ANTHROPIC_MODEL=deepseek-v4-pro ANTHROPIC_SMALL_FAST_MODEL=deepseek-flash \
+ANTHROPIC_MODEL=deepseek-flash ANTHROPIC_SMALL_FAST_MODEL=deepseek-flash \
 claude -p "Dùng superpowers:subagent-driven-development thực hiện docs/plans/gd1-dot-N.md" --permission-mode bypassPermissions --strict-mcp-config
 ```
 
-- Model (theo `GET /models` ngày 2026-12-18): **`deepseek-flash` mặc định** cho mọi task (xem mục 5a); `deepseek-v4-pro` chỉ khi Flash hỏng một task 2 lần. Kiểm tra lại danh sách model khi bắt đầu mỗi giai đoạn.
+- Model (theo `GET /models` ngày 2026-12-18): **chỉ dùng `deepseek-flash`** (chủ dự án chốt 2026-12-18), không dùng `deepseek-v4-pro`. Kiểm tra lại danh sách model khi bắt đầu mỗi giai đoạn.
 - Không in khóa ra log hay ghi vào file nào khác.
 - Hết số dư DeepSeek thì lệnh dừng với `402 Insufficient Balance`; Claude làm tiếp phần còn lại và ghi vào báo cáo.
 
@@ -91,10 +91,10 @@ Bài học đợt 2: chạy V4-Pro, kiểu "mỗi task một subagent + subagent
    ```powershell
    node scripts/ds-task.mjs --plan docs/plans/gd1-dot-3.md --task 2 --write <file sửa>,<file sửa> --read <file chỉ đọc> --test <file test>
    ```
-   - Mỗi task tối đa 3 lần gọi (lần 3 dùng `deepseek-v4-pro`), trần 150.000 token; quá thì dừng, Claude làm nốt. `--dry-run` in ra đúng phần sẽ gửi để kiểm tra.
+   - Mỗi task tối đa 3 lần gọi, đều bằng `deepseek-flash`, trần 150.000 token; quá thì dừng, Claude làm nốt. `--dry-run` in ra đúng phần sẽ gửi để kiểm tra.
    - Script từ chối ghi file ngoài `--write`, ngoài repo, hoặc file chỉ Claude được sửa. Khóa đọc từ `.env`, không in ra.
    - Vì vậy mỗi task trong kế hoạch **phải ghi rõ** danh sách file được sửa, file cần đọc và file test.
-5. Model `deepseek-flash`. Task hỏng (kiểm tra đỏ) → chạy lại 1 lần với lỗi đính kèm → vẫn hỏng thì `deepseek-v4-pro` → vẫn hỏng thì Claude làm.
+5. Model `deepseek-flash`. Task hỏng (kiểm tra đỏ) → chạy lại 1 lần với lỗi đính kèm → vẫn hỏng thì Claude làm. Không dùng `deepseek-v4-pro`.
 6. Chạy **ngoài giờ cao điểm** của DeepSeek khi được (giờ cao điểm giá gấp đôi: 8h–11h và 13h–17h thứ 2–6, giờ Việt Nam, theo trang giá DeepSeek ngày 2026-12-18).
 7. Ghi số dư trước và sau mỗi đợt (`GET https://api.deepseek.com/user/balance`) và token từng lần gọi (script ghi vào `%TEMP%\ds-usage.csv`: cache hit, miss, output) vào báo cáo đợt, để chủ dự án thấy chi phí thật.
 
