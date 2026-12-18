@@ -1,6 +1,6 @@
 # Kế hoạch áp dụng hướng dẫn UI/UX cho Tabby
 
-Ngày: 2026-12-19 · Trạng thái: **đề xuất, chờ chủ dự án duyệt** (chưa làm đợt nào).
+Ngày: 2026-12-19 · Trạng thái: **đang làm**. Đã chốt 2026-12-19: làm các đợt UI **trước** giai đoạn 2 đợt 3; **làm mới hẳn** diện mạo. UI-1 xong (`docs/ra-soat-ui.md`).
 
 Nguồn: hướng dẫn "WebApp UI/UX Design & Development Instructions" chủ dự án gửi ngày 2026-12-19 (vai trò Senior UI/UX + Frontend; 4 skill; nguyên tắc đơn giản, tối giản, nhất quán; quy trình Audit → Design → Implement → Review). Kế hoạch này xây trên skill `tabby-ui` (`.claude/skills/tabby-ui/SKILL.md`, PR #26), không làm lại phần đã có trong đó.
 
@@ -11,7 +11,7 @@ Hướng dẫn viết cho WebApp; Tabby là app desktop Windows 11 (Electron). �
 | Hướng dẫn nói | Áp dụng cho Tabby |
 |---|---|
 | Responsive desktop, tablet, mobile | Không có tablet/mobile. Thay bằng: cửa sổ từ 900×600 (nhỏ nhất) tới 1920×1080 trở lên, và Windows scale 100 / 125 / 150 / 200 %. Chữ tiếng Anh dài hơn tiếng Việt cũng phải vừa. |
-| Tham khảo triết lý Apple, John Maeda | Lấy **nguyên tắc** (bớt, gọn, mỗi thứ có mục đích). **Hình thức** vẫn theo Windows 11 (Fluent) như `tabby-ui` đã chốt, để app trông như app Windows chứ không như app Mac. |
+| Tham khảo triết lý Apple, John Maeda | Lấy **nguyên tắc** (bớt, gọn, mỗi thứ có mục đích). Diện mạo làm mới hẳn (chủ dự án chọn 2026-12-19) nhưng vẫn phải trông như một app Windows 11 dùng hằng ngày, không như trang web hay app Mac. |
 | Component: Button, Input, Select, Modal, Dropdown, Table, Tabs… | Chỉ làm component app thật sự dùng: nút, ô nhập, select, hộp thoại (`Dialog.tsx`), xác nhận (`ConfirmDialog.tsx`), danh sách/cây tài khoản, thanh tab, thanh địa chỉ, bảng (nhật ký MCP, số đo RAM). Không làm Dropdown/Tooltip riêng nếu chưa màn nào cần. |
 | Không thêm thư viện | Giữ quyết định cũ: React 19 + CSS thuần, không framework CSS, không thư viện UI/icon (file cài nhỏ). |
 | Không đổi nghiệp vụ/dữ liệu | Giữ nguyên. Mọi đợt UI chỉ sửa `src/renderer/`; không đụng `src/main/`, `src/preload/`, dữ liệu. |
@@ -47,32 +47,31 @@ Phần audit còn lại (đợt UI-1): chụp từng màn ở hai ngôn ngữ v�
 
 ## 4. Các đợt
 
-Mỗi đợt là một nhánh, một PR, một phiên bản (theo `docs/quy-dinh-git.md` và quy ước phát hành). Trước mỗi đợt báo chủ dự án và chờ xác nhận.
+Mỗi đợt là một nhánh, một PR, một phiên bản (theo `docs/quy-dinh-git.md` và quy ước phát hành). Trước mỗi đợt báo chủ dự án và chờ xác nhận. Chủ dự án chọn **làm mới hẳn** nên thứ tự là: audit → chọn hướng thiết kế → Design System mới → làm lại từng màn → review.
 
-### Đợt UI-1: Audit đầy đủ (≈ 0,5 ngày)
-- Chụp mọi màn (sidebar + cây tài khoản, form tài khoản/loại, thanh tab, thanh địa chỉ, thanh mật khẩu, số đo RAM, MCP + nhật ký + duyệt xóa, bảo mật, khóa PIN, cập nhật, "Có gì mới") ở vi/en, 1280×860 và 900×600, trạng thái trống / lỗi / đang tải.
-- Chạy critique (`impeccable`) và kiểm trợ năng (`web-design-guidelines`, thêm `design:accessibility-review` nếu có) trên từng màn.
-- Đầu ra: `docs/ra-soat-ui.md` (bảng lỗi: màn, vấn đề, mức độ, cách sửa, đợt sửa) + ảnh trong `docs/screenshots/ui-audit/`. Không sửa code.
+### Đợt UI-1: Audit đầy đủ (xong 2026-12-19)
+- Script chụp `scripts/e2e/ui-audit.mjs`; ảnh `docs/screenshots/ui-audit/`; kết quả `docs/ra-soat-ui.md` (vấn đề theo màn, mức độ, ưu tiên cho bản mới). Không sửa code app.
 
-### Đợt UI-2: Hoàn thiện Design System (≈ 1 ngày)
-- Bổ sung token còn thiếu vào `styles.css` và bảng trong `tabby-ui`: thang chữ đủ dùng (12/13/14/16/18/20 px, đổi hết sang một đơn vị), độ đậm, chiều cao dòng, bóng (1 mức cho hộp thoại), màu trạng thái (thành công, cảnh báo, thông tin, tab ngủ), màu hover/active/disabled.
-- Class nút chung (`.btn`, `.btn-primary`, `.btn-danger`, `.btn-icon`), ô nhập/select chung, `:focus-visible` toàn app.
-- Chuyển **toàn bộ** mã màu, bo góc, cỡ chữ cứng sang token. Mục tiêu: 0 mã màu cứng ngoài `:root`.
-- Thêm test nhỏ kiểm `styles.css` không còn mã màu ngoài `:root` để giữ kỷ luật về sau.
-- Giao diện gần như không đổi về bố cục; chỉ thống nhất. Ảnh trước/sau trong PR.
+### Đợt UI-2: Chọn hướng thiết kế (≈ 0,5–1 ngày)
+- Viết `PRODUCT.md` (sự thật về sản phẩm: ai dùng, làm gì, ở đâu) để các skill có ngữ cảnh.
+- Làm **2–3 bản mẫu diện mạo** khác nhau cho cùng 3 màn: màn chính (sidebar + tab + trang web), hộp thoại thêm tài khoản, trang Cài đặt. Mẫu là trang HTML tĩnh dùng dữ liệu giả, chụp ở 1280×860 và 900×600, cả vi/en.
+- Mỗi bản ghi rõ: màu, chữ, mật độ, cách sắp sidebar và chỗ Cài đặt (xử lý mục 8 của `docs/ra-soat-ui.md`).
+- Chủ dự án chọn một bản (hoặc ghép). Ghi quyết định vào `docs/quyet-dinh.md`.
 
-### Đợt UI-3: Sửa từng màn theo danh sách audit (≈ 1–2 ngày)
-- Thứ tự theo tần suất dùng: sidebar + cây tài khoản → thanh tab + thanh địa chỉ → form tài khoản/loại → khóa PIN + bảo mật → MCP → còn lại.
-- Mỗi màn: đủ trạng thái (mặc định, hover, focus, active, disabled, đang tải, lỗi, trống), đi được bằng bàn phím, chữ rà bằng `design:ux-copy`, vừa ở 900×600 và scale 150 %.
-- Không thêm hiệu ứng động trừ khi giúp hiểu thao tác (ví dụ tab đang tải).
-- Có thể chia thành 2 PR nếu danh sách dài.
+### Đợt UI-3: Design System mới (≈ 1 ngày)
+- Viết `DESIGN.md` và cập nhật token trong `styles.css` + bảng token trong `tabby-ui` theo bản đã chọn: màu, chữ (thang cỡ, độ đậm, chiều cao dòng), khoảng cách, bo góc, viền, bóng, icon.
+- Component dùng chung: nút (chính/phụ/nguy hiểm/icon), ô nhập, ô tích, select, menu, hộp thoại, bảng, thông báo; đủ trạng thái default/hover/focus/active/disabled/loading/error/empty.
+- Test nhỏ kiểm `styles.css` không còn mã màu ngoài `:root`.
 
-### Đợt UI-4: Review và đánh bóng (≈ 0,5 ngày)
-- Chạy lại critique + kiểm trợ năng trên toàn app, sửa lỗi còn lại.
-- Cập nhật ảnh trong `docs/screenshots/`, cập nhật `tabby-ui` (quy tắc mới học được), thêm mục "Tự kiểm tra" bằng skill đã cài.
-- Tiêu chí xong (mục 5) đạt hết.
+### Đợt UI-4: Làm lại từng màn (≈ 2 ngày, có thể 2 PR)
+- Thứ tự theo tần suất dùng: sidebar + danh sách → thanh tab + địa chỉ → hộp thoại/form → màn khóa → trang Cài đặt (Bảo mật, MCP, Đo RAM, ngôn ngữ).
+- Chỉ sửa `src/renderer/`; không đổi nghiệp vụ, dữ liệu, IPC. Test hiện có phải xanh; test tìm theo vai trò/nhãn nên ít phải sửa.
 
-Tổng: khoảng 3–4 ngày việc. Đề xuất làm **sau** giai đoạn 2 đợt 3 (thùng rác, danh sách 1000 tài khoản) hoặc xen trước nó, tùy chủ dự án (mục 6, câu hỏi 2). Nếu làm trước, đợt 3 sẽ dựng màn mới thẳng trên Design System mới, đỡ sửa lại.
+### Đợt UI-5: Review và đánh bóng (≈ 0,5 ngày)
+- Chạy lại `ui-audit.mjs`, critique (`impeccable`), rà code (`web-design-guidelines`), so với `docs/ra-soat-ui.md`; sửa lỗi còn lại.
+- Cập nhật `docs/screenshots/`, `tabby-ui`, hướng dẫn thử.
+
+Tổng còn lại: khoảng 4–4,5 ngày việc, làm trước giai đoạn 2 đợt 3. Đợt 3 (thùng rác, chọn nhiều, danh sách 1000 tài khoản) sẽ dựng thẳng trên Design System mới.
 
 ## 5. Tiêu chí hoàn thành
 
@@ -83,8 +82,8 @@ Tổng: khoảng 3–4 ngày việc. Đề xuất làm **sau** giai đoạn 2 đ
 - Không tràn chữ ở 900×600, vi và en, scale 100 % và 150 %.
 - Không đổi chức năng: toàn bộ test hiện có vẫn xanh, e2e vẫn chạy; lệnh chuẩn `npm run lint && npm run typecheck && npm test && npm run build` xanh.
 
-## 6. Câu hỏi cho chủ dự án
+## 6. Quyết định của chủ dự án (2026-12-19)
 
-1. ~~Cách cài 4 skill~~: đã chốt 2026-12-19, chép vào repo.
-2. **Thứ tự**: làm các đợt UI trước hay sau giai đoạn 2 đợt 3?
-3. **Mức thay đổi hình thức**: giữ đúng hướng Fluent tối giản hiện tại và chỉ làm nhất quán (đề xuất), hay muốn làm mới hẳn diện mạo?
+1. Chép cả 4 skill vào repo `.claude/skills/`.
+2. Làm các đợt UI trước giai đoạn 2 đợt 3.
+3. Làm mới hẳn diện mạo (không chỉ làm cho nhất quán).

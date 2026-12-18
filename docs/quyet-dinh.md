@@ -67,6 +67,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-19 | **Skill giao diện** `.claude/skills/tabby-ui/SKILL.md` (chủ dự án yêu cầu): phong cách Windows 11 tối giản, token màu/khoảng cách/bo góc trong `:root` của `styles.css` (code mới chỉ dùng token, code cũ đổi dần khi sửa), mẫu component, chữ vi/en, trợ năng, tự chụp ảnh kiểm tra. Không thêm thư viện UI/icon để file cài nhỏ. |
 | 2026-12-19 | **Bốn skill giao diện ngoài chép vào repo** `.claude/skills/` (chủ dự án chọn): `frontend-design` (Anthropic), `ui-ux-pro-max`, `impeccable`, `web-design-guidelines` (Vercel); nguồn, commit, giấy phép ở `.claude/skills/README.md`. `tabby-ui` đứng trên hết khi khác nhau. Kế hoạch áp dụng hướng dẫn UI/UX: `docs/plans/ui-ux-ke-hoach.md`. |
 | 2026-12-19 | **Chỉ đăng GitHub Release tự động cho bản minor trở lên** (chủ dự án). Bản patch vẫn tăng version và gắn tag nhưng không build, không đăng; muốn phát hành gấp bản sửa lỗi thì fragment ghi `release: true`, hoặc chạy tay workflow Release. Ghi chú phát hành và màn "Có gì mới" gộp mọi bản kể từ lần phát hành trước. |
+| 2026-12-19 | **Làm mới hẳn giao diện, trước giai đoạn 2 đợt 3** (chủ dự án). Thứ tự: UI-1 audit (`docs/ra-soat-ui.md`) → UI-2 chủ dự án chọn 1 trong 2–3 bản mẫu diện mạo → UI-3 Design System mới → UI-4 làm lại từng màn → UI-5 review. Chỉ đổi `src/renderer/`, không đổi chức năng hay dữ liệu. Chi tiết: `docs/plans/ui-ux-ke-hoach.md`. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.
