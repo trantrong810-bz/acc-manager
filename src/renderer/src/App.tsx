@@ -3,10 +3,14 @@ import { useTranslation } from 'react-i18next'
 import type { Account, AccountType } from '../../shared/types'
 import { AccountForm } from './components/AccountForm'
 import { AccountTypeForm } from './components/AccountTypeForm'
+import { AddressBar } from './components/AddressBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { Sidebar } from './components/Sidebar'
+import { TabArea } from './components/TabArea'
+import { TabBar } from './components/TabBar'
 import { useAccountData } from './hooks/useAccountData'
+import { useTabs } from './hooks/useTabs'
 
 type Modal =
   | { kind: 'type'; type?: AccountType }
@@ -16,19 +20,21 @@ type Modal =
 
 export default function App() {
   const { t, i18n } = useTranslation()
-  const { types, accounts, reload } = useAccountData()
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const { types: loadedTypes, accounts: loadedAccounts, reload } = useAccountData()
+  const snapshot = useTabs()
   const [modal, setModal] = useState<Modal | null>(null)
+
+  // Dữ liệu có thể chưa nạp xong (hoặc main trả về rỗng) — luôn dùng mảng an toàn.
+  const types: AccountType[] = loadedTypes ?? []
+  const accounts: Account[] = loadedAccounts ?? []
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
   }, [i18n.language])
 
-  // Lấy bản mới nhất sau mỗi lần nạp lại; tài khoản đã xóa thì tự bỏ chọn.
-  const selectedAccount = accounts.find((a) => a.id === selectedId) ?? null
-  const selectedType = selectedAccount
-    ? types.find((type) => type.id === selectedAccount.typeId)
-    : undefined
+  const activeTab = snapshot.tabs.find((tab) => tab.id === snapshot.activeId) ?? null
+  const labelFor = (accountId: number): string =>
+    accounts.find((account) => account.id === accountId)?.label ?? String(accountId)
 
   const close = (): void => setModal(null)
   const done = (): void => {
@@ -42,8 +48,10 @@ export default function App() {
         <Sidebar
           types={types}
           accounts={accounts}
-          selectedAccountId={selectedAccount?.id ?? null}
-          onSelectAccount={(account) => setSelectedId(account.id)}
+          selectedAccountId={snapshot.activeId}
+          onSelectAccount={(account) => {
+            void window.api.openTab(account.id)
+          }}
           onAddType={() => setModal({ kind: 'type' })}
           onAddAccount={(type) => setModal({ kind: 'account', typeId: type.id })}
           onEditType={(type) => setModal({ kind: 'type', type })}
@@ -54,14 +62,39 @@ export default function App() {
         <LanguageSwitcher />
       </aside>
       <main className="main">
-        {selectedAccount ? (
-          <div className="account-detail">
-            <h2>{selectedAccount.label}</h2>
-            {selectedType && <p>{selectedType.name}</p>}
-            <p>{t('main.tabsComingSoon')}</p>
-          </div>
-        ) : (
+        {snapshot.tabs.length === 0 ? (
           <p>{t('main.placeholder')}</p>
+        ) : (
+          <>
+            <TabBar
+              snapshot={snapshot}
+              labelFor={labelFor}
+              onActivate={(accountId) => {
+                void window.api.activateTab(accountId)
+              }}
+              onClose={(accountId) => {
+                void window.api.closeTab(accountId)
+              }}
+            />
+            {activeTab && (
+              <AddressBar
+                tab={activeTab}
+                onBack={() => {
+                  void window.api.goBack(activeTab.id)
+                }}
+                onForward={() => {
+                  void window.api.goForward(activeTab.id)
+                }}
+                onReload={() => {
+                  void window.api.reload(activeTab.id)
+                }}
+                onNavigate={(url) => {
+                  void window.api.navigateTab(activeTab.id, url)
+                }}
+              />
+            )}
+            <TabArea hidden={modal !== null} />
+          </>
         )}
       </main>
 
