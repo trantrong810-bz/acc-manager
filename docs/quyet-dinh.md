@@ -65,6 +65,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-19 | App **có sẵn 2 loại tài khoản Facebook** (`https://www.facebook.com/`) **và Muse** (`https://muse.ai/`) ngay lần mở đầu (migration 5). Máy đã có loại cùng tên (không phân biệt hoa thường) thì không thêm trùng. Hai loại này sửa/xóa được như loại thường. |
 | 2026-12-19 | **Mật khẩu chính đúng 6 chữ số** (chủ dự án). Không gắn thêm với tài khoản Windows, nên không cần mã khôi phục. Bù lại: sai 5 lần liên tiếp phải chờ 1 phút, thêm 5 lần sai nữa chờ 5 phút, sau đó mỗi 5 lần sai tiếp chờ 5 phút; bộ đếm nhớ cả khi tắt/mở app, đúng một lần thì về 0. Rủi ro đã báo: ai lấy được file dữ liệu có thể dò 6 số trong vài ngày. |
 | 2026-12-19 | **Skill giao diện** `.claude/skills/tabby-ui/SKILL.md` (chủ dự án yêu cầu): phong cách Windows 11 tối giản, token màu/khoảng cách/bo góc trong `:root` của `styles.css` (code mới chỉ dùng token, code cũ đổi dần khi sửa), mẫu component, chữ vi/en, trợ năng, tự chụp ảnh kiểm tra. Không thêm thư viện UI/icon để file cài nhỏ. |
+| 2026-12-19 | **Bốn skill giao diện ngoài chép vào repo** `.claude/skills/` (chủ dự án chọn): `frontend-design` (Anthropic), `ui-ux-pro-max`, `impeccable`, `web-design-guidelines` (Vercel); nguồn, commit, giấy phép ở `.claude/skills/README.md`. `tabby-ui` đứng trên hết khi khác nhau. Kế hoạch áp dụng hướng dẫn UI/UX: `docs/plans/ui-ux-ke-hoach.md`. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.

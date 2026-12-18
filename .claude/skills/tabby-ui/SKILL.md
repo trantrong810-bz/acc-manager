@@ -70,7 +70,16 @@ Thêm token mới chỉ khi không token nào khớp, và ghi vào bảng này t
 - Cửa sổ nhỏ nhất 900×600 (`src/main/window-options.ts`): giao diện không được tràn hay chồng chữ ở kích thước này.
 - `src/renderer/src/env.d.ts` và `src/preload/index.ts` là file chỉ Claude sửa (xem `CLAUDE.md`). DeepSeek làm UI thì dán mục 2–5 của skill này vào đề bài.
 
-## 7. Tự kiểm tra
+## 7. Skill hỗ trợ trong repo
+
+Bốn skill ngoài nằm cạnh skill này (nguồn và quy tắc ở `.claude/skills/README.md`). Skill này đứng trên hết khi chúng gợi ý khác.
+
+- `frontend-design`: khi dựng màn mới, để bố cục và chữ có chủ đích.
+- `ui-ux-pro-max`: tra quy tắc UX, màu, chữ, trợ năng; không dùng để đổi phong cách Fluent.
+- `impeccable`: critique và polish màn đã làm.
+- `web-design-guidelines`: rà code giao diện theo quy tắc trợ năng và tương tác.
+
+## 8. Tự kiểm tra
 
 1. `npm run lint && npm run typecheck && npm test && npm run build` xanh.
 2. Chụp ảnh màn hình đã sửa: chạy app bằng Playwright `_electron` dưới `xvfb-run -a` như `scripts/e2e/*.mjs` (cài tạm `npm i --no-save playwright-core`), chụp ở 1280×860 và 900×600, xem ảnh và so với mục 1–5. Ảnh cho chủ dự án xem dùng `deviceScaleFactor: 2`.
