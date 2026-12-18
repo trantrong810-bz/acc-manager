@@ -49,11 +49,17 @@ export function useAccountData(): AccountData {
 
   useEffect(() => {
     let cancelled = false
-    void fetchSnapshot().then((snap) => {
-      if (!cancelled) apply(snap)
-    })
+    const load = (): void => {
+      void fetchSnapshot().then((snap) => {
+        if (!cancelled) apply(snap)
+      })
+    }
+    load()
+    // Agent đổi dữ liệu qua MCP: tải lại để thanh bên khớp.
+    const unsubscribe = window.api.onDataChanged(load)
     return () => {
       cancelled = true
+      unsubscribe()
     }
   }, [apply])
 

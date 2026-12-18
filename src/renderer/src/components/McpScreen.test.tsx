@@ -1,0 +1,101 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { I18nextProvider } from 'react-i18next'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AccountType, McpStatus } from '../../../shared/types'
+import { initI18n } from '../i18n'
+import { createMockApi } from '../test-api'
+import { McpScreen } from './McpScreen'
+
+const on: McpStatus = {
+  enabled: true,
+  running: true,
+  port: 47821,
+  url: 'http://127.0.0.1:47821/mcp',
+  token: 't2',
+  error: null,
+}
+const fb: AccountType = {
+  id: 1,
+  name: 'Facebook',
+  homeUrl: 'https://x/',
+  color: null,
+  sortOrder: 0,
+  mcpEnabled: false,
+  updatedAt: '',
+}
+
+async function setup() {
+  const i18n = await initI18n()
+  const onDataChanged = vi.fn()
+  render(
+    <I18nextProvider i18n={i18n}>
+      <McpScreen types={[fb]} accounts={[]} onDataChanged={onDataChanged} />
+    </I18nextProvider>,
+  )
+  return { onDataChanged, user: userEvent.setup() }
+}
+
+const writeText = vi.fn()
+
+describe('McpScreen', () => {
+  beforeEach(() => {
+    writeText.mockReset().mockResolvedValue(undefined)
+    window.api = createMockApi({
+      setMcpEnabled: vi.fn().mockResolvedValue(on),
+      setAccountTypeMcp: vi.fn().mockResolvedValue({ ...fb, mcpEnabled: true }),
+      listMcpAudit: vi
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([
+          {
+            id: 1,
+            at: '2026-12-18T10:00:00.000Z',
+            client: 'x',
+            tool: 'list_tabs',
+            args: '{}',
+            result: 'ok',
+          },
+        ]),
+    })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+  })
+
+  it('loads the status and the log, then turns the server on', async () => {
+    const { user } = await setup()
+    expect(screen.getByText('Đang tải…')).toBeTruthy()
+    await screen.findByText('Đang tắt')
+    expect(screen.getByText('Chưa có lệnh nào.')).toBeTruthy()
+    await user.click(screen.getByRole('checkbox', { name: 'Bật MCP server' }))
+    expect(window.api.setMcpEnabled).toHaveBeenCalledWith(true)
+    await screen.findByText('Đang chạy ở http://127.0.0.1:47821/mcp')
+  })
+
+  it('switches a type and asks App to reload', async () => {
+    const { user, onDataChanged } = await setup()
+    await screen.findByText('Đang tắt')
+    await user.click(screen.getByRole('checkbox', { name: 'Facebook' }))
+    expect(window.api.setAccountTypeMcp).toHaveBeenCalledWith(1, true)
+    await waitFor(() => expect(onDataChanged).toHaveBeenCalled())
+  })
+
+  it('copies a snippet and confirms', async () => {
+    const { user } = await setup()
+    await screen.findByText('Đang tắt')
+    await user.click(
+      screen.getByRole('button', { name: 'Sao chép: Claude Code (chạy trong terminal)' }),
+    )
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Bearer test-token'))
+    expect((await screen.findByRole('status')).textContent).toBe('Đã sao chép')
+  })
+
+  it('refreshes the log', async () => {
+    const { user } = await setup()
+    await screen.findByText('Chưa có lệnh nào.')
+    await user.click(screen.getByRole('button', { name: 'Tải lại' }))
+    await screen.findByText('list_tabs')
+  })
+})

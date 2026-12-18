@@ -27,6 +27,21 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     onMetrics: vi.fn(() => () => undefined),
     exportMetricsCsv: vi.fn().mockResolvedValue(null),
     openTestTabs: vi.fn().mockResolvedValue(0),
+    setAccountTypeMcp: vi.fn(),
+    setAccountMcp: vi.fn(),
+    getMcpStatus: vi.fn().mockResolvedValue({
+      enabled: false,
+      running: false,
+      port: 47821,
+      url: 'http://127.0.0.1:47821/mcp',
+      token: 'test-token',
+      error: null,
+    }),
+    setMcpEnabled: vi.fn(),
+    setMcpPort: vi.fn(),
+    regenerateMcpToken: vi.fn(),
+    listMcpAudit: vi.fn().mockResolvedValue([]),
+    onDataChanged: vi.fn(() => () => undefined),
     ...overrides,
   }
 }
