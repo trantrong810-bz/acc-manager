@@ -119,5 +119,23 @@
     "args": "Tham số",
     "result": "Kết quả",
     "note": "Agent không đọc được cookie hay mật khẩu. Xóa phải được anh cho phép trên app (hết 60 giây thì từ chối). Chữ đọc từ trang web có thể chứa câu lừa AI."
+  },
+  "update": {
+    "title": "Có bản cập nhật {{version}}",
+    "intro": "Bản {{version}} đã có. Những thay đổi:",
+    "noNotes": "Bản này không có ghi chú thay đổi.",
+    "now": "Cập nhật",
+    "later": "Để sau",
+    "downloading": "Đang tải bản {{version}}: {{percent}}%",
+    "hide": "Ẩn",
+    "downloadedTitle": "Đã tải xong bản {{version}}",
+    "downloaded": "Bản mới sẽ được cài khi khởi động lại app. Dữ liệu tài khoản được giữ nguyên.",
+    "restart": "Khởi động lại ngay",
+    "error": "Không tải được bản cập nhật: {{message}}",
+    "retry": "Thử lại"
+  },
+  "whatsNew": {
+    "title": "Có gì mới ở bản {{version}}",
+    "close": "Đã hiểu"
   }
 }

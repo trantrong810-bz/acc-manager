@@ -618,3 +618,15 @@ body {
 .mcp-audit-bad td {
   color: #b3261e;
 }
+
+.release-notes {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  max-height: 50vh;
+  overflow-y: auto;
+  line-height: 1.45;
+}
+
+.release-notes li + li {
+  margin-top: 4px;
+}

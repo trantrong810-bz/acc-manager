@@ -1,0 +1,73 @@
+import { useTranslation } from 'react-i18next'
+import type { UpdateState } from '../../../shared/types'
+import { Dialog } from './Dialog'
+
+interface UpdateDialogProps {
+  state: Exclude<UpdateState, { status: 'idle' }>
+  onDownload: () => void
+  onInstall: () => void
+  /** "Để sau" / "Ẩn": giấu hộp thoại tới khi trạng thái đổi. */
+  onDismiss: () => void
+}
+
+/** Ghi chú là chữ thường (main đã bỏ HTML); React tự thoát ký tự, không dùng HTML thô. */
+function Notes({ notes }: { notes: string[] }) {
+  const { t } = useTranslation()
+  if (notes.length === 0) return <p>{t('update.noNotes')}</p>
+  return (
+    <ul className="release-notes">
+      {notes.map((note, i) => (
+        <li key={i}>{note}</li>
+      ))}
+    </ul>
+  )
+}
+
+export function UpdateDialog({ state, onDownload, onInstall, onDismiss }: UpdateDialogProps) {
+  const { t } = useTranslation()
+
+  if (state.status === 'downloaded') {
+    return (
+      <Dialog title={t('update.downloadedTitle', { version: state.version })} onClose={onDismiss}>
+        <p>{t('update.downloaded')}</p>
+        <div className="form-actions">
+          <button type="button" onClick={onDismiss}>
+            {t('update.later')}
+          </button>
+          <button type="button" className="primary" onClick={onInstall}>
+            {t('update.restart')}
+          </button>
+        </div>
+      </Dialog>
+    )
+  }
+
+  const downloading = state.status === 'downloading'
+  return (
+    <Dialog title={t('update.title', { version: state.version })} onClose={onDismiss}>
+      <p>{t('update.intro', { version: state.version })}</p>
+      <Notes notes={state.notes} />
+      {downloading && (
+        <p role="status">
+          <progress max={100} value={state.percent} />{' '}
+          {t('update.downloading', { version: state.version, percent: state.percent })}
+        </p>
+      )}
+      {state.status === 'error' && (
+        <p className="field-error" role="alert">
+          {t('update.error', { message: state.message })}
+        </p>
+      )}
+      <div className="form-actions">
+        <button type="button" onClick={onDismiss}>
+          {downloading ? t('update.hide') : t('update.later')}
+        </button>
+        {!downloading && (
+          <button type="button" className="primary" onClick={onDownload}>
+            {state.status === 'error' ? t('update.retry') : t('update.now')}
+          </button>
+        )}
+      </div>
+    </Dialog>
+  )
+}
