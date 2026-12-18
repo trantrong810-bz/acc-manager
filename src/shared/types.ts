@@ -108,3 +108,20 @@ export interface McpAuditEntry {
   /** 'ok' | 'denied' | 'error: …' */
   result: string
 }
+
+/**
+ * Trạng thái cập nhật app (chỉ bản cài; khi chạy dev luôn `idle`).
+ * `notes` là chữ thường (đã bỏ HTML), giao diện hiện như văn bản.
+ */
+export type UpdateState =
+  | { status: 'idle' }
+  | { status: 'available'; version: string; notes: string[] }
+  | { status: 'downloading'; version: string; notes: string[]; percent: number }
+  | { status: 'downloaded'; version: string }
+  | { status: 'error'; version: string; notes: string[]; message: string }
+
+/** Mục "Có gì mới" của version đang chạy, lấy từ RELEASE_NOTES.md đi kèm app. */
+export interface WhatsNew {
+  version: string
+  notes: string[]
+}

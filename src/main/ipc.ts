@@ -49,6 +49,15 @@ export interface McpSettingsController {
   audit(limit: number): unknown
 }
 
+/** Cập nhật app và "Có gì mới" (main/updates.ts). */
+export interface UpdatesController {
+  state(): unknown
+  download(): Promise<void>
+  install(): void
+  whatsNew(): unknown
+  dismissWhatsNew(): void
+}
+
 export class UntrustedSenderError extends Error {
   override name = 'UntrustedSenderError'
 }
@@ -64,6 +73,7 @@ export function registerIpc(
   tabs: TabController,
   metrics: MetricsController,
   mcp: McpSettingsController,
+  updates: UpdatesController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -131,4 +141,10 @@ export function registerIpc(
   handle(IPC.mcpSetPort, (port) => mcp.setPort(validatePort(port)))
   handle(IPC.mcpRegenerateToken, () => mcp.regenerateToken())
   handle(IPC.mcpAudit, (limit) => mcp.audit(validateAuditLimit(limit)))
+
+  handle(IPC.updatesState, () => updates.state())
+  handle(IPC.updatesDownload, () => updates.download())
+  handle(IPC.updatesInstall, () => updates.install())
+  handle(IPC.whatsNewGet, () => updates.whatsNew())
+  handle(IPC.whatsNewDismiss, () => updates.dismissWhatsNew())
 }
