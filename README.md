@@ -17,6 +17,21 @@ App desktop Windows để quản lý và dùng song song nhiều tài khoản in
 | [CHANGELOG.md](CHANGELOG.md)                   | Nhật ký thay đổi cho người dùng (soạn bằng ChatGPT)                             |
 | [CLAUDE.md](CLAUDE.md)                         | Hướng dẫn cho Claude (hoặc người mới) tiếp tục dự án                            |
 
+## Phát triển
+
+Yêu cầu **Node.js 22**. Cài phụ thuộc rồi chạy app ở chế độ phát triển:
+
+```bash
+npm ci
+npm run dev
+```
+
+Lệnh kiểm tra chuẩn (phải xanh trước mỗi commit):
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run build
+```
+
 ## Tiếp tục làm việc bằng tài khoản Claude khác
 
 1. Mở Claude Code (web, desktop hoặc CLI) và trỏ vào repo `trantrong810-bz/acc-manager` (hoặc thư mục `D:\dev\acc-manager` sau khi `git pull`).
