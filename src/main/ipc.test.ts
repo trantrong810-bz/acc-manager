@@ -40,6 +40,13 @@ function setup() {
     regenerateToken: vi.fn(() => ({ token: 'new' })),
     audit: vi.fn(() => []),
   }
+  const updates = {
+    state: vi.fn(() => ({ status: 'idle' })),
+    download: vi.fn(() => Promise.resolve()),
+    install: vi.fn(),
+    whatsNew: vi.fn(() => null),
+    dismissWhatsNew: vi.fn(),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -47,10 +54,11 @@ function setup() {
     tabs,
     metrics,
     mcp,
+    updates,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
-  return { handlers, repo, tabs, metrics, mcp, call }
+  return { handlers, repo, tabs, metrics, mcp, updates, call }
 }
 
 describe('registerIpc', () => {
@@ -172,5 +180,21 @@ describe('MCP channels', () => {
     expect(() => call(IPC.mcpStatus, 'https://evil.example')).toThrow(/untrusted/)
     expect(() => call(IPC.mcpRegenerateToken, 'https://evil.example')).toThrow(/untrusted/)
     expect(mcp.regenerateToken).not.toHaveBeenCalled()
+  })
+})
+
+describe('update channels', () => {
+  it('pass through for the app page and refuse other senders', async () => {
+    const { call, updates } = setup()
+    expect(await call(IPC.updatesState, 'app://ok')).toEqual({ status: 'idle' })
+    await call(IPC.updatesDownload, 'app://ok')
+    await call(IPC.updatesInstall, 'app://ok')
+    await call(IPC.whatsNewGet, 'app://ok')
+    await call(IPC.whatsNewDismiss, 'app://ok')
+    expect(updates.download).toHaveBeenCalledOnce()
+    expect(updates.install).toHaveBeenCalledOnce()
+    expect(updates.dismissWhatsNew).toHaveBeenCalledOnce()
+    expect(() => call(IPC.updatesInstall, 'https://evil.example')).toThrow(/untrusted/)
+    expect(updates.install).toHaveBeenCalledOnce()
   })
 })
