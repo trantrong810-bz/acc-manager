@@ -26,7 +26,9 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | **Changelog** viết theo góc nhìn người dùng, tiếng Việt, và **luôn do ChatGPT soạn** (trên Chrome của chủ dự án) theo `docs/prompts/changelog-chatgpt.md`; Claude chỉ đối chiếu rồi commit. |
 | 2026-12-18 | Claude **tự tạo và tự gộp PR**, không cần hỏi chủ dự án (điều kiện trong `docs/quy-dinh-git.md`). |
 | 2026-12-18 | DeepSeek chạy **trên cloud**: khóa trong biến môi trường của environment, host `api.deepseek.com` được cho phép. Claude tự giao việc, chủ dự án chỉ xác nhận. |
-| 2026-12-18 | *Đề xuất, chờ duyệt:* chia việc Claude / DeepSeek / Superpowers / code-graph theo `docs/chien-luoc-ai.md`. |
+| 2026-12-18 | **Ưu tiên làm trên máy chủ dự án** (Remote Control trong `D:\dev\acc-manager`), cloud là dự phòng; yêu cầu: điều khiển được từ điện thoại và đổi tài khoản Claude bất cứ lúc nào. |
+| 2026-12-18 | Trước mỗi đợt (~1 ngày việc) Claude báo sẽ làm gì và chờ chủ dự án xác nhận. |
+| 2026-12-18 | Chiến lược chia việc trong `docs/chien-luoc-ai.md` được áp dụng từ giai đoạn 1 (DeepSeek viết code, Claude kế hoạch/bảo mật/review). |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.

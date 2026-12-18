@@ -20,7 +20,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 2. `docs/ke-hoach.md` — kế hoạch chi tiết.
 3. `docs/yeu-cau-goc.md` — lời của chủ dự án.
 4. `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM.
-5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang chờ duyệt).
+5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang áp dụng).
 6. `docs/quy-dinh-git.md` — quy định nhánh, commit, PR, phiên bản, changelog. Bắt buộc theo.
 7. `docs/prompts/changelog-chatgpt.md` — prompt soạn changelog bằng ChatGPT.
 

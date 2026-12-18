@@ -1,6 +1,6 @@
 # Chiến lược dùng Claude + DeepSeek + Superpowers + Code-graph cho giai đoạn 1
 
-Cập nhật: 2026-12-18 · Trạng thái: đề xuất, chờ chủ dự án duyệt.
+Cập nhật: 2026-12-18 · Trạng thái: đang áp dụng từ giai đoạn 1.
 
 Mục tiêu: DeepSeek viết phần lớn code, Claude chỉ làm những việc quyết định chất lượng (thiết kế, phần bảo mật, review), và chất lượng được giữ bằng **kế hoạch chi tiết + test + review theo diff**, không phải bằng việc Claude đọc lại toàn bộ code.
 
@@ -9,7 +9,7 @@ Mục tiêu: DeepSeek viết phần lớn code, Claude chỉ làm những việc
 | Ai | Làm gì | Vì sao |
 |---|---|---|
 | **Claude** (thread này) | Viết spec + kế hoạch từng đợt (Superpowers `brainstorming`, `writing-plans`); viết trước các *hợp đồng*: kiểu TypeScript, kênh IPC, schema tool MCP; tự viết code nhạy cảm bảo mật; review diff cuối mỗi đợt | Kế hoạch càng cụ thể thì model rẻ làm càng đúng. Lỗi cách ly phiên hay lộ MCP là lỗi đắt nhất |
-| **DeepSeek** (Claude Code chạy nền trên cloud, trỏ sang API DeepSeek) | Thực hiện kế hoạch bằng `subagent-driven-development` + `test-driven-development`: viết test trước, viết code, tự chạy lint/typecheck/test tới khi xanh, commit từng task | Phần việc nhiều token nhất (đọc file, sửa, chạy test lặp lại) rơi vào model rẻ |
+| **DeepSeek** (Claude Code chạy nền, ưu tiên trên máy chủ dự án, trỏ sang API DeepSeek) | Thực hiện kế hoạch bằng `subagent-driven-development` + `test-driven-development`: viết test trước, viết code, tự chạy lint/typecheck/test tới khi xanh, commit từng task | Phần việc nhiều token nhất (đọc file, sửa, chạy test lặp lại) rơi vào model rẻ |
 | **Code-graph** | Bản đồ code (module, ai gọi ai, ranh giới bảo mật), dựng bằng DeepSeek, cập nhật cuối mỗi đợt | Claude và DeepSeek đọc bản đồ + diff thay vì đọc cả repo |
 
 **File chỉ Claude được sửa** (ghi vào CLAUDE.md để DeepSeek không đụng): `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `tabs.ts`, `src/preload/index.ts`, kiểm tra đầu vào trong `ipc.ts`, `src/main/mcp/server.ts` (token, chỉ nghe 127.0.0.1), lọc quyền trong `mcp/tools.ts`, `mcp/approval.ts`, che dữ liệu trong `mcp/audit.ts`.
@@ -17,7 +17,7 @@ Mục tiêu: DeepSeek viết phần lớn code, Claude chỉ làm những việc
 ## 2. Vòng làm việc mỗi đợt
 
 1. **Claude**: viết `docs/plans/gd1-dot-N.md`. Mỗi task 2–5 phút làm: file nào, hàm/kiểu nào (đã có sẵn chữ ký), test nào phải fail trước, lệnh kiểm tra, điều kiện xong. Claude đẩy kế hoạch + file hợp đồng lên nhánh.
-2. **Claude** giao kế hoạch cho DeepSeek chạy trên cloud (mục 5). Chủ dự án không phải thao tác gì.
+2. **Claude** giao kế hoạch cho DeepSeek (mục 5), ưu tiên chạy trên máy chủ dự án. Chủ dự án không phải thao tác gì.
 3. **DeepSeek**: làm từng task theo TDD, mỗi task một commit; không được báo xong nếu `npm run lint && npm run typecheck && npm test` chưa xanh (`verification-before-completion`).
 4. **Claude**: chỉ đọc `git diff` của đợt + bản đồ code-graph, chạy `code-review` mức medium. Lỗi nhỏ: ghi danh sách sửa cho DeepSeek. Lỗi bảo mật/kiến trúc: Claude tự sửa.
 5. Anh chạy thử phần kiểm tra được của đợt (bảng ở mục 3), rồi sang đợt sau.
@@ -46,43 +46,39 @@ Code-graph: dựng lần đầu cuối đợt 2 (lúc đã có khung thật), c�
 
 Ước lượng thô (chưa đo): Claude chiếm khoảng 20–30% token so với để Claude làm hết; sẽ đo lại sau đợt 1–2 và chỉnh tỉ lệ.
 
-## 5. Chạy DeepSeek
+## 5. Nơi làm việc và chạy DeepSeek
 
-**Cách chính (đã chạy thử 2026-12-18): Claude tự gọi DeepSeek ngay trên cloud**, chủ dự án không phải làm gì.
+**Ưu tiên môi trường local** (chủ dự án quyết định 2026-12-18), miễn đáp ứng: (1) điều khiển được từ điện thoại, (2) đổi sang tài khoản Claude khác lúc nào cũng làm tiếp được.
 
-- Khóa `DEEPSEEK_API_KEY` nằm trong biến môi trường của cloud environment (chủ dự án tự thêm); host `api.deepseek.com` đã được cho phép trong mạng của environment.
-- Claude chạy Claude Code ở chế độ nền, trỏ sang DeepSeek qua cổng tương thích Anthropic, trong thư mục repo:
+1. **Chính: máy Windows của chủ dự án.** Claude mở phiên **Remote Control** chạy Claude Code trong `D:\dev\acc-manager`. Chủ dự án nhắn trong thread dự án (máy tính hoặc điện thoại); phiên trên máy làm và báo lại. Chạy và test app trên Windows thật (giao diện, đo RAM). DeepSeek chạy trong phiên đó bằng khóa ở `D:\dev\acc-manager\.env` (cách chạy ở dưới). Điều kiện: máy bật, app Claude đang mở.
+2. **Dự phòng: cloud** khi máy tắt hoặc không kết nối được (khóa trong biến môi trường của cloud environment, host `api.deepseek.com` đã được cho phép).
+3. **Đổi tài khoản Claude:** mọi thứ nằm trong repo GitHub (code, `docs/plans/`, `docs/quyet-dinh.md`, CLAUDE.md); mỗi đợt kết thúc bằng PR đã gộp, nên tài khoản mới chỉ cần mở repo hoặc `D:\dev\acc-manager`.
 
-```bash
-ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic \
-ANTHROPIC_AUTH_TOKEN="$DEEPSEEK_API_KEY" ANTHROPIC_API_KEY= \
-ANTHROPIC_MODEL=deepseek-v4-pro ANTHROPIC_SMALL_FAST_MODEL=deepseek-flash \
-claude -p "Dùng superpowers:subagent-driven-development thực hiện docs/plans/gd1-dot-N.md" \
-  --permission-mode bypassPermissions --strict-mcp-config
-```
+Lệnh giao việc cho DeepSeek (chạy nền, Claude Code trỏ sang cổng tương thích Anthropic của DeepSeek):
 
-- Model (theo `GET /models` ngày 2026-12-18): `deepseek-v4-pro` (DeepSeek-V4-Pro) cho viết code, `deepseek-flash` (DeepSeek-V4.1-Flash) cho việc nhẹ. Kiểm tra lại danh sách model khi bắt đầu mỗi giai đoạn.
-- Claude không bao giờ in khóa ra log hay ghi vào file.
-
-**Cách dự phòng: chạy trên máy chủ dự án** (khi cloud không dùng được). Script `D:\dev\deepseek-claude.ps1` (đặt ngoài repo) đọc khóa từ `D:\dev\acc-manager\.env`:
-
+Trên Windows (PowerShell, trong `D:\dev\acc-manager`):
 ```powershell
-$line = Get-Content D:\dev\acc-manager\.env | Where-Object { $_ -match '^DEEPSEEK_API_KEY=' }
-$env:ANTHROPIC_AUTH_TOKEN = $line -replace '^DEEPSEEK_API_KEY=', ''
-$env:ANTHROPIC_BASE_URL  = 'https://api.deepseek.com/anthropic'
-$env:ANTHROPIC_MODEL     = 'deepseek-v4-pro'
-$env:ANTHROPIC_SMALL_FAST_MODEL = 'deepseek-flash'
-Set-Location D:\dev\acc-manager
-claude
+$k = ((Get-Content .env | Where-Object { $_ -match '^DEEPSEEK_API_KEY=' }) -replace '^DEEPSEEK_API_KEY=', '').Trim('"')
+$env:ANTHROPIC_BASE_URL = 'https://api.deepseek.com/anthropic'; $env:ANTHROPIC_AUTH_TOKEN = $k; $env:ANTHROPIC_API_KEY = ''
+$env:ANTHROPIC_MODEL = 'deepseek-v4-pro'; $env:ANTHROPIC_SMALL_FAST_MODEL = 'deepseek-flash'
+claude -p "Dùng superpowers:subagent-driven-development thực hiện docs/plans/gd1-dot-N.md" --permission-mode bypassPermissions --strict-mcp-config
 ```
 
-Máy ảo mà Claude dùng để đọc thư mục trên máy chủ dự án không có internet, nên cách này cần một phiên Remote Control trên Windows hoặc chủ dự án tự mở.
+Trên cloud (bash):
+```bash
+ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic ANTHROPIC_AUTH_TOKEN="$DEEPSEEK_API_KEY" ANTHROPIC_API_KEY= \
+ANTHROPIC_MODEL=deepseek-v4-pro ANTHROPIC_SMALL_FAST_MODEL=deepseek-flash \
+claude -p "Dùng superpowers:subagent-driven-development thực hiện docs/plans/gd1-dot-N.md" --permission-mode bypassPermissions --strict-mcp-config
+```
+
+- Model (theo `GET /models` ngày 2026-12-18): `deepseek-v4-pro` cho viết code, `deepseek-flash` cho việc nhẹ. Kiểm tra lại khi bắt đầu mỗi giai đoạn.
+- Không in khóa ra log hay ghi vào file nào khác.
 
 ## 6. Git và changelog
 
 - Mọi bên theo `docs/quy-dinh-git.md`: nhánh `<loại>/<mô-tả>`, Conventional Commits tiếng Anh, PR squash, CI bắt buộc xanh.
 - DeepSeek điền mục "Ghi chú cho người dùng" trong mô tả PR.
-- Changelog do **ChatGPT** soạn (đỡ token cho Claude), theo `docs/prompts/changelog-chatgpt.md`. Cách chạy: Claude điều khiển ChatGPT trên Chrome của anh bằng Claude in Chrome, chỉ đọc chữ, không chụp màn hình; nếu Chrome không kết nối được thì anh tự dán prompt. Claude chỉ đối chiếu bản nháp với danh sách PR rồi commit.
+- Changelog do **ChatGPT** soạn (đỡ token cho Claude), theo `docs/prompts/changelog-chatgpt.md`. Cách chạy: Claude điều khiển ChatGPT trên Chrome của chủ dự án bằng Claude in Chrome (gõ prompt thành một dòng, đọc kết quả dạng chữ). Claude chỉ đối chiếu bản nháp với danh sách PR rồi commit.
 
 ## 7. An toàn
 
