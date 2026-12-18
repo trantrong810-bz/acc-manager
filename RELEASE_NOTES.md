@@ -1,10 +1,6 @@
 # Ghi chú phát hành
 
-Những gì người dùng app nhận thấy ở mỗi phiên bản, viết bằng lời thường. Ghi chú kỹ thuật cho lập trình viên nằm ở [CHANGELOG.md](CHANGELOG.md). Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
-
-## [Chưa phát hành]
-
-## [0.0.1] - 2026-12-18
+## 0.0.1 — 2026-12-18
 
 ### Mới
 

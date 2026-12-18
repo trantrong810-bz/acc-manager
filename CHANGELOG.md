@@ -1,10 +1,6 @@
-# Changelog (cho lập trình viên)
+# Changelog
 
-Thay đổi kỹ thuật của repo: module, kiến trúc, phụ thuộc, dữ liệu, build, CI, quy trình. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/), quy tắc tăng số ở `docs/quy-dinh-git.md` mục 5. Ghi chú cho người dùng app nằm ở [RELEASE_NOTES.md](RELEASE_NOTES.md).
-
-## [Chưa phát hành]
-
-## [0.0.1] - 2026-12-18
+## 0.0.1 — 2026-12-18
 
 Phiên bản đánh số đầu tiên, gom mọi thay đổi từ đầu dự án đến hết đợt 6–7 của giai đoạn 1.
 
@@ -51,6 +47,3 @@ Phiên bản đánh số đầu tiên, gom mọi thay đổi từ đầu dự á
 - Thêm các script E2E trên Windows: `gd1-dot3-isolation.mjs`, `gd1-dot5-metrics.mjs`, `gd1-dot6-mcp.mjs` (#8, #9, #10).
 - Thêm tài liệu dự án về kế hoạch, quyết định kỹ thuật, chiến lược AI (Claude/DeepSeek), quy định Git và kế hoạch triển khai từng đợt (#2, #3, #6).
 - Tách changelog thành `CHANGELOG.md` dành cho lập trình viên và `RELEASE_NOTES.md` dành cho người dùng (cả hai soạn bằng ChatGPT); đánh phiên bản sau mỗi lần merge (#11).
-
-[Chưa phát hành]: https://github.com/trantrong810-bz/acc-manager/compare/v0.0.1...HEAD
-[0.0.1]: https://github.com/trantrong810-bz/acc-manager/releases/tag/v0.0.1
