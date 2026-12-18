@@ -144,7 +144,9 @@
     "downloaded": "Bản mới sẽ được cài khi khởi động lại app. Dữ liệu tài khoản được giữ nguyên.",
     "restart": "Khởi động lại ngay",
     "error": "Không tải được bản cập nhật: {{message}}",
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "manualHint": "Bản cài MSI không tự cập nhật được: bấm \"Tải bản MSI mới\", rồi mở file vừa tải để cài đè lên. Tài khoản và dữ liệu được giữ nguyên.",
+    "downloadMsi": "Tải bản MSI mới"
   },
   "whatsNew": {
     "title": "Có gì mới ở bản {{version}}",

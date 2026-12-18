@@ -38,8 +38,7 @@ export interface ToolDeps {
   isLocked(): boolean
 }
 
-export const LOCKED_MESSAGE =
-  'AccManager is locked. Ask the user to unlock the app, then try again.'
+export const LOCKED_MESSAGE = 'Tabby is locked. Ask the user to unlock the app, then try again.'
 
 /** Những gì agent được thấy: loại đã bật MCP, và tài khoản (chưa tắt riêng) thuộc các loại đó. */
 export function visibleScope(repo: Repository): { types: AccountType[]; accounts: Account[] } {

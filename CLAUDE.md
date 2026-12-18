@@ -1,4 +1,4 @@
-# CLAUDE.md — hướng dẫn tiếp tục dự án acc-manager
+# CLAUDE.md — hướng dẫn tiếp tục dự án tabby
 
 Đọc file này trước khi làm bất cứ việc gì trong repo.
 
@@ -44,8 +44,8 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để 
 - Trao đổi với chủ dự án bằng **tiếng Việt**.
 - **Trước khi bắt đầu mỗi đợt (khoảng 1 ngày việc)**: báo chủ dự án ngắn gọn sẽ làm gì, chờ chủ dự án xác nhận rồi mới làm. Trong đợt thì tự làm, không bắt chủ dự án thao tác.
 - Ghi mọi quyết định mới vào `docs/quyet-dinh.md` (kèm ngày) và cập nhật `docs/ke-hoach.md` cho khớp, rồi commit.
-- Thư mục làm việc trên máy chủ dự án: `D:\dev\acc-manager`.
-- **Mọi tài liệu phải nằm trong repo này** (đồng bộ với `D:\dev\acc-manager`), để chủ dự án tiếp tục được bằng bất kỳ tài khoản Claude nào. Không để tài liệu chỉ ở nơi khác.
+- Thư mục làm việc trên máy chủ dự án: `D:\dev\tabby`.
+- **Mọi tài liệu phải nằm trong repo này** (đồng bộ với `D:\dev\tabby`), để chủ dự án tiếp tục được bằng bất kỳ tài khoản Claude nào. Không để tài liệu chỉ ở nơi khác.
 - Git theo `docs/quy-dinh-git.md`.
 
 ## Phát hành (bắt buộc cho mọi PR)
@@ -53,4 +53,4 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để 
 - Không sửa tay `version`, `CHANGELOG.md`, `RELEASE_NOTES.md`.
 - Sau commit release **không thêm commit nào**, trừ khi `git revert` commit release rồi chạy lại release.
 - Merge PR bằng **merge commit** (không squash, không rebase).
-- Không bao giờ commit `.env` hay khóa API (`DEEPSEEK_API_KEY` nằm trong `D:\dev\acc-manager\.env`, đã có trong `.gitignore`).
+- Không bao giờ commit `.env` hay khóa API (`DEEPSEEK_API_KEY` nằm trong `D:\dev\tabby\.env`, đã có trong `.gitignore`).

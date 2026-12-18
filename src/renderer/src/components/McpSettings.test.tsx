@@ -13,7 +13,7 @@ const status: McpStatus = {
   url: 'http://127.0.0.1:47821/mcp',
   token: 'SECRET-TOKEN',
   error: null,
-  bridge: { command: 'C:\\AccManager\\AccManager.exe', args: ['--mcp-stdio'] },
+  bridge: { command: 'C:\\Tabby\\Tabby.exe', args: ['--mcp-stdio'] },
 }
 const type = (id: number, name: string, mcpEnabled: boolean): AccountType => ({
   id,
@@ -102,7 +102,7 @@ describe('McpSettings', () => {
       screen.getByRole('button', { name: 'Sao chép: Claude Code (chạy trong terminal)' }),
     )
     expect(onCopy).toHaveBeenCalledWith(
-      'claude mcp add --transport http acc-manager http://127.0.0.1:47821/mcp --header "Authorization: Bearer SECRET-TOKEN"',
+      'claude mcp add --transport http tabby http://127.0.0.1:47821/mcp --header "Authorization: Bearer SECRET-TOKEN"',
     )
     await user.click(
       screen.getByRole('button', {

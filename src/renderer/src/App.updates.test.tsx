@@ -64,6 +64,17 @@ describe('App updates and what is new', () => {
     expect(window.api.installUpdate).toHaveBeenCalledOnce()
   })
 
+  it('MSI install: explains the manual update and opens the .msi download', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    act(() => push({ status: 'available', version: '0.9.0', notes: ['Mới c'], manual: true }))
+    const dialog = screen.getByRole('dialog', { name: 'Có bản cập nhật 0.9.0' })
+    expect(dialog.textContent).toContain('Bản cài MSI không tự cập nhật được')
+    expect(screen.queryByRole('button', { name: 'Cập nhật' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Tải bản MSI mới' }))
+    expect(window.api.downloadUpdate).toHaveBeenCalledOnce()
+  })
+
   it('"Để sau" hides the offer until something changes', async () => {
     const user = userEvent.setup()
     await renderApp()

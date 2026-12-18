@@ -129,7 +129,8 @@ export interface McpAuditEntry {
  */
 export type UpdateState =
   | { status: 'idle' }
-  | { status: 'available'; version: string; notes: string[] }
+  /** `manual`: bản cài MSI, không tự cập nhật được; nút "Cập nhật" mở trang tải file .msi. */
+  | { status: 'available'; version: string; notes: string[]; manual?: boolean }
   | { status: 'downloading'; version: string; notes: string[]; percent: number }
   | { status: 'downloaded'; version: string }
   | { status: 'error'; version: string; notes: string[]; message: string }

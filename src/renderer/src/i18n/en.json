@@ -144,7 +144,9 @@
     "downloaded": "The update will be installed when the app restarts. Your account data is kept.",
     "restart": "Restart now",
     "error": "Could not download the update: {{message}}",
-    "retry": "Try again"
+    "retry": "Try again",
+    "manualHint": "The MSI install cannot update itself: click \"Download the new MSI\", then open the downloaded file to install over this one. Accounts and data are kept.",
+    "downloadMsi": "Download the new MSI"
   },
   "whatsNew": {
     "title": "What's new in {{version}}",

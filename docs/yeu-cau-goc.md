@@ -27,6 +27,6 @@ Ghi lại nguyên văn (hoặc gần nguyên văn) để người tiếp theo hi
 
 Các yêu cầu bổ sung trong ngày: dùng Electron; Thùng rác có khôi phục; chọn nhiều để xóa/khôi phục; khóa tạm bằng PIN 6 số và mở bằng PIN hoặc 3 tên tài khoản; thời gian ngủ/đóng tab chỉnh được; bỏ tùy chọn "chỉ mở một tài khoản tại một thời điểm".
 
-- "Lưu tất cả tài liệu vào folder dev: acc-manager. Để khi dùng tài khoản claude khác, tôi vẫn tiếp tục làm việc được"
+- "Lưu tất cả tài liệu vào folder dev: tabby. Để khi dùng tài khoản claude khác, tôi vẫn tiếp tục làm việc được"
 - "Bàn với tôi vấn đề này. Chỉ bàn thôi chưa làm gì cả: làm MCP để claude và các AI agent khác control được"
 - "ok. Cho vào kế hoạch giai đoạn 1 luôn"

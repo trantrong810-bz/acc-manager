@@ -230,7 +230,7 @@ export class NotFoundError extends Error {
 /** App đang khóa (chưa nhập mật khẩu chính). */
 export class LockedError extends Error {
   override name = 'LockedError'
-  constructor(message = 'AccManager is locked') {
+  constructor(message = 'Tabby is locked') {
     super(message)
   }
 }

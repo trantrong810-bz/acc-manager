@@ -96,7 +96,7 @@ describe('MCP tools', () => {
     expect(r.res.isError).toBe(true)
     expect(r.text).toMatch(/locked/)
     expect(tabOpen).not.toHaveBeenCalled()
-    expect(audit.at(-1)?.result).toMatch(/^error: AccManager is locked/)
+    expect(audit.at(-1)?.result).toMatch(/^error: Tabby is locked/)
     expect((await run('list_account_types')).res.isError).toBe(true)
     locked.value = false
     expect((await run('list_account_types')).res.isError).toBeUndefined()

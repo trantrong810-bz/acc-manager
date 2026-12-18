@@ -53,17 +53,19 @@ Workflow chạy trên mỗi lần push vào `main` (và chạy tay được qua 
 2. Nếu tag đã có và trỏ vào commit khác thì dừng (commit này không ra bản mới, ví dụ push lại cùng version). Nếu tag trỏ đúng commit này và GitHub Release đã có `latest.yml` thì dừng (đã phát hành xong).
 3. `npm ci`, rồi lấy nội dung phát hành bằng `npm run release:notes -- <version>`; thiếu mục thì dừng ở đây.
 4. Tạo tag có chú thích `v<version>` trỏ vào merge commit và push (bằng `GITHUB_TOKEN`). Tag đã có thì giữ nguyên.
-5. `npm run dist:win` (electron-builder, NSIS x64, cấu hình ở `electron-builder.yml`), rồi kiểm `release/latest.yml` đúng version.
-6. Đăng GitHub Release `v<version>`, **publish thẳng** (không draft, đánh dấu latest), nội dung = bước 3 (không dùng nội dung tự sinh từ commit), kèm `AccManager-Setup-<version>.exe`, `.exe.blockmap` và `latest.yml` (electron-updater đọc file này). Release đã có thì sửa nội dung và ghi đè file.
+5. `npm run dist:win` (electron-builder, NSIS x64 và MSI x64, cấu hình ở `electron-builder.yml`), rồi kiểm `release/latest.yml` đúng version.
+5b. Tạo `tabby-<version>-source.zip` bằng `git archive` đúng commit phát hành (chỉ file có trong git, không có `.env`) và `CHECKSUMS.txt` = SHA-256 của mọi file đính kèm (`sha256sum`, mỗi dòng `mã  tên-file`); thêm vào cuối ghi chú phát hành cách kiểm bằng `Get-FileHash`.
+6. Đăng GitHub Release `v<version>`, **publish thẳng** (không draft, đánh dấu latest), nội dung = bước 3 (không dùng nội dung tự sinh từ commit), kèm `Tabby-Setup-<version>.exe`, `.exe.blockmap`, `latest.yml` (electron-updater đọc file này), `Tabby-<version>-x64.msi`, `tabby-<version>-source.zip` và `CHECKSUMS.txt`. Release đã có thì sửa nội dung và ghi đè file.
 7. Ký số: nếu có secret `CSC_LINK` (file .pfx dạng base64) và `CSC_KEY_PASSWORD` thì electron-builder ký file cài. Chưa có thì build **bản chưa ký** và workflow ghi `::warning::` "Unsigned build". Khi cài, Windows SmartScreen báo "Windows protected your PC / Unrecognized app": bấm **More info → Run anyway**. Không đưa chứng chỉ hay mật khẩu vào repo.
 
-Build thử trên máy: `npm run dist:win` (không đăng gì, ra `release/`). Thư mục `release/` nằm trong `.gitignore`. App đóng gói lưu dữ liệu ở `%APPDATA%\acc-manager`; thử thì chạy `release\win-unpacked\AccManager.exe --user-data-dir=<thư mục tạm>` để không đụng dữ liệu thật.
+Build thử trên máy: `npm run dist:win` (không đăng gì, ra `release/`). Thư mục `release/` nằm trong `.gitignore`. App đóng gói lưu dữ liệu ở `%APPDATA%\Tabby`; thử thì chạy `release\win-unpacked\Tabby.exe --user-data-dir=<thư mục tạm>` để không đụng dữ liệu thật.
 
 ## 5. Cập nhật trong app (electron-updater)
 
+- Bản cài `.exe` (NSIS) tự tải và cài. Bản `.msi` không tự cập nhật được: app vẫn kiểm tra, hộp thoại giải thích và nút "Tải bản MSI mới" mở link `.msi` của bản mới trên GitHub; người dùng cài đè, dữ liệu giữ nguyên. App nhận biết bản MSI vì không có `Uninstall Tabby.exe` cạnh file chạy.
 - Chỉ bản cài mới kiểm tra (chạy dev thì không). Kiểm tra 10 giây sau khi mở app và mỗi 6 giờ, đọc `latest.yml` của GitHub Release mới nhất (cấu hình `app-update.yml` do electron-builder sinh từ mục `publish`).
 - Có bản mới thì hiện hộp thoại "Có bản cập nhật <version>" với các dòng ghi chú của GitHub Release (đã bỏ HTML, hiện như chữ thường). **Không tự tải**: chỉ tải khi người dùng bấm "Cập nhật"; "Để sau" giấu tới khi có thay đổi.
-- Tải xong: bản mới cài khi thoát app (`autoInstallOnAppQuit`), hoặc ngay nếu bấm "Khởi động lại ngay". Dữ liệu ở `%APPDATA%\acc-manager` không bị đụng.
+- Tải xong: bản mới cài khi thoát app (`autoInstallOnAppQuit`), hoặc ngay nếu bấm "Khởi động lại ngay". Dữ liệu ở `%APPDATA%\Tabby` không bị đụng.
 - Lỗi khi kiểm tra ngầm (mất mạng, không đọc được feed) chỉ ghi log, không làm phiền người dùng; lỗi khi đang tải thì hiện trong hộp thoại kèm nút "Thử lại".
 - **Repo phải cho đọc Releases công khai** (hoặc phát hành sang một repo công khai riêng): app không mang token, nên với repo private GitHub trả 404 và app không bao giờ thấy bản mới.
 - "Có gì mới": lần mở đầu tiên sau khi lên version mới, app hiện mục của `app.getVersion()` trong `RELEASE_NOTES.md` đi kèm (extraResources); mỗi version một lần (ghi `whatsNew.lastShown` trong bảng `settings`). Cài mới thì chỉ ghi nhận, không hiện.
