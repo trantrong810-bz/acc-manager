@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.3 — 2026-12-19
+
+### Developer
+
+- Add `docs/to-do.md` with the owner's top-priority items (6-digit numeric master password, a UI skill, built-in Facebook and Muse account types) and the pending queue; link it from CLAUDE.md.
+
 ## 0.8.2 — 2026-12-19
 
 ### Developer
