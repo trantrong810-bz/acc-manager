@@ -14,7 +14,7 @@ async function unlockedVault(settings: Settings): Promise<Vault> {
 
 const fakeServer = (): Server => createServer()
 
-const BRIDGE = { command: 'C:\\A\\AccManager.exe', args: ['--mcp-stdio'] }
+const BRIDGE = { command: 'C:\\A\\Tabby.exe', args: ['--mcp-stdio'] }
 
 async function setup(
   start = vi.fn<(port: number, getToken: () => string) => Promise<Server>>(() =>

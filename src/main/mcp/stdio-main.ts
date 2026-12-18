@@ -11,7 +11,7 @@ export function startStdioBridge(): void {
   // Đường dẫn data.db lấy trước khi đổi thư mục phiên (theo --user-data-dir nếu có).
   const dbPath = join(app.getPath('userData'), 'data.db')
   // Phần Chromium của tiến trình cầu nối dùng thư mục tạm, không đụng hồ sơ của app đang chạy.
-  app.setPath('sessionData', join(tmpdir(), 'acc-manager-mcp-stdio'))
+  app.setPath('sessionData', join(tmpdir(), 'tabby-mcp-stdio'))
   app.disableHardwareAcceleration()
   // Trên Windows, process.stdin của tiến trình main Electron báo hết dữ liệu ngay; đọc thẳng fd 0.
   const stdin = createReadStream('', { fd: 0 })

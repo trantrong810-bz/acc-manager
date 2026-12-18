@@ -167,7 +167,7 @@ await shot(app, 'gd1-dot3-1-tab-B.png')
 
 // UA và quyền
 const ua = await run(app, b.id, 'navigator.userAgent')
-check('user agent has no Electron/app name', !/Electron|AccManager|acc-manager/i.test(ua), ua)
+check('user agent has no Electron/app name', !/Electron|Tabby|tabby/i.test(ua), ua)
 const geo = await run(
   app,
   b.id,

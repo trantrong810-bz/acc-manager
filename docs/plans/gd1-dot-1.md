@@ -71,7 +71,7 @@ src/renderer/src/test-setup.ts
 
 ## Task 1: package.json, TypeScript, electron-vite, app rỗng mở được
 
-- `package.json`: `"name": "acc-manager"`, `"productName": "AccManager"`, `"version": "0.0.0"`, `"private": true`, `"main": "./out/main/index.js"`, `"type": "module"` (nếu electron-vite 6 yêu cầu khác thì theo tài liệu của nó và ghi lý do vào commit body).
+- `package.json`: `"name": "tabby"`, `"productName": "Tabby"`, `"version": "0.0.0"`, `"private": true`, `"main": "./out/main/index.js"`, `"type": "module"` (nếu electron-vite 6 yêu cầu khác thì theo tài liệu của nó và ghi lý do vào commit body).
 - Scripts:
   ```
   "dev": "electron-vite dev",
@@ -135,7 +135,7 @@ export function createMainWindowOptions(preloadPath: string): BrowserWindowConst
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    title: 'AccManager',
+    title: 'Tabby',
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
@@ -160,10 +160,10 @@ Commit: `feat(main): create main window with secure defaults`.
   1. Tập khóa (kể cả khóa lồng nhau) của `vi.json` và `en.json` giống hệt nhau.
   2. Không có giá trị rỗng trong cả hai file.
   3. `initI18n()` khi localStorage trống → `i18n.language === 'vi'`.
-  4. `initI18n()` khi `localStorage['acc-manager.language'] = 'en'` → `'en'`.
+  4. `initI18n()` khi `localStorage['tabby.language'] = 'en'` → `'en'`.
   5. Giá trị lạ trong localStorage (vd `'fr'`) → `'vi'`.
-  6. `setLanguage('en')` đổi ngôn ngữ và ghi `localStorage['acc-manager.language'] = 'en'`.
-- `src/renderer/src/i18n/index.ts` xuất: `SUPPORTED_LANGUAGES = ['vi', 'en'] as const`, kiểu `Language`, `LANGUAGE_STORAGE_KEY = 'acc-manager.language'`, `initI18n(): Promise<typeof i18n>` (dùng instance riêng tạo bằng `i18next.createInstance()` để test không dính nhau, `fallbackLng: 'vi'`, `interpolation.escapeValue: false`), `setLanguage(lang: Language)`.
+  6. `setLanguage('en')` đổi ngôn ngữ và ghi `localStorage['tabby.language'] = 'en'`.
+- `src/renderer/src/i18n/index.ts` xuất: `SUPPORTED_LANGUAGES = ['vi', 'en'] as const`, kiểu `Language`, `LANGUAGE_STORAGE_KEY = 'tabby.language'`, `initI18n(): Promise<typeof i18n>` (dùng instance riêng tạo bằng `i18next.createInstance()` để test không dính nhau, `fallbackLng: 'vi'`, `interpolation.escapeValue: false`), `setLanguage(lang: Language)`.
 - Nội dung `vi.json` / `en.json` (dùng đúng khóa này):
 
 ```json

@@ -44,7 +44,7 @@ export interface McpControllerDeps {
   settings: Settings
   /** Chạy server ở cổng cho trước; token đọc qua getToken mỗi request. */
   start(port: number, getToken: () => string): Promise<Server>
-  /** Lệnh chạy cầu nối stdio (`AccManager.exe --mcp-stdio`) cho Claude Desktop. */
+  /** Lệnh chạy cầu nối stdio (`Tabby.exe --mcp-stdio`) cho Claude Desktop. */
   bridge: { command: string; args: string[] }
   /** Mã hóa token (Vault). Chỉ gọi khi đã mở khóa. */
   box: { encrypt(plain: string, aad: string): string; decrypt(blob: string, aad: string): string }

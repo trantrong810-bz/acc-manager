@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.8.0 — 2026-12-19
+
+### Developer
+
+- Rename AccManager/acc-manager to Tabby: productName, appId `vn.trantrong.tabby`, npm name, window title, MCP server name, bridge messages, docs; userData is now `%APPDATA%\Tabby` (no migration, app not released to anyone yet).
+- electron-builder: x64 MSI target (`Tabby-<version>-x64.msi`, per-user), explicit NSIS artifactName, placeholder icon `build/icon.ico`, ASCII author/description (WiX code page 1252).
+- release.yml: attach `tabby-<version>-source.zip` (git archive) and `CHECKSUMS.txt` (sha256 of all assets); notes explain Get-FileHash. CI now packages both installers on every PR.
+- Updater: MSI installs (no `Uninstall Tabby.exe` next to the exe) get `available.manual`, and "download" opens the .msi URL instead of electron-updater.
+- Fix flaky App.updates test (wait for the onUpdateState subscription).
+
+### Commits
+
+#### Features
+
+- 93ae76e feat(build): rename the app to Tabby and add MSI, source zip and checksums to releases
+
+#### Fixes
+
+- 6e7dc65 fix(build): add an app icon and author so the MSI can be built
+- f8a41e5 fix(build): keep MSI metadata in ASCII (WiX code page 1252)
+- 4a6aaf9 fix(build): name the NSIS installer explicitly next to the MSI target
+
 ## 0.7.0 — 2026-12-18
 
 ### Developer
@@ -111,7 +133,7 @@
 
 ### Developer
 
-- Add electron-builder 26 with electron-builder.yml: NSIS x64 per-user installer `AccManager-Setup-<version>.exe`, appId `vn.trantrong.accmanager`, output in /release/, RELEASE_NOTES.md shipped as an extraResource for the R3 "Có gì mới" screen, GitHub publish config for electron-updater (app-update.yml)
+- Add electron-builder 26 with electron-builder.yml: NSIS x64 per-user installer `Tabby-Setup-<version>.exe`, appId `vn.trantrong.tabby`, output in /release/, RELEASE_NOTES.md shipped as an extraResource for the R3 "Có gì mới" screen, GitHub publish config for electron-updater (app-update.yml)
 - Add `npm run dist:win` to build the installer locally without publishing; renderer-only packages (react, i18next) are left out of app.asar because Vite already bundles them
 - Add .github/workflows/release.yml on push to main: tag `v<version>` on the merge commit, build on windows-latest, publish the GitHub Release directly with `.exe`, `.blockmap` and `latest.yml`; body from `npm run release:notes`
 - Release workflow is safe to re-run: it skips when the tag points at another commit or the release already has latest.yml, and otherwise rebuilds and overwrites assets without bumping the version

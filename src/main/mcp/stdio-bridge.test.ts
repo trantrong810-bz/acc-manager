@@ -38,10 +38,10 @@ function dbWith(settings: Record<string, string>): string {
 
 describe('isStdioBridge', () => {
   it('detects the flag anywhere in argv', () => {
-    expect(isStdioBridge(['AccManager.exe', '--mcp-stdio'])).toBe(true)
+    expect(isStdioBridge(['Tabby.exe', '--mcp-stdio'])).toBe(true)
     expect(isStdioBridge(['electron', '.', '--user-data-dir=x', '--mcp-stdio'])).toBe(true)
-    expect(isStdioBridge(['AccManager.exe'])).toBe(false)
-    expect(isStdioBridge(['AccManager.exe', '--mcp-stdio=1'])).toBe(false)
+    expect(isStdioBridge(['Tabby.exe'])).toBe(false)
+    expect(isStdioBridge(['Tabby.exe', '--mcp-stdio=1'])).toBe(false)
   })
 })
 

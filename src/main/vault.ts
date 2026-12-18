@@ -37,7 +37,7 @@ interface StoredVault extends KdfParams {
 export const DEFAULT_KDF: KdfCost = { memory: 64 * 1024, passes: 3, parallelism: 1 }
 
 const KEY_VAULT = 'vault'
-const AAD_DEK = 'acc-manager:vault:dek'
+const AAD_DEK = 'tabby:vault:dek'
 const PREFIX = 'v1.'
 /** Từ lần sai thứ 5 liên tiếp, mỗi lần sai phải chờ 30 giây mới thử tiếp. */
 export const FREE_ATTEMPTS = 5

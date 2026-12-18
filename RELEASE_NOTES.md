@@ -1,5 +1,15 @@
 # Ghi chú phát hành
 
+## 0.8.0 — 2026-12-19
+
+- Đổi tên ứng dụng từ AccManager thành Tabby trên cửa sổ, lối tắt và file cài đặt.
+- Cần gỡ AccManager và cài Tabby lần đầu; dữ liệu cũ không tự động chuyển sang.
+- Bổ sung bản cài MSI dành cho Windows 64-bit.
+- Bổ sung file ZIP mã nguồn và CHECKSUMS.txt để kiểm tra tính toàn vẹn của file tải về.
+- Bản cài EXE tiếp tục tự động cập nhật như trước.
+- Với bản MSI, khi có phiên bản mới, ứng dụng sẽ thông báo và cung cấp nút Tải bản MSI mới để tải về, cài đè mà không mất dữ liệu.
+- Nếu sử dụng Claude Desktop để điều khiển Tabby, cần cập nhật lại cấu hình kết nối trong mục MCP.
+
 ## 0.7.0 — 2026-12-18
 
 - Không bắt buộc nhập Tên hiển thị khi thêm hoặc sửa tài khoản.
@@ -39,13 +49,13 @@
 
 ## 0.4.1 — 2026-12-18
 
-- Ngăn mở nhiều cửa sổ AccManager cùng lúc trên cùng dữ liệu, tránh nguy cơ làm hỏng phiên đăng nhập. Nếu mở app lần nữa, cửa sổ đang chạy sẽ được đưa lên trước.
+- Ngăn mở nhiều cửa sổ Tabby cùng lúc trên cùng dữ liệu, tránh nguy cơ làm hỏng phiên đăng nhập. Nếu mở app lần nữa, cửa sổ đang chạy sẽ được đưa lên trước.
 
 ## 0.4.0 — 2026-12-18
 
-- Kết nối Claude Desktop trực tiếp với acc-manager mà không cần cài thêm công cụ hoặc nhập mã truy cập vào file cấu hình.
+- Kết nối Claude Desktop trực tiếp với tabby mà không cần cài thêm công cụ hoặc nhập mã truy cập vào file cấu hình.
 - Sao chép cấu hình dành riêng cho Claude Desktop ngay tại màn hình "MCP cho AI".
-- Hiển thị thông báo lỗi rõ ràng trong Claude Desktop khi acc-manager chưa mở hoặc kết nối AI đang tắt.
+- Hiển thị thông báo lỗi rõ ràng trong Claude Desktop khi tabby chưa mở hoặc kết nối AI đang tắt.
 - Bảo vệ mã truy cập, không để lộ ra bên ngoài.
 
 ## 0.3.0 — 2026-12-18
@@ -58,7 +68,7 @@
 
 ## 0.2.0 — 2026-12-18
 
-- Có file cài đặt AccManager (.exe) dành cho Windows, có thể tải về và cài đặt trực tiếp từ trang Releases trên GitHub.
+- Có file cài đặt Tabby (.exe) dành cho Windows, có thể tải về và cài đặt trực tiếp từ trang Releases trên GitHub.
 - Mỗi phiên bản mới được tự động đăng tải lên GitHub kèm ghi chú phát hành.
 - Khi cài đặt, Windows SmartScreen có thể cảnh báo ứng dụng chưa được nhận diện do chưa có chữ ký số. Chọn More info → Run anyway để tiếp tục cài đặt.
 
@@ -90,7 +100,7 @@
 - Thêm nút Mở N tab thử (1–60) để mở nhanh nhiều tài khoản đã có, phục vụ kiểm tra mức sử dụng RAM.
 - Thêm chức năng xuất kết quả đo RAM ra file CSV, hỗ trợ tiếng Việt và mở bằng Excel.
 - Cho phép chuyển đổi nhanh giữa màn hình Đo RAM và các tab tài khoản.
-- Thêm màn hình MCP cho AI trên thanh bên, cho phép Claude và các AI agent điều khiển acc-manager.
+- Thêm màn hình MCP cho AI trên thanh bên, cho phép Claude và các AI agent điều khiển tabby.
 - Cho phép AI xem, tìm kiếm, thêm, sửa tài khoản và loại tài khoản.
 - Cho phép AI mở, chuyển đổi, đóng và điều hướng các tab; đọc nội dung trang, chụp ảnh tab đang hiển thị và xem mức sử dụng RAM.
 - Thêm tùy chọn bật/tắt kết nối AI, cấu hình cổng và mã truy cập.

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +18,9 @@ async function renderApp() {
   )
   // Màn chính chỉ hiện sau khi nạp xong trạng thái khóa.
   await screen.findByLabelText('Ngôn ngữ')
+  // Effect đăng ký onUpdateState có thể chạy sau khi DOM đã hiện; chờ nó để `push` không phải
+  // listener cũ của test trước (nguyên nhân test thỉnh thoảng đỏ trên CI).
+  await waitFor(() => expect(window.api.onUpdateState).toHaveBeenCalled())
 }
 
 describe('App updates and what is new', () => {
@@ -62,6 +65,17 @@ describe('App updates and what is new', () => {
     act(() => push({ status: 'downloaded', version: '0.4.0' }))
     await user.click(screen.getByRole('button', { name: 'Khởi động lại ngay' }))
     expect(window.api.installUpdate).toHaveBeenCalledOnce()
+  })
+
+  it('MSI install: explains the manual update and opens the .msi download', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    act(() => push({ status: 'available', version: '0.9.0', notes: ['Mới c'], manual: true }))
+    const dialog = screen.getByRole('dialog', { name: 'Có bản cập nhật 0.9.0' })
+    expect(dialog.textContent).toContain('Bản cài MSI không tự cập nhật được')
+    expect(screen.queryByRole('button', { name: 'Cập nhật' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Tải bản MSI mới' }))
+    expect(window.api.downloadUpdate).toHaveBeenCalledOnce()
   })
 
   it('"Để sau" hides the offer until something changes', async () => {

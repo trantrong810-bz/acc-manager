@@ -6,7 +6,7 @@ Phần dưới dòng kẻ được dán nguyên vào ChatGPT, thay khối DỮ L
 
 ---
 
-Bạn viết ghi chú phát hành cho app desktop Windows "acc-manager": app quản lý và dùng song song nhiều tài khoản web (Facebook, muse.ai…), mỗi tài khoản trong tab riêng, không đè phiên đăng nhập của nhau; có kết nối để Claude và AI agent điều khiển app.
+Bạn viết ghi chú phát hành cho app desktop Windows "tabby": app quản lý và dùng song song nhiều tài khoản web (Facebook, muse.ai…), mỗi tài khoản trong tab riêng, không đè phiên đăng nhập của nhau; có kết nối để Claude và AI agent điều khiển app.
 
 Viết lại DỮ LIỆU dưới đây thành các gạch đầu dòng tiếng Việt cho **người dùng app**, không phải lập trình viên.
 

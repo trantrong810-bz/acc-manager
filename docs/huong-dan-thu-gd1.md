@@ -39,10 +39,10 @@ Chỉ khi anh làm xong và đánh dấu các mục trên với tài khoản th�
 
 ## 0. Cài app
 
-1. Mở https://github.com/trantrong810-bz/acc-manager/releases, tải `AccManager-Setup-<bản mới nhất>.exe`.
+1. Mở https://github.com/trantrong810-bz/tabby/releases, tải `Tabby-Setup-<bản mới nhất>.exe`.
 2. Chạy file cài. Windows SmartScreen sẽ báo "Windows protected your PC" vì file chưa có chữ ký số: bấm **More info → Run anyway**.
-3. Chọn thư mục cài (mặc định `%LOCALAPPDATA%\Programs\AccManager`, không cần quyền admin), bấm Install. Có lối tắt AccManager trên Desktop và Start.
-4. Dữ liệu của app nằm ở `%APPDATA%\acc-manager`. Gỡ app không xoá thư mục này.
+3. Chọn thư mục cài (mặc định `%LOCALAPPDATA%\Programs\Tabby`, không cần quyền admin), bấm Install. Có lối tắt Tabby trên Desktop và Start.
+4. Dữ liệu của app nằm ở `%APPDATA%\Tabby`. Gỡ app không xoá thư mục này.
 
 - [ ] Cài xong, mở được app.
 
@@ -123,12 +123,12 @@ Làm trên máy 8 GB và, nếu có, máy 16 GB.
 
 ### 7b. Kết nối Claude Desktop
 
-1. Trên màn MCP, ở dòng "Claude Desktop", bấm **Sao chép**. Đoạn cấu hình trỏ thẳng vào `AccManager.exe --mcp-stdio`, không chứa mã truy cập.
+1. Trên màn MCP, ở dòng "Claude Desktop", bấm **Sao chép**. Đoạn cấu hình trỏ thẳng vào `Tabby.exe --mcp-stdio`, không chứa mã truy cập.
 2. Trong Claude Desktop: Settings → Developer → Edit Config, mở file `claude_desktop_config.json`.
    - File còn trống: dán nguyên đoạn vừa sao chép.
-   - File đã có `mcpServers`: chỉ thêm mục `"acc-manager": {...}` vào trong đó.
+   - File đã có `mcpServers`: chỉ thêm mục `"tabby": {...}` vào trong đó.
 3. Lưu file, thoát hẳn Claude Desktop (cả ở khay hệ thống), rồi mở lại.
-4. **AccManager phải đang mở** và MCP đang bật. Nếu không, Claude Desktop báo lỗi kèm cách sửa, ví dụ "AccManager is not running…" hoặc "MCP is turned off…".
+4. **Tabby phải đang mở** và MCP đang bật. Nếu không, Claude Desktop báo lỗi kèm cách sửa, ví dụ "Tabby is not running…" hoặc "MCP is turned off…".
 
 ### 7c. Kết nối Claude Code (nếu dùng)
 
@@ -138,7 +138,7 @@ Làm trên máy 8 GB và, nếu có, máy 16 GB.
 ### 7d. Nhờ Claude làm việc
 
 Hỏi Claude, ví dụ:
-1. "Liệt kê các tài khoản trong AccManager." Claude chỉ thấy tài khoản Facebook, không thấy Muse.
+1. "Liệt kê các tài khoản trong Tabby." Claude chỉ thấy tài khoản Facebook, không thấy Muse.
 2. "Mở tab của FB 01, FB 02 và FB 03." Ba tab mở trong app.
 3. "Đọc chữ trên tab FB 01 và tóm tắt." Claude chỉ đọc được tab đang hiện trên màn hình; ảnh chụp trang cũng chỉ chụp được tab đang hiện.
 
@@ -167,5 +167,5 @@ Từ bản 0.3.0, app tự hỏi GitHub có bản mới không: 10 giây sau khi
 ## Khi gặp lỗi
 
 - Chụp màn hình và ghi lại các bước đã làm.
-- Cho biết bản đang dùng. Bản đang chạy hiện trên màn "Có gì mới", hoặc xem trong Windows: Settings → Apps → AccManager.
-- Muốn bắt đầu lại từ đầu: tắt app, đổi tên thư mục `%APPDATA%\acc-manager` (đừng xoá, để còn lấy lại được), rồi mở app.
+- Cho biết bản đang dùng. Bản đang chạy hiện trên màn "Có gì mới", hoặc xem trong Windows: Settings → Apps → Tabby.
+- Muốn bắt đầu lại từ đầu: tắt app, đổi tên thư mục `%APPDATA%\Tabby` (đừng xoá, để còn lấy lại được), rồi mở app.

@@ -21,9 +21,9 @@ describe('extractNotes / markdownBullets', () => {
 describe('updateNotes', () => {
   it('turns GitHub HTML into plain lines and never keeps markup', () => {
     const html =
-      '<ul>\n<li>Có file cài đặt <strong>AccManager</strong> (.exe)</li>\n<li>More info → Run anyway &amp; tiếp tục &lt;script&gt;</li>\n<li><img src=x onerror=alert(1)></li>\n</ul>'
+      '<ul>\n<li>Có file cài đặt <strong>Tabby</strong> (.exe)</li>\n<li>More info → Run anyway &amp; tiếp tục &lt;script&gt;</li>\n<li><img src=x onerror=alert(1)></li>\n</ul>'
     expect(updateNotes(html)).toEqual([
-      'Có file cài đặt AccManager (.exe)',
+      'Có file cài đặt Tabby (.exe)',
       'More info → Run anyway & tiếp tục <script>',
     ])
   })

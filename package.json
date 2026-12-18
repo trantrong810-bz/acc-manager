@@ -1,7 +1,9 @@
 {
-  "name": "acc-manager",
-  "productName": "AccManager",
-  "version": "0.7.0",
+  "name": "tabby",
+  "productName": "Tabby",
+  "version": "0.8.0",
+  "description": "Tabby: use many web accounts side by side on Windows, each in its own session",
+  "author": "Trong Tran",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",

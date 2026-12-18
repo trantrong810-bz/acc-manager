@@ -1,7 +1,7 @@
 # Đóng gói bằng electron-builder (đợt R2). Version lấy từ package.json; code dùng app.getVersion().
 # Quy trình phát hành: docs/conventions/release-conventions.md
-appId: vn.trantrong.accmanager
-productName: AccManager
+appId: vn.trantrong.tabby
+productName: Tabby
 copyright: Copyright © 2026 Trọng Trần
 directories:
   output: release
@@ -22,17 +22,29 @@ win:
   target:
     - target: nsis
       arch: [x64]
+    # Bản MSI: cài tay, không tự cập nhật (app chỉ báo có bản mới và mở link tải .msi).
+    - target: msi
+      arch: [x64]
   artifactName: ${productName}-Setup-${version}.${ext}
 nsis:
+  # Đặt riêng cho từng bộ cài: khi có cả msi, tên chung ở `win` không áp cho nsis.
+  artifactName: ${productName}-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: AccManager
+  shortcutName: Tabby
   deleteAppDataOnUninstall: false
+msi:
+  artifactName: ${productName}-${version}-x64.${ext}
+  oneClick: false
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Tabby
 publish:
   - provider: github
     owner: trantrong810-bz
-    repo: acc-manager
+    repo: tabby
     releaseType: release

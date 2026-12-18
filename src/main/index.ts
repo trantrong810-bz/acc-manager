@@ -6,13 +6,14 @@ import {
   ipcMain,
   powerMonitor,
   session,
+  shell,
   WebContentsView,
 } from 'electron'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import electronUpdater from 'electron-updater'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { freemem, totalmem } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
@@ -25,7 +26,7 @@ import { AccountSecrets } from './secrets'
 import { Security } from './security'
 import { Vault } from './vault'
 import { TabManager } from './tabs'
-import { UpdateController, WhatsNewStore } from './updates'
+import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
 import { AuditLog } from './mcp/audit'
 import { McpController, Settings } from './mcp/controller'
@@ -67,7 +68,7 @@ function createWindow(): BrowserWindow {
   return win
 }
 
-// `AccManager.exe --mcp-stdio`: chỉ làm cầu nối cho Claude Desktop, không mở cửa sổ.
+// `Tabby.exe --mcp-stdio`: chỉ làm cầu nối cho Claude Desktop, không mở cửa sổ.
 const STDIO_BRIDGE = isStdioBridge(process.argv)
 if (STDIO_BRIDGE) startStdioBridge()
 // Chỉ một app chạy trên một thư mục dữ liệu: hai bản cùng ghi data.db và hồ sơ trình duyệt thì
@@ -133,7 +134,7 @@ void app.whenReady().then(() => {
     exportCsv: async (): Promise<string | null> => {
       const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
       const result = await dialog.showSaveDialog(win, {
-        defaultPath: join(app.getPath('documents'), `acc-manager-ram-${stamp}.csv`),
+        defaultPath: join(app.getPath('documents'), `tabby-ram-${stamp}.csv`),
         filters: [{ name: 'CSV', extensions: ['csv'] }],
       })
       if (result.canceled || !result.filePath) return null
@@ -148,7 +149,7 @@ void app.whenReady().then(() => {
     win.focus()
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning',
-      title: 'AccManager – MCP',
+      title: 'Tabby – MCP',
       message,
       detail: 'Không bấm trong 60 giây thì coi như Từ chối.',
       buttons: ['Từ chối', 'Cho phép'],
@@ -200,7 +201,7 @@ void app.whenReady().then(() => {
         port,
         getToken,
         buildServer: (client) => {
-          const server = new McpServer({ name: 'acc-manager', version: app.getVersion() })
+          const server = new McpServer({ name: 'tabby', version: app.getVersion() })
           registerTools(server, toolDeps, (r) => audit.record(r), client, notifyDataChanged)
           return server
         },
@@ -304,6 +305,8 @@ function setupUpdates(win: BrowserWindow): UpdateController {
     warn: (m: unknown) => log(String(m)),
     error: (m: unknown) => log(String(m)),
   }
+  const exeDir = dirname(app.getPath('exe'))
+  const msi = isMsiInstall(exeDir, app.getName(), existsSync)
   const updates = new UpdateController({
     check: () => autoUpdater.checkForUpdates(),
     download: () => autoUpdater.downloadUpdate(),
@@ -313,6 +316,11 @@ function setupUpdates(win: BrowserWindow): UpdateController {
       if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.updatesChanged, state)
     },
     log,
+    ...(msi
+      ? {
+          openManualDownload: (version: string) => void shell.openExternal(msiDownloadUrl(version)),
+        }
+      : {}),
   })
   autoUpdater.on('update-available', (info) => updates.onAvailable(info))
   autoUpdater.on('download-progress', (p) => updates.onProgress(p.percent))

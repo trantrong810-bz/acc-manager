@@ -1,8 +1,8 @@
-# acc-manager
+# Tabby
 
 App desktop Windows để quản lý và dùng song song nhiều tài khoản internet (Facebook, muse.ai, Gmail…) trong một app duy nhất. Mỗi tài khoản có phiên đăng nhập riêng, không đè lên nhau.
 
-> Trạng thái: **giai đoạn 1 (bản mẫu) đã xong phần code**, chờ chủ dự án thử theo [docs/huong-dan-thu-gd1.md](docs/huong-dan-thu-gd1.md). Tải file cài ở [Releases](https://github.com/trantrong810-bz/acc-manager/releases).
+> Trạng thái: **giai đoạn 1 (bản mẫu) đã xong phần code**, chờ chủ dự án thử theo [docs/huong-dan-thu-gd1.md](docs/huong-dan-thu-gd1.md). Tải file cài ở [Releases](https://github.com/trantrong810-bz/tabby/releases).
 
 ## Tài liệu
 
@@ -38,6 +38,6 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 ## Tiếp tục làm việc bằng tài khoản Claude khác
 
-1. Mở Claude Code (web, desktop hoặc CLI) và trỏ vào repo `trantrong810-bz/acc-manager` (hoặc thư mục `D:\dev\acc-manager` sau khi `git pull`).
+1. Mở Claude Code (web, desktop hoặc CLI) và trỏ vào repo `trantrong810-bz/tabby` (hoặc thư mục `D:\dev\tabby` sau khi `git pull`).
 2. Claude sẽ tự đọc `CLAUDE.md`; nếu không, bảo: _"Đọc CLAUDE.md và docs/ rồi tiếp tục dự án."_
 3. Mọi quyết định mới hãy ghi vào `docs/quyet-dinh.md` và commit, để lần sau dùng tài khoản nào cũng thấy.

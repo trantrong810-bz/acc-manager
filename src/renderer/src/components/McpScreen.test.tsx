@@ -14,7 +14,7 @@ const on: McpStatus = {
   url: 'http://127.0.0.1:47821/mcp',
   token: 't2',
   error: null,
-  bridge: { command: 'C:\\AccManager\\AccManager.exe', args: ['--mcp-stdio'] },
+  bridge: { command: 'C:\\Tabby\\Tabby.exe', args: ['--mcp-stdio'] },
 }
 const fb: AccountType = {
   id: 1,

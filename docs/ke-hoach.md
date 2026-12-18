@@ -40,7 +40,7 @@ Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là
 
 ## 3. Công nghệ và kiến trúc cách ly tài khoản
 
-Đã chọn **Electron** (giao diện HTML/CSS + React, lõi Node.js), đóng gói file cài `.exe` bằng electron-builder, có tự cập nhật. Electron kèm Chromium nên Facebook và muse.ai chạy đầy đủ, và có sẵn cơ chế partition để tách phiên cho từng tài khoản.
+Đã chọn **Electron** (giao diện HTML/CSS + React, lõi Node.js), đóng gói file cài `.exe` (tự cập nhật) và `.msi` x64 (cập nhật tay, app báo có bản mới) bằng electron-builder; mỗi bản phát hành kèm zip mã nguồn và `CHECKSUMS.txt`. Electron kèm Chromium nên Facebook và muse.ai chạy đầy đủ, và có sẵn cơ chế partition để tách phiên cho từng tài khoản.
 
 | Hạng mục | Cách làm |
 |---|---|

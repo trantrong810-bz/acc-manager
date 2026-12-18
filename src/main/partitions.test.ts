@@ -22,8 +22,8 @@ describe('partitionFor', () => {
 describe('cleanUserAgent', () => {
   it('removes Electron and the app name only', () => {
     const ua =
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) AccManager/0.0.0 Chrome/142.0.7444.59 Electron/45.8.1 Safari/537.36'
-    expect(cleanUserAgent(ua, 'AccManager')).toBe(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Tabby/0.0.0 Chrome/142.0.7444.59 Electron/45.8.1 Safari/537.36'
+    expect(cleanUserAgent(ua, 'Tabby')).toBe(
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.7444.59 Safari/537.36',
     )
   })
@@ -68,8 +68,8 @@ describe('setupAccountSession', () => {
       setUserAgent: vi.fn(),
       getUserAgent: () => 'Mozilla/5.0 Chrome/142 Electron/45.8.1 Safari/537.36',
     }
-    setupAccountSession(ses as never, 'AccManager')
-    setupAccountSession(ses as never, 'AccManager')
+    setupAccountSession(ses as never, 'Tabby')
+    setupAccountSession(ses as never, 'Tabby')
     expect(ses.setPermissionRequestHandler).toHaveBeenCalledTimes(1)
     expect(ses.setUserAgent).toHaveBeenCalledWith('Mozilla/5.0 Chrome/142 Safari/537.36')
 

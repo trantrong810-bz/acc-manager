@@ -1,4 +1,4 @@
-# Quy định Git cho acc-manager
+# Quy định Git cho tabby
 
 Cập nhật: 2026-12-18 · Áp dụng cho mọi người và mọi AI (Claude, DeepSeek) làm trong repo.
 
