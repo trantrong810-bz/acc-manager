@@ -89,14 +89,4 @@ export function insertEntry(text: string, title: string, entry: string): string 
 }
 
 /** Các bullet của mục <version> trong RELEASE_NOTES.md (bỏ dòng tiêu đề), hoặc null. */
-export function extractNotes(text: string, version: string): string | null {
-  const lines = text.replace(/\r\n/g, '\n').split('\n')
-  const start = lines.findIndex((l) => l.startsWith(`## ${version} — `))
-  if (start < 0) return null
-  const body: string[] = []
-  for (const line of lines.slice(start + 1)) {
-    if (/^#{1,2} /.test(line)) break
-    body.push(line)
-  }
-  return body.join('\n').trim()
-}
+export { extractNotes } from '../../../src/shared/release-notes.ts'
