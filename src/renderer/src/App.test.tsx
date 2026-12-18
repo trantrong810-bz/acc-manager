@@ -196,4 +196,35 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Quay lại tab' }))
     expect(await screen.findByTestId('tab-area')).toBeTruthy()
   })
+
+  it('opens the MCP screen and goes back to tabs', async () => {
+    vi.mocked(window.api.listTabs).mockResolvedValue({
+      tabs: [
+        {
+          id: 10,
+          url: 'https://x/',
+          title: 'x',
+          loading: false,
+          canGoBack: false,
+          canGoForward: false,
+        },
+      ],
+      activeId: 10,
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    await screen.findByTestId('tab-area')
+    await user.click(screen.getByRole('button', { name: 'MCP cho AI' }))
+    const main = screen.getByRole('main')
+    expect(main.querySelector('.mcp-screen')).toBeTruthy()
+    expect(screen.queryByTestId('tab-area')).toBeNull()
+    expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
+    await user.click(screen.getByRole('button', { name: 'Quay lại tab' }))
+    expect(await screen.findByTestId('tab-area')).toBeTruthy()
+  })
 })

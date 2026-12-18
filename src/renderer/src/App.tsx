@@ -6,6 +6,7 @@ import { AccountTypeForm } from './components/AccountTypeForm'
 import { AddressBar } from './components/AddressBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
+import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
 import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
@@ -26,15 +27,16 @@ export default function App() {
   const snapshot = useTabs()
   const metricsSample = useMetrics()
   const [modal, setModal] = useState<Modal | null>(null)
-  const [showMetrics, setShowMetrics] = useState(false)
+  // Vùng chính: tab, màn đo RAM hoặc màn MCP (hai màn sau ẩn trang web).
+  const [view, setView] = useState<'tabs' | 'metrics' | 'mcp'>('tabs')
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
   }, [i18n.language])
 
   useEffect(() => {
-    if (showMetrics) void window.api.setTabArea(null)
-  }, [showMetrics])
+    if (view !== 'tabs') void window.api.setTabArea(null)
+  }, [view])
 
   const activeTab = snapshot.tabs.find((tab) => tab.id === snapshot.activeId) ?? null
   const labelFor = (accountId: number): string =>
@@ -66,14 +68,29 @@ export default function App() {
         <button
           type="button"
           className="metrics-toggle"
-          onClick={() => setShowMetrics((prev) => !prev)}
+          onClick={() => setView((prev) => (prev === 'mcp' ? 'tabs' : 'mcp'))}
         >
-          {showMetrics ? t('metrics.close') : t('metrics.open')}
+          {view === 'mcp' ? t('mcp.close') : t('mcp.open')}
+        </button>
+        <button
+          type="button"
+          className="metrics-toggle"
+          onClick={() => setView((prev) => (prev === 'metrics' ? 'tabs' : 'metrics'))}
+        >
+          {view === 'metrics' ? t('metrics.close') : t('metrics.open')}
         </button>
         <LanguageSwitcher />
       </aside>
       <main className="main">
-        {showMetrics ? (
+        {view === 'mcp' ? (
+          <McpScreen
+            types={types}
+            accounts={accounts}
+            onDataChanged={() => {
+              void reload()
+            }}
+          />
+        ) : view === 'metrics' ? (
           <MetricsPanel
             sample={metricsSample}
             onOpenTestTabs={(n) => window.api.openTestTabs(n)}
