@@ -18,6 +18,12 @@ describe('ds-task', () => {
     expect(o.maxCalls).toBe(3)
   })
 
+  it('refuses any model other than deepseek-flash', () => {
+    expect(() =>
+      parseArgs(['--plan', 'p.md', '--task', '1', '--write', 'a.ts', '--model', 'deepseek-v4-pro']),
+    ).toThrow(/deepseek-flash/)
+  })
+
   it('needs plan, task and write list', () => {
     expect(() => parseArgs(['--plan', 'p.md'])).toThrow()
   })

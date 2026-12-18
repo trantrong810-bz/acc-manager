@@ -1,9 +1,10 @@
 // API an toàn cho giao diện. CHỈ CLAUDE sửa file này.
 // Chỉ expose các hàm gọi kênh cố định; không expose ipcRenderer hay bất cứ API Node nào.
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type AccApi } from '../shared/ipc-contract'
+import type { TabsSnapshot } from '../shared/types'
+import { IPC, IPC_EVENTS, type AppApi } from '../shared/ipc-contract'
 
-const api: AccApi = {
+const api: AppApi = {
   listAccountTypes: () => ipcRenderer.invoke(IPC.accountTypesList),
   createAccountType: (input) => ipcRenderer.invoke(IPC.accountTypesCreate, input),
   updateAccountType: (id, patch) => ipcRenderer.invoke(IPC.accountTypesUpdate, id, patch),
@@ -13,6 +14,23 @@ const api: AccApi = {
   createAccount: (input) => ipcRenderer.invoke(IPC.accountsCreate, input),
   updateAccount: (id, patch) => ipcRenderer.invoke(IPC.accountsUpdate, id, patch),
   removeAccount: (id) => ipcRenderer.invoke(IPC.accountsRemove, id),
+  listTabs: () => ipcRenderer.invoke(IPC.tabsList),
+  openTab: (id) => ipcRenderer.invoke(IPC.tabsOpen, id),
+  closeTab: (id) => ipcRenderer.invoke(IPC.tabsClose, id),
+  activateTab: (id) => ipcRenderer.invoke(IPC.tabsActivate, id),
+  navigateTab: (id, url) => ipcRenderer.invoke(IPC.tabsNavigate, id, url),
+  goBack: (id) => ipcRenderer.invoke(IPC.tabsBack, id),
+  goForward: (id) => ipcRenderer.invoke(IPC.tabsForward, id),
+  reload: (id) => ipcRenderer.invoke(IPC.tabsReload, id),
+  setTabArea: (rect) => ipcRenderer.invoke(IPC.tabsSetArea, rect),
+  onTabsChanged: (listener) => {
+    // Không đưa event của Electron cho giao diện, chỉ đưa dữ liệu.
+    const wrapped = (_event: unknown, snapshot: TabsSnapshot): void => listener(snapshot)
+    ipcRenderer.on(IPC_EVENTS.tabsChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.tabsChanged, wrapped)
+    }
+  },
 }
 
 contextBridge.exposeInMainWorld('api', api)

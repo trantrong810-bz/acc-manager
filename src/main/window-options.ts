@@ -1,4 +1,5 @@
-import type { BrowserWindowConstructorOptions } from 'electron'
+// Cấu hình cửa sổ và trang web. CHỈ CLAUDE sửa file này.
+import type { BrowserWindowConstructorOptions, WebPreferences } from 'electron'
 
 export function createMainWindowOptions(preloadPath: string): BrowserWindowConstructorOptions {
   return {
@@ -16,5 +17,33 @@ export function createMainWindowOptions(preloadPath: string): BrowserWindowConst
       nodeIntegration: false,
       webviewTag: false,
     },
+  }
+}
+
+/**
+ * Trang web của tài khoản: partition riêng, không preload, không Node, sandbox.
+ * Dùng cho cả tab lẫn popup (popup phải cùng partition với tab mở nó).
+ */
+export function createTabWebPreferences(partition: string): WebPreferences {
+  return {
+    partition,
+    contextIsolation: true,
+    sandbox: true,
+    nodeIntegration: false,
+    nodeIntegrationInSubFrames: false,
+    webviewTag: false,
+    webSecurity: true,
+    allowRunningInsecureContent: false,
+    spellcheck: false,
+  }
+}
+
+/** Cửa sổ popup (ví dụ "Đăng nhập bằng Google") mở từ một tab: cùng partition với tab đó. */
+export function createPopupWindowOptions(partition: string): BrowserWindowConstructorOptions {
+  return {
+    width: 520,
+    height: 700,
+    autoHideMenuBar: true,
+    webPreferences: createTabWebPreferences(partition),
   }
 }

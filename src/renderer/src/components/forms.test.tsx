@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
+import { createMockApi } from '../test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { initI18n } from '../i18n'
@@ -39,7 +40,7 @@ async function renderApp(): Promise<void> {
 
 describe('account forms', () => {
   beforeEach(() => {
-    window.api = {
+    window.api = createMockApi({
       listAccountTypes: vi.fn().mockResolvedValue([fb]),
       listAccounts: vi.fn().mockResolvedValue([acc(10, 'Tài khoản 1'), acc(11, 'Tài khoản 2')]),
       searchAccounts: vi.fn().mockResolvedValue([]),
@@ -49,7 +50,7 @@ describe('account forms', () => {
       createAccount: vi.fn().mockResolvedValue(acc(12, 'x')),
       updateAccount: vi.fn().mockResolvedValue(acc(10, 'x')),
       removeAccount: vi.fn().mockResolvedValue(undefined),
-    }
+    })
   })
 
   it('adds an account type with the entered data', async () => {

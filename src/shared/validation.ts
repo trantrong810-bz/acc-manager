@@ -1,5 +1,5 @@
 // Kiểm tra dữ liệu từ renderer trước khi vào main. CHỈ CLAUDE sửa file này.
-import type { AccountPatch, AccountTypePatch, NewAccount, NewAccountType } from './types'
+import type { AccountPatch, AccountTypePatch, NewAccount, NewAccountType, Rect } from './types'
 
 export class ValidationError extends Error {
   override name = 'ValidationError'
@@ -124,4 +124,30 @@ export function validateQuery(v: unknown): string {
 
 export function validateOptionalTypeId(v: unknown): number | undefined {
   return v === undefined || v === null ? undefined : validateId(v, 'typeId')
+}
+
+/** URL người dùng gõ vào thanh địa chỉ: thiếu scheme thì thêm https://; chỉ http/https. */
+export function validateNavUrl(v: unknown): string {
+  if (typeof v !== 'string') throw new ValidationError('url', 'must be a string')
+  const s = v.trim()
+  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s) ? s : `https://${s}`
+  return validateHomeUrl(withScheme, 'url')
+}
+
+const MAX_PX = 100_000
+
+/** Vùng hiển thị tab, hoặc null để ẩn. Làm tròn về số nguyên, không âm. */
+export function validateRect(v: unknown): Rect | null {
+  if (v === null) return null
+  if (!isRecord(v)) throw new ValidationError('rect', 'must be an object or null')
+  onlyKeys(v, ['x', 'y', 'width', 'height'], 'rect')
+  const out = {} as Rect
+  for (const k of ['x', 'y', 'width', 'height'] as const) {
+    const n = v[k]
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > MAX_PX) {
+      throw new ValidationError('rect', `${k} must be a number from 0 to ${MAX_PX}`)
+    }
+    out[k] = Math.round(n)
+  }
+  return out
 }

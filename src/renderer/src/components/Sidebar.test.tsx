@@ -1,8 +1,8 @@
+import { createMockApi } from '../test-api'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AccApi } from '../../../shared/ipc-contract'
 import type { Account, AccountType } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import { Sidebar } from './Sidebar'
@@ -71,11 +71,11 @@ async function renderSidebar(options: RenderOptions = {}) {
 
 describe('Sidebar', () => {
   beforeEach(() => {
-    window.api = {
+    window.api = createMockApi({
       listAccountTypes: vi.fn(),
       listAccounts: vi.fn(),
       searchAccounts: vi.fn(),
-    } as unknown as AccApi
+    })
   })
 
   afterEach(() => {

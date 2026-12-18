@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { createMockApi } from '../test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AccApi } from '../../../shared/ipc-contract'
 import type { Account, AccountType } from '../../../shared/types'
 import { useAccountData } from './useAccountData'
 
@@ -33,11 +33,11 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
 
 describe('useAccountData', () => {
   beforeEach(() => {
-    window.api = {
+    window.api = createMockApi({
       listAccountTypes: vi.fn(),
       listAccounts: vi.fn(),
       searchAccounts: vi.fn(),
-    } as unknown as AccApi
+    })
   })
 
   it('loads both lists on mount', async () => {

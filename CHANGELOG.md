@@ -16,7 +16,17 @@ Mọi thay đổi người dùng nhận thấy được ghi ở đây. Định d
 - Lưu dữ liệu tự động và giữ nguyên sau khi đóng rồi mở lại ứng dụng.
 - Kiểm tra dữ liệu khi lưu và hiển thị lỗi bên dưới ô nhập, chẳng hạn địa chỉ trang chủ không hợp lệ.
 - Xác nhận trước khi xóa loại tài khoản và thông báo số tài khoản bị xóa theo.
+- Mở tài khoản thành tab riêng bằng cách nhấn vào tài khoản trên thanh bên.
+- Mỗi tài khoản giữ phiên đăng nhập riêng, nên nhiều tài khoản cùng một trang mở song song không đè nhau.
+- Sử dụng thanh tab để chuyển đổi và đóng tab.
+- Sử dụng thanh địa chỉ với các nút quay lại, tiến tới và tải lại trang.
+- Đăng nhập bằng Google hoặc Facebook ngay trong đúng tài khoản đang sử dụng.
+- Giữ trạng thái đăng nhập sau khi đóng tab hoặc thoát ứng dụng.
 
 ### Thay đổi
 
 - Căn chỉnh khoảng cách giữa nhãn và danh sách chọn ngôn ngữ để dễ quan sát.
+
+### Bảo mật
+
+- Trang web trong tab không được dùng camera, micro, vị trí và thông báo (chặn sẵn).

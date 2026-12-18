@@ -32,6 +32,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | Dùng **`node:sqlite`** (có sẵn trong Electron 45) thay cho better-sqlite3: không phải build module native cho Windows, test chạy thẳng bằng Node. |
 | 2026-12-18 | DeepSeek dùng **`deepseek-flash`** mặc định, mỗi task một lần gọi ngắn, không subagent; Claude viết sẵn test + chữ ký hàm để giữ chất lượng; ưu tiên chạy ngoài giờ cao điểm; báo chi phí mỗi đợt (`docs/chien-luoc-ai.md` mục 5a). |
 | 2026-12-18 | DeepSeek được gọi **thẳng qua API** bằng `scripts/ds-task.mjs` (một lần gọi cho mỗi task, chỉ gửi đoạn kế hoạch + đúng file liên quan, tối đa 3 lần, trần 150.000 token/task), **không chạy qua agent Claude Code** nữa: đợt 2 chạy qua agent tốn ~11 triệu token cho 4 task. |
+| 2026-12-18 | **Chỉ dùng `deepseek-flash`**, không dùng `deepseek-v4-pro` (chủ dự án chốt). Flash hỏng một task sau 3 lần gọi thì Claude làm nốt. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.

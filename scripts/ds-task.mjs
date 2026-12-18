@@ -61,6 +61,9 @@ export function parseArgs(argv) {
     } else throw new Error(`unknown argument ${k}`)
     i++
   }
+  if (out.model !== 'deepseek-flash') {
+    throw new Error('only deepseek-flash is allowed (owner decision 2026-12-18)')
+  }
   if (!out.plan || !out.task || out.write.length === 0) {
     throw new Error('need --plan, --task and --write')
   }
@@ -194,7 +197,7 @@ async function main() {
   if (!existsSync(log)) writeFileSync(log, 'time,plan,task,call,model,hit,miss,out\n')
   let used = 0
   for (let call = 1; call <= opts.maxCalls; call++) {
-    const model = call === opts.maxCalls && opts.maxCalls > 2 ? 'deepseek-v4-pro' : opts.model
+    const model = opts.model
     const { text, usage } = await chat(model, messages)
     const hit = usage.prompt_cache_hit_tokens ?? 0
     const miss = usage.prompt_cache_miss_tokens ?? usage.prompt_tokens ?? 0

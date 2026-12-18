@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createMainWindowOptions } from './window-options'
+import {
+  createMainWindowOptions,
+  createPopupWindowOptions,
+  createTabWebPreferences,
+} from './window-options'
 
 describe('createMainWindowOptions', () => {
   const opts = createMainWindowOptions('/app/out/preload/index.cjs')
@@ -21,5 +25,28 @@ describe('createMainWindowOptions', () => {
     expect(opts.minWidth).toBe(900)
     expect(opts.minHeight).toBe(600)
     expect(opts.show).toBe(false)
+  })
+})
+
+describe('tab and popup web preferences', () => {
+  it('give each account page its own partition with no preload and no Node', () => {
+    const p = createTabWebPreferences('persist:acc-u1')
+    expect(p).toMatchObject({
+      partition: 'persist:acc-u1',
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      nodeIntegrationInSubFrames: false,
+      webviewTag: false,
+      webSecurity: true,
+    })
+    expect(p.preload).toBeUndefined()
+  })
+
+  it('open popups in the same partition as the tab', () => {
+    const o = createPopupWindowOptions('persist:acc-u2')
+    expect(o.webPreferences?.partition).toBe('persist:acc-u2')
+    expect(o.webPreferences?.preload).toBeUndefined()
+    expect(o.webPreferences?.sandbox).toBe(true)
   })
 })
