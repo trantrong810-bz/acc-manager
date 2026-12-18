@@ -26,6 +26,13 @@ Mọi thay đổi người dùng nhận thấy được ghi ở đây. Định d
 - Thêm nút Mở N tab thử (1–60) để mở nhanh nhiều tài khoản đã có, phục vụ kiểm tra mức sử dụng RAM.
 - Thêm chức năng xuất kết quả đo RAM ra file CSV, hỗ trợ tiếng Việt và mở bằng Excel.
 - Cho phép chuyển đổi nhanh giữa màn hình Đo RAM và các tab tài khoản.
+- Thêm màn hình MCP cho AI trên thanh bên, cho phép Claude và các AI agent điều khiển acc-manager.
+- Cho phép AI xem, tìm kiếm, thêm, sửa tài khoản và loại tài khoản.
+- Cho phép AI mở, chuyển đổi, đóng và điều hướng các tab; đọc nội dung trang, chụp ảnh tab đang hiển thị và xem mức sử dụng RAM.
+- Thêm tùy chọn bật/tắt kết nối AI, cấu hình cổng và mã truy cập.
+- Thêm đoạn cấu hình có thể sao chép cho Claude Code và Claude Desktop.
+- Cho phép chọn loại tài khoản và tài khoản cụ thể mà AI được phép sử dụng.
+- Hiển thị trạng thái kết nối và nhật ký hoạt động của AI.
 
 ### Thay đổi
 
@@ -34,3 +41,10 @@ Mọi thay đổi người dùng nhận thấy được ghi ở đây. Định d
 ### Bảo mật
 
 - Trang web trong tab không được dùng camera, micro, vị trí và thông báo (chặn sẵn).
+- Giới hạn kết nối AI trong máy tính đang chạy ứng dụng và yêu cầu mã truy cập.
+- Tắt kết nối AI theo mặc định.
+- Tạo mã truy cập mới để vô hiệu hóa mã cũ.
+- Chặn trang web lạ gửi lệnh vào kết nối AI.
+- Yêu cầu người dùng xác nhận trước khi AI xóa. Tự động từ chối nếu không được xác nhận trong 60 giây.
+- Ngăn AI truy cập cookie và mật khẩu tài khoản.
+- Che thông tin nhạy cảm trong nhật ký hoạt động.
