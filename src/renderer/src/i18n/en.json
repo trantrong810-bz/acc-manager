@@ -4,6 +4,18 @@
     "tagline": "Use many web accounts side by side, each in its own session."
   },
   "language": { "label": "Language", "vi": "Tiếng Việt", "en": "English" },
-  "sidebar": { "empty": "No account types yet." },
-  "main": { "placeholder": "Pick an account in the sidebar to open it." }
+  "sidebar": {
+    "empty": "No account types yet.",
+    "addType": "Add account type",
+    "addAccount": "Add account to type",
+    "moreActions": "More actions",
+    "collapse": "Collapse",
+    "expand": "Expand"
+  },
+  "main": {
+    "placeholder": "Pick an account in the sidebar to open it.",
+    "tabsComingSoon": "Opening accounts as tabs comes in batch 3."
+  },
+  "search": { "placeholder": "Search by name" },
+  "common": { "edit": "Edit", "delete": "Delete" }
 }

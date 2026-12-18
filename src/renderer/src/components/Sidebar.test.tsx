@@ -1,0 +1,199 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { I18nextProvider } from 'react-i18next'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AccApi } from '../../../shared/ipc-contract'
+import type { Account, AccountType } from '../../../shared/types'
+import { initI18n } from '../i18n'
+import { Sidebar } from './Sidebar'
+
+function makeType(overrides: Partial<AccountType> = {}): AccountType {
+  return {
+    id: 1,
+    name: 'Facebook',
+    homeUrl: 'https://facebook.com',
+    color: '#1877f2',
+    sortOrder: 0,
+    mcpEnabled: false,
+    updatedAt: '2026-12-18T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+function makeAccount(overrides: Partial<Account> = {}): Account {
+  return {
+    id: 10,
+    typeId: 1,
+    uid: 'acc-10',
+    label: 'acc1',
+    username: 'user1',
+    sortOrder: 0,
+    mcpEnabled: false,
+    updatedAt: '2026-12-18T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+interface RenderOptions {
+  types?: AccountType[]
+  accounts?: Account[]
+  selectedAccountId?: number | null
+  onSelectAccount?: (account: Account) => void
+  onAddType?: () => void
+  onAddAccount?: (type: AccountType) => void
+  onEditType?: (type: AccountType) => void
+  onDeleteType?: (type: AccountType) => void
+  onEditAccount?: (account: Account) => void
+  onDeleteAccount?: (account: Account) => void
+}
+
+async function renderSidebar(options: RenderOptions = {}) {
+  const i18n = await initI18n()
+  const props = {
+    types: options.types ?? [],
+    accounts: options.accounts ?? [],
+    selectedAccountId: options.selectedAccountId ?? null,
+    onSelectAccount: options.onSelectAccount ?? vi.fn(),
+    onAddType: options.onAddType ?? vi.fn(),
+    onAddAccount: options.onAddAccount ?? vi.fn(),
+    onEditType: options.onEditType ?? vi.fn(),
+    onDeleteType: options.onDeleteType ?? vi.fn(),
+    onEditAccount: options.onEditAccount ?? vi.fn(),
+    onDeleteAccount: options.onDeleteAccount ?? vi.fn(),
+  }
+  const utils = render(
+    <I18nextProvider i18n={i18n}>
+      <Sidebar {...props} />
+    </I18nextProvider>,
+  )
+  return { ...utils, props }
+}
+
+describe('Sidebar', () => {
+  beforeEach(() => {
+    window.api = {
+      listAccountTypes: vi.fn(),
+      listAccounts: vi.fn(),
+      searchAccounts: vi.fn(),
+    } as unknown as AccApi
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('groups accounts under the correct type', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+
+    await renderSidebar({ types: [type], accounts: [account] })
+
+    expect(screen.getByText('Facebook')).toBeTruthy()
+    expect(screen.getByText('acc1')).toBeTruthy()
+  })
+
+  it('debounces search, shows flat results, and clearing returns to the tree', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const treeAccount = makeAccount({ id: 10, typeId: 1, label: 'tree-acc', username: null })
+    const searchResult = makeAccount({ id: 99, label: 'search-acc', username: null })
+    const searchAccounts = vi.fn().mockResolvedValue([searchResult])
+    window.api.searchAccounts = searchAccounts
+
+    await renderSidebar({ types: [type], accounts: [treeAccount] })
+    expect(screen.getByText('tree-acc')).toBeTruthy()
+
+    vi.useFakeTimers()
+    const input = screen.getByLabelText('Tìm theo tên')
+    fireEvent.change(input, { target: { value: 'search' } })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200)
+    })
+
+    expect(searchAccounts).toHaveBeenCalledWith('search')
+    expect(screen.getByText('search-acc')).toBeTruthy()
+    expect(screen.queryByText('tree-acc')).toBeNull()
+
+    fireEvent.change(input, { target: { value: '' } })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200)
+    })
+
+    expect(screen.getByText('tree-acc')).toBeTruthy()
+    expect(screen.queryByText('search-acc')).toBeNull()
+  })
+
+  it('collapses and expands a type to hide and show its accounts', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
+    const user = userEvent.setup()
+
+    await renderSidebar({ types: [type], accounts: [account] })
+    expect(screen.getByText('acc1')).toBeTruthy()
+
+    const collapse = screen.getByRole('button', { name: 'Thu gọn' })
+    expect(collapse.getAttribute('aria-expanded')).toBe('true')
+    await user.click(collapse)
+    expect(screen.queryByText('acc1')).toBeNull()
+
+    const expand = screen.getByRole('button', { name: 'Mở rộng' })
+    expect(expand.getAttribute('aria-expanded')).toBe('false')
+    await user.click(expand)
+    expect(screen.getByText('acc1')).toBeTruthy()
+  })
+
+  it('calls onSelectAccount when an account is clicked', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
+    const onSelectAccount = vi.fn()
+    const user = userEvent.setup()
+
+    await renderSidebar({ types: [type], accounts: [account], onSelectAccount })
+    await user.click(screen.getByText('acc1'))
+
+    expect(onSelectAccount).toHaveBeenCalledWith(account)
+  })
+
+  it('shows the empty state and an add-type button when there are no types', async () => {
+    const onAddType = vi.fn()
+    const user = userEvent.setup()
+
+    await renderSidebar({ types: [], accounts: [], onAddType })
+
+    expect(screen.getByText('Chưa có loại tài khoản nào.')).toBeTruthy()
+    await user.click(screen.getByText('Thêm loại tài khoản'))
+    expect(onAddType).toHaveBeenCalled()
+  })
+
+  it('routes the + and ⋯ buttons to the correct handlers', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
+    const onAddType = vi.fn()
+    const onAddAccount = vi.fn()
+    const onEditType = vi.fn()
+    const onDeleteType = vi.fn()
+    const user = userEvent.setup()
+
+    await renderSidebar({
+      types: [type],
+      accounts: [account],
+      onAddType,
+      onAddAccount,
+      onEditType,
+      onDeleteType,
+    })
+
+    await user.click(screen.getByLabelText('Thêm loại tài khoản'))
+    expect(onAddType).toHaveBeenCalled()
+
+    await user.click(screen.getByLabelText('Thêm tài khoản vào loại'))
+    expect(onAddAccount).toHaveBeenCalledWith(type)
+
+    await user.click(screen.getAllByRole('button', { name: 'Thao tác khác' })[0]!)
+    await user.click(screen.getByRole('button', { name: 'Sửa' }))
+    expect(onEditType).toHaveBeenCalledWith(type)
+
+    await user.click(screen.getAllByRole('button', { name: 'Thao tác khác' })[0]!)
+    await user.click(screen.getByRole('button', { name: 'Xóa' }))
+    expect(onDeleteType).toHaveBeenCalledWith(type)
+  })
+})
