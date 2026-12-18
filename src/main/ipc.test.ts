@@ -16,6 +16,8 @@ function setup() {
     createAccount: vi.fn(),
     updateAccount: vi.fn(),
     removeAccount: vi.fn(),
+    setAccountTypeMcp: vi.fn(),
+    setAccountMcp: vi.fn(),
   }
   const tabs = {
     snapshot: vi.fn(() => ({ tabs: [], activeId: null })),
@@ -31,16 +33,24 @@ function setup() {
     has: vi.fn((id: number) => id === 11),
   }
   const metrics = { latest: vi.fn(() => null), exportCsv: vi.fn(() => Promise.resolve('C:/x.csv')) }
+  const mcp = {
+    status: vi.fn(() => ({ enabled: false })),
+    setEnabled: vi.fn(() => Promise.resolve({ enabled: true })),
+    setPort: vi.fn(() => Promise.resolve({ port: 5000 })),
+    regenerateToken: vi.fn(() => ({ token: 'new' })),
+    audit: vi.fn(() => []),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
     (url) => url === 'app://ok',
     tabs,
     metrics,
+    mcp,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
-  return { handlers, repo, tabs, metrics, call }
+  return { handlers, repo, tabs, metrics, mcp, call }
 }
 
 describe('registerIpc', () => {
@@ -137,5 +147,30 @@ describe('metrics channels', () => {
     expect(call(IPC.metricsLatest, 'app://ok')).toBeNull()
     expect(await call(IPC.metricsExportCsv, 'app://ok')).toBe('C:/x.csv')
     expect(metrics.exportCsv).toHaveBeenCalled()
+  })
+})
+
+describe('MCP channels', () => {
+  it('validate switches, port and audit limit before acting', () => {
+    const { call, repo, mcp } = setup()
+    call(IPC.accountTypesSetMcp, 'app://ok', 3, true)
+    expect(repo.setAccountTypeMcp).toHaveBeenCalledWith(3, true)
+    expect(() => call(IPC.accountsSetMcp, 'app://ok', 3, 'yes')).toThrow(/enabled/)
+    expect(() => call(IPC.mcpSetEnabled, 'app://ok', 1)).toThrow(/enabled/)
+    expect(() => call(IPC.mcpSetPort, 'app://ok', 80)).toThrow(/port/)
+    expect(() => call(IPC.mcpSetPort, 'app://ok', 70000)).toThrow(/port/)
+    expect(() => call(IPC.mcpAudit, 'app://ok', 0)).toThrow(/limit/)
+    expect(mcp.setPort).not.toHaveBeenCalled()
+    call(IPC.mcpAudit, 'app://ok')
+    expect(mcp.audit).toHaveBeenCalledWith(200)
+    call(IPC.mcpSetPort, 'app://ok', 47821)
+    expect(mcp.setPort).toHaveBeenCalledWith(47821)
+  })
+
+  it('reject MCP settings calls from web pages', () => {
+    const { call, mcp } = setup()
+    expect(() => call(IPC.mcpStatus, 'https://evil.example')).toThrow(/untrusted/)
+    expect(() => call(IPC.mcpRegenerateToken, 'https://evil.example')).toThrow(/untrusted/)
+    expect(mcp.regenerateToken).not.toHaveBeenCalled()
   })
 })

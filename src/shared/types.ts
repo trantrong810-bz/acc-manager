@@ -82,3 +82,29 @@ export interface MetricsSample {
   freeSystemKB: number
   totalSystemKB: number
 }
+
+/** Trạng thái MCP server cho màn Cài đặt. */
+export interface McpStatus {
+  enabled: boolean
+  /** Server đang nghe (enabled mà không chạy được thì xem `error`). */
+  running: boolean
+  port: number
+  /** http://127.0.0.1:<port>/mcp */
+  url: string
+  /** Mã truy cập; agent gửi trong header `Authorization: Bearer <token>`. */
+  token: string
+  error: string | null
+}
+
+/** Một dòng nhật ký MCP (tham số đã che bí mật). */
+export interface McpAuditEntry {
+  id: number
+  /** ISO 8601. */
+  at: string
+  client: string | null
+  tool: string
+  /** JSON tham số đã che. */
+  args: string
+  /** 'ok' | 'denied' | 'error: …' */
+  result: string
+}

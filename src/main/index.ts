@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, session, WebContentsView } from 'electron'
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { freemem, totalmem } from 'node:os'
 import { join } from 'node:path'
@@ -10,6 +11,11 @@ import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import { cleanUserAgent, setupAccountSession } from './partitions'
 import { createRepository } from './repository'
 import { TabManager } from './tabs'
+import { ApprovalQueue } from './mcp/approval'
+import { AuditLog } from './mcp/audit'
+import { McpController, Settings } from './mcp/controller'
+import { startMcpHttp } from './mcp/server'
+import { registerTools, type ToolDeps } from './mcp/tools'
 import { createMainWindowOptions, createTabWebPreferences } from './window-options'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
@@ -96,7 +102,80 @@ void app.whenReady().then(() => {
       return result.filePath
     },
   }
-  registerIpc(ipcMain, repo, (url) => isAppUrl(url, rendererUrl, rendererFile), tabs, metrics)
+  const audit = new AuditLog(db)
+  const approvals = new ApprovalQueue(async (message, signal) => {
+    if (win.isDestroyed()) return false
+    if (win.isMinimized()) win.restore()
+    win.focus()
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      title: 'AccManager – MCP',
+      message,
+      detail: 'Không bấm trong 60 giây thì coi như Từ chối.',
+      buttons: ['Từ chối', 'Cho phép'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      signal,
+    })
+    return response === 1
+  })
+  const notifyDataChanged = (): void => {
+    if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.dataChanged)
+  }
+  const toolDeps: ToolDeps = {
+    repo,
+    tabs,
+    readText: async (accountId) => {
+      // World riêng: script của trang không chặn hay sửa được kết quả.
+      const r: unknown = await tabs
+        .webContentsOf(accountId)
+        .executeJavaScriptInIsolatedWorld(1001, [
+          {
+            code: '({ url: location.href, title: document.title, text: document.body ? document.body.innerText : "" })',
+          },
+        ])
+      const o = (r ?? {}) as Record<string, unknown>
+      const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+      return { url: str(o.url), title: str(o.title), text: str(o.text) }
+    },
+    screenshot: async (accountId) => {
+      let img = await tabs.webContentsOf(accountId).capturePage()
+      if (img.getSize().width > 1280) img = img.resize({ width: 1280 })
+      return img.toPNG().toString('base64')
+    },
+    metrics: () => recorder.latest(),
+    approve: (message) => approvals.request(message),
+  }
+  const mcp = new McpController({
+    settings: new Settings(db),
+    start: (port, getToken) =>
+      startMcpHttp({
+        port,
+        getToken,
+        buildServer: (client) => {
+          const server = new McpServer({ name: 'acc-manager', version: app.getVersion() })
+          registerTools(server, toolDeps, (r) => audit.record(r), client, notifyDataChanged)
+          return server
+        },
+      }),
+  })
+  const mcpSettings = {
+    status: () => mcp.status(),
+    setEnabled: (enabled: boolean) => mcp.setEnabled(enabled),
+    setPort: (port: number) => mcp.setPort(port),
+    regenerateToken: () => mcp.regenerateToken(),
+    audit: (limit: number) => audit.list(limit),
+  }
+  registerIpc(
+    ipcMain,
+    repo,
+    (url) => isAppUrl(url, rendererUrl, rendererFile),
+    tabs,
+    metrics,
+    mcpSettings,
+  )
+  void mcp.init()
   win.webContents.once('did-finish-load', () => recorder.start())
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
@@ -104,7 +183,10 @@ void app.whenReady().then(() => {
     recorder.stop()
     tabs.closeAll()
   })
-  app.on('will-quit', () => db.close())
+  app.on('will-quit', () => {
+    void mcp.stop()
+    db.close()
+  })
 })
 
 app.on('window-all-closed', () => {

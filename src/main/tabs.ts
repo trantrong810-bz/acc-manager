@@ -156,6 +156,11 @@ export class TabManager {
     this.layout()
   }
 
+  /** webContents của tab đang mở (để MCP đọc chữ/chụp ảnh). Ném NotFoundError nếu chưa mở. */
+  webContentsOf(accountId: number): WebContents {
+    return this.get(accountId).webContents
+  }
+
   private get(accountId: number): TabView {
     const view = this.tabs.get(accountId)
     if (!view) throw new NotFoundError(`tab ${accountId} is not open`)

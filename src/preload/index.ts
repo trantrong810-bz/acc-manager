@@ -14,6 +14,18 @@ const api: AppApi = {
   createAccount: (input) => ipcRenderer.invoke(IPC.accountsCreate, input),
   updateAccount: (id, patch) => ipcRenderer.invoke(IPC.accountsUpdate, id, patch),
   removeAccount: (id) => ipcRenderer.invoke(IPC.accountsRemove, id),
+  setAccountTypeMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountTypesSetMcp, id, enabled),
+  setAccountMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountsSetMcp, id, enabled),
+  getMcpStatus: () => ipcRenderer.invoke(IPC.mcpStatus),
+  setMcpEnabled: (enabled) => ipcRenderer.invoke(IPC.mcpSetEnabled, enabled),
+  setMcpPort: (port) => ipcRenderer.invoke(IPC.mcpSetPort, port),
+  regenerateMcpToken: () => ipcRenderer.invoke(IPC.mcpRegenerateToken),
+  listMcpAudit: (limit) => ipcRenderer.invoke(IPC.mcpAudit, limit),
+  onDataChanged: (listener) => {
+    const wrapped = (): void => listener()
+    ipcRenderer.on(IPC_EVENTS.dataChanged, wrapped)
+    return () => ipcRenderer.removeListener(IPC_EVENTS.dataChanged, wrapped)
+  },
   listTabs: () => ipcRenderer.invoke(IPC.tabsList),
   openTab: (id) => ipcRenderer.invoke(IPC.tabsOpen, id),
   closeTab: (id) => ipcRenderer.invoke(IPC.tabsClose, id),

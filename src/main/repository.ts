@@ -178,7 +178,7 @@ export function createRepository(db: DatabaseSync): Repository {
 
       const result = db
         .prepare(
-          'INSERT INTO accounts (label, username, type_id, uid, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+          'INSERT INTO accounts (label, username, type_id, uid, sort_order, mcp_enabled, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?)',
         )
         .run(input.label, input.username ?? null, input.typeId, uid, sortOrder, now)
 
@@ -212,6 +212,26 @@ export function createRepository(db: DatabaseSync): Repository {
 
       if (result.changes === 0) throw new NotFoundError()
 
+      return getAccountById(id)!
+    },
+
+    setAccountTypeMcp(id: number, enabled: boolean): AccountType {
+      const result = db
+        .prepare(
+          'UPDATE account_types SET mcp_enabled = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+        )
+        .run(enabled ? 1 : 0, new Date().toISOString(), id)
+      if (result.changes === 0) throw new NotFoundError()
+      return getAccountTypeById(id)!
+    },
+
+    setAccountMcp(id: number, enabled: boolean): Account {
+      const result = db
+        .prepare(
+          'UPDATE accounts SET mcp_enabled = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+        )
+        .run(enabled ? 1 : 0, new Date().toISOString(), id)
+      if (result.changes === 0) throw new NotFoundError()
       return getAccountById(id)!
     },
 

@@ -29,13 +29,13 @@ function userVersion(db: DatabaseSync): number {
 }
 
 describe('openDatabase', () => {
-  it('applies migration 1 and reports user_version = 1', () => {
+  it('applies every migration and reports the latest user_version', () => {
     const db = openDatabase(':memory:')
     try {
       expect(tableNames(db)).toEqual(
-        expect.arrayContaining(['account_types', 'accounts', 'mcp_audit']),
+        expect.arrayContaining(['account_types', 'accounts', 'mcp_audit', 'settings']),
       )
-      expect(userVersion(db)).toBe(1)
+      expect(userVersion(db)).toBe(MIGRATIONS.length)
     } finally {
       db.close()
     }
@@ -70,7 +70,7 @@ describe('migrate', () => {
     const db = openDatabase(':memory:')
     try {
       const before = userVersion(db)
-      expect(before).toBe(1)
+      expect(before).toBe(MIGRATIONS.length)
       expect(() => migrate(db)).not.toThrow()
       expect(userVersion(db)).toBe(before)
     } finally {
@@ -80,5 +80,25 @@ describe('migrate', () => {
 
   it('exposes a non-empty MIGRATIONS array', () => {
     expect(MIGRATIONS.length).toBeGreaterThan(0)
+  })
+})
+
+describe('migration 2', () => {
+  it('turns on the per-account MCP switch for existing accounts', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      db.exec('PRAGMA foreign_keys = ON')
+      db.exec(MIGRATIONS[0]!)
+      db.exec(
+        "INSERT INTO account_types (name, home_url, updated_at) VALUES ('T', 'https://x/', 'now')",
+      )
+      db.exec("INSERT INTO accounts (type_id, uid, label, updated_at) VALUES (1, 'u', 'A', 'now')")
+      db.exec('PRAGMA user_version = 1')
+      migrate(db)
+      expect(Number(db.prepare('SELECT mcp_enabled FROM accounts').get()?.mcp_enabled)).toBe(1)
+      expect(Number(db.prepare('SELECT mcp_enabled FROM account_types').get()?.mcp_enabled)).toBe(0)
+    } finally {
+      db.close()
+    }
   })
 })

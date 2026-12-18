@@ -1,0 +1,134 @@
+// MCP server (Streamable HTTP) chỉ trên 127.0.0.1, cần token, chặn DNS rebinding. CHỈ CLAUDE sửa file này.
+import { createHash, timingSafeEqual } from 'node:crypto'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+
+export const MCP_HOST = '127.0.0.1'
+export const MCP_PATH = '/mcp'
+const MAX_BODY = 1024 * 1024
+
+export interface RequestInfo {
+  method?: string | undefined
+  url?: string | undefined
+  headers: Record<string, string | string[] | undefined>
+}
+
+export type CheckResult = { ok: true } | { ok: false; status: number; message: string }
+
+function header(info: RequestInfo, name: string): string | undefined {
+  const v = info.headers[name]
+  return Array.isArray(v) ? v[0] : v
+}
+
+/** So sánh token không lộ thời gian (băm trước để độ dài bằng nhau). */
+export function tokenMatches(given: string, expected: string): boolean {
+  if (expected.length === 0) return false
+  const a = createHash('sha256').update(given).digest()
+  const b = createHash('sha256').update(expected).digest()
+  return timingSafeEqual(a, b)
+}
+
+/**
+ * Kiểm tra trước khi giao cho MCP: đúng đường dẫn, Host là 127.0.0.1/localhost đúng cổng
+ * (chặn DNS rebinding), Origin nếu có phải là chính server (trang web lạ không gọi được),
+ * và `Authorization: Bearer <token>` đúng.
+ */
+export function checkRequest(info: RequestInfo, port: number, token: string): CheckResult {
+  const path = (info.url ?? '').split('?')[0]
+  if (path !== MCP_PATH) return { ok: false, status: 404, message: 'not found' }
+  const host = (header(info, 'host') ?? '').toLowerCase()
+  if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) {
+    return { ok: false, status: 403, message: 'forbidden host' }
+  }
+  const origin = header(info, 'origin')
+  if (
+    origin !== undefined &&
+    origin !== `http://127.0.0.1:${port}` &&
+    origin !== `http://localhost:${port}`
+  ) {
+    return { ok: false, status: 403, message: 'forbidden origin' }
+  }
+  const auth = header(info, 'authorization') ?? ''
+  const match = /^Bearer (.+)$/.exec(auth)
+  if (!match || !tokenMatches(match[1]!.trim(), token)) {
+    return { ok: false, status: 401, message: 'invalid token' }
+  }
+  if (info.method !== 'POST') return { ok: false, status: 405, message: 'method not allowed' }
+  return { ok: true }
+}
+
+function sendError(res: ServerResponse, status: number, message: string): void {
+  res.writeHead(status, { 'Content-Type': 'application/json' })
+  res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message }, id: null }))
+}
+
+function readBody(req: IncomingMessage): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = []
+    let size = 0
+    req.on('data', (c: Buffer) => {
+      size += c.length
+      if (size > MAX_BODY) {
+        reject(new Error('body too large'))
+        req.destroy()
+      } else chunks.push(c)
+    })
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+      } catch {
+        reject(new Error('invalid JSON'))
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+export interface McpHttpOptions {
+  port: number
+  /** Token hiện tại (đọc mỗi request, nên tạo lại token có hiệu lực ngay). */
+  getToken(): string
+  /** Tạo McpServer đã đăng ký tool cho một request; `client` là tên agent (User-Agent). */
+  buildServer(client: string | null): McpServer
+}
+
+/** Chạy server ở 127.0.0.1:port. Chế độ stateless: mỗi request một McpServer + transport. */
+export async function startMcpHttp(opts: McpHttpOptions): Promise<Server> {
+  const http = createServer((req, res) => {
+    const check = checkRequest(req, opts.port, opts.getToken())
+    if (!check.ok) return sendError(res, check.status, check.message)
+    void (async () => {
+      let body: unknown
+      try {
+        body = await readBody(req)
+      } catch (e) {
+        return sendError(res, 400, (e as Error).message)
+      }
+      const client = header(req, 'user-agent')?.slice(0, 100) ?? null
+      const server = opts.buildServer(client)
+      const transport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      })
+      res.on('close', () => {
+        void transport.close()
+        void server.close()
+      })
+      try {
+        await server.connect(transport)
+        await transport.handleRequest(req, res, body)
+      } catch {
+        if (!res.headersSent) sendError(res, 500, 'internal error')
+      }
+    })()
+  })
+  await new Promise<void>((resolve, reject) => {
+    http.once('error', reject)
+    http.listen(opts.port, MCP_HOST, () => {
+      http.off('error', reject)
+      resolve()
+    })
+  })
+  return http
+}

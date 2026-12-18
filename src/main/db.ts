@@ -37,6 +37,16 @@ CREATE TABLE mcp_audit (
   result      TEXT NOT NULL
 );
 `,
+  // 2 (đợt 6–7, MCP): bảng cài đặt; công tắc MCP của tài khoản mặc định BẬT (lọc chính theo loại,
+  // loại mặc định TẮT), nên bật cho các tài khoản đã có.
+  `
+CREATE TABLE settings (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+UPDATE accounts SET mcp_enabled = 1;
+CREATE INDEX idx_mcp_audit_at ON mcp_audit(at);
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {

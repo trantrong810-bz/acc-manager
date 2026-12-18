@@ -6,6 +6,8 @@ import type {
   AccountTypePatch,
   NewAccount,
   NewAccountType,
+  McpAuditEntry,
+  McpStatus,
   MetricsSample,
   Rect,
   TabsSnapshot,
@@ -32,6 +34,13 @@ export const IPC = {
   tabsSetArea: 'tabs:setArea',
   tabsOpenTest: 'tabs:openTest',
   metricsLatest: 'metrics:latest',
+  accountTypesSetMcp: 'accountTypes:setMcp',
+  accountsSetMcp: 'accounts:setMcp',
+  mcpStatus: 'mcp:status',
+  mcpSetEnabled: 'mcp:setEnabled',
+  mcpSetPort: 'mcp:setPort',
+  mcpRegenerateToken: 'mcp:regenerateToken',
+  mcpAudit: 'mcp:audit',
   metricsExportCsv: 'metrics:exportCsv',
 } as const
 
@@ -39,6 +48,8 @@ export const IPC = {
 export const IPC_EVENTS = {
   tabsChanged: 'tabs:changed',
   metricsSample: 'metrics:sample',
+  /** Dữ liệu loại/tài khoản bị đổi từ ngoài giao diện (MCP): renderer tải lại danh sách. */
+  dataChanged: 'data:changed',
 } as const
 
 /**
@@ -60,6 +71,10 @@ export interface Repository {
   createAccount(input: NewAccount): Account
   updateAccount(id: number, patch: AccountPatch): Account
   removeAccount(id: number): void
+  /** Bật/tắt MCP cho cả loại (mặc định tắt). Ném NotFoundError nếu không có. */
+  setAccountTypeMcp(id: number, enabled: boolean): AccountType
+  /** Bật/tắt MCP riêng một tài khoản (mặc định bật; chỉ có tác dụng khi loại đã bật). */
+  setAccountMcp(id: number, enabled: boolean): Account
 }
 
 /** API renderer gọi qua `window.api` (preload). Giống Repository nhưng bất đồng bộ. */
@@ -99,8 +114,23 @@ export interface MetricsApi {
   openTestTabs: (n: number) => Promise<number>
 }
 
+/** Cài đặt MCP (để Claude/AI agent điều khiển app) và nhật ký. */
+export interface McpApi {
+  getMcpStatus: () => Promise<McpStatus>
+  /** Bật/tắt server. Bật mà cổng bận thì `running` = false và `error` có lý do. */
+  setMcpEnabled: (enabled: boolean) => Promise<McpStatus>
+  /** Cổng 1024–65535; server đang chạy thì chạy lại ở cổng mới. */
+  setMcpPort: (port: number) => Promise<McpStatus>
+  /** Tạo mã mới; mã cũ hết hiệu lực ngay. */
+  regenerateMcpToken: () => Promise<McpStatus>
+  /** Nhật ký mới nhất trước, tối đa `limit` (1–1000, mặc định 200) dòng. */
+  listMcpAudit: (limit?: number) => Promise<McpAuditEntry[]>
+  /** Agent đổi loại/tài khoản qua MCP. Trả hàm hủy đăng ký. */
+  onDataChanged: (listener: () => void) => () => void
+}
+
 /** Toàn bộ `window.api`. */
-export type AppApi = AccApi & TabsApi & MetricsApi
+export type AppApi = AccApi & TabsApi & MetricsApi & McpApi
 
 export class NotFoundError extends Error {
   override name = 'NotFoundError'
