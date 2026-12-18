@@ -57,6 +57,7 @@ Mỗi đợt là một nhánh, một PR, một phiên bản (theo `docs/quy-dinh
 - Làm **2–3 bản mẫu diện mạo** khác nhau cho cùng 3 màn: màn chính (sidebar + tab + trang web), hộp thoại thêm tài khoản, trang Cài đặt. Mẫu là trang HTML tĩnh dùng dữ liệu giả, chụp ở 1280×860 và 900×600, cả vi/en.
 - Mỗi bản ghi rõ: màu, chữ, mật độ, cách sắp sidebar và chỗ Cài đặt (xử lý mục 8 của `docs/ra-soat-ui.md`).
 - Chủ dự án chọn một bản (hoặc ghép). Ghi quyết định vào `docs/quyet-dinh.md`.
+- Kết quả (2026-12-19): hướng B "Than chì", tab dọc, thêm tìm nhanh Ctrl+K (`docs/design/ui-2/`).
 
 ### Đợt UI-3: Design System mới (≈ 1 ngày)
 - Viết `DESIGN.md` và cập nhật token trong `styles.css` + bảng token trong `tabby-ui` theo bản đã chọn: màu, chữ (thang cỡ, độ đậm, chiều cao dòng), khoảng cách, bo góc, viền, bóng, icon.
