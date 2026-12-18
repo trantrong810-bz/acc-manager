@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.7.0 — 2026-12-18
+
+- Không bắt buộc nhập Tên hiển thị khi thêm hoặc sửa tài khoản.
+- Mỗi tài khoản có một ID là số do ứng dụng tự cấp, tăng dần; ID của tài khoản đã xóa không bao giờ được cấp lại, tài khoản cũ giữ nguyên ID.
+- Tài khoản hiển thị theo dạng "ID (Tên hiển thị) - Tên đăng nhập", ví dụ "12 (Shop A) - a@x.vn"; phần nào để trống sẽ tự động ẩn.
+- Có thể tìm tài khoản bằng cách nhập trực tiếp ID vào ô tìm kiếm.
+- Claude và AI agent cũng nhận diện tài khoản theo ID, Tên hiển thị và Tên đăng nhập.
+
 ## 0.6.0 — 2026-12-18
 
 - Thêm tùy chọn đặt, đổi hoặc bỏ PIN 6 số trong mục Bảo mật; cần xác nhận bằng mật khẩu chính.
