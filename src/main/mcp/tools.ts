@@ -33,7 +33,12 @@ export interface ToolDeps {
   screenshot(accountId: number): Promise<string>
   metrics(): MetricsSample | null
   approve(message: string): Promise<ApprovalResult>
+  /** App đang khóa (mật khẩu chính, sau này cả PIN): mọi tool trả lỗi. */
+  isLocked(): boolean
 }
+
+export const LOCKED_MESSAGE =
+  'AccManager is locked. Ask the user to unlock the app, then try again.'
 
 /** Những gì agent được thấy: loại đã bật MCP, và tài khoản (chưa tắt riêng) thuộc các loại đó. */
 export function visibleScope(repo: Repository): { types: AccountType[]; accounts: Account[] } {
@@ -320,6 +325,7 @@ export async function callTool(
   onDataChanged: () => void = () => undefined,
 ): Promise<CallResult> {
   try {
+    if (deps.isLocked()) throw new Error(LOCKED_MESSAGE)
     const value = await tool.run(args, deps)
     audit({ client, tool: tool.name, args, result: 'ok' })
     if (DATA_TOOLS.has(tool.name)) onDataChanged()

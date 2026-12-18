@@ -1,7 +1,7 @@
 // API an toàn cho giao diện. CHỈ CLAUDE sửa file này.
 // Chỉ expose các hàm gọi kênh cố định; không expose ipcRenderer hay bất cứ API Node nào.
 import { contextBridge, ipcRenderer } from 'electron'
-import type { MetricsSample, TabsSnapshot, UpdateState } from '../shared/types'
+import type { MetricsSample, TabsSnapshot, UpdateState, VaultStatus } from '../shared/types'
 import { IPC, IPC_EVENTS, type AppApi } from '../shared/ipc-contract'
 
 const api: AppApi = {
@@ -65,6 +65,23 @@ const api: AppApi = {
   installUpdate: () => ipcRenderer.invoke(IPC.updatesInstall),
   getWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewGet),
   dismissWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewDismiss),
+  getVaultStatus: () => ipcRenderer.invoke(IPC.vaultStatus),
+  onVaultStatus: (listener) => {
+    const wrapped = (_event: unknown, status: VaultStatus): void => listener(status)
+    ipcRenderer.on(IPC_EVENTS.vaultChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.vaultChanged, wrapped)
+    }
+  },
+  setupVault: (password) => ipcRenderer.invoke(IPC.vaultSetup, password),
+  unlockVault: (password) => ipcRenderer.invoke(IPC.vaultUnlock, password),
+  lockVault: () => ipcRenderer.invoke(IPC.vaultLock),
+  changeMasterPassword: (oldPassword, newPassword) =>
+    ipcRenderer.invoke(IPC.vaultChangePassword, oldPassword, newPassword),
+  setAutoLockMinutes: (minutes) => ipcRenderer.invoke(IPC.vaultSetAutoLock, minutes),
+  setAccountSecrets: (id, patch) => ipcRenderer.invoke(IPC.accountsSetSecrets, id, patch),
+  copyAccountField: (id, field) => ipcRenderer.invoke(IPC.accountsCopy, id, field),
+  getTotpCode: (id) => ipcRenderer.invoke(IPC.accountsTotp, id),
 }
 
 contextBridge.exposeInMainWorld('api', api)

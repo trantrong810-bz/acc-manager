@@ -11,6 +11,13 @@ import {
   validateQuery,
   validateRect,
   validateTestTabCount,
+  validateTags,
+  validateNotes,
+  validateMasterPassword,
+  validateTotpSecret,
+  validateSecretsPatch,
+  validateCopyField,
+  validateAutoLockMinutes,
 } from './validation'
 
 describe('validateId', () => {
@@ -71,6 +78,8 @@ describe('validateNewAccount', () => {
       typeId: 1,
       label: 'Acc 1',
       username: null,
+      notes: '',
+      tags: [],
     })
   })
   it.each([
@@ -138,5 +147,67 @@ describe('validateTestTabCount', () => {
   it('rejects anything else', () => {
     for (const v of [0, 61, 2.5, '10', null, NaN])
       expect(() => validateTestTabCount(v)).toThrow(/count/)
+  })
+})
+
+describe('notes and tags', () => {
+  it('trim notes and cap their length', () => {
+    expect(validateNotes('  ghi chú  ')).toBe('ghi chú')
+    expect(() => validateNotes('x'.repeat(5001))).toThrow(/notes/)
+    expect(() => validateNotes(1)).toThrow(/notes/)
+  })
+  it('clean tags: trim, drop blanks and case-insensitive duplicates', () => {
+    expect(validateTags([' VIP ', 'vip', '', 'Bán hàng'])).toEqual(['VIP', 'Bán hàng'])
+    expect(() => validateTags('vip')).toThrow(/tags/)
+    expect(() => validateTags([1])).toThrow(/tags/)
+    expect(() => validateTags(['x'.repeat(41)])).toThrow(/tags/)
+    expect(() => validateTags(Array.from({ length: 21 }, (_, i) => `t${i}`))).toThrow(/tags/)
+  })
+  it('accept notes and tags in new accounts and patches', () => {
+    expect(validateNewAccount({ typeId: 1, label: 'a', notes: ' n ', tags: ['x'] })).toMatchObject({
+      notes: 'n',
+      tags: ['x'],
+    })
+    expect(validateAccountPatch({ tags: [] })).toEqual({ tags: [] })
+  })
+})
+
+describe('vault input', () => {
+  it('master password: 8–1024 characters, kept as typed', () => {
+    expect(validateMasterPassword(' 12345678 ')).toBe(' 12345678 ')
+    expect(() => validateMasterPassword('1234567')).toThrow(/at least 8/)
+    expect(() => validateMasterPassword('x'.repeat(1025))).toThrow(/at most/)
+  })
+  it('2FA key: base32 or an otpauth link, normalized', () => {
+    expect(validateTotpSecret('jbsw y3dp-ehpk 3pxp====')).toBe('JBSWY3DPEHPK3PXP')
+    expect(validateTotpSecret('otpauth://totp/FB:a%40x.vn?secret=JBSWY3DPEHPK3PXP&issuer=FB')).toBe(
+      'JBSWY3DPEHPK3PXP',
+    )
+    expect(() => validateTotpSecret('JBSWY3DP')).toThrow(/base32/)
+    expect(() => validateTotpSecret('JBSWY3DPEHPK3PX1')).toThrow(/base32/)
+    expect(() => validateTotpSecret('otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP')).toThrow(/TOTP/)
+    expect(() =>
+      validateTotpSecret('otpauth://totp/x?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256'),
+    ).toThrow(/SHA1/)
+  })
+  it('secrets patch: only password and totpSecret, blank means clear', () => {
+    expect(validateSecretsPatch({})).toEqual({})
+    expect(validateSecretsPatch({ password: '', totpSecret: '  ' })).toEqual({
+      password: null,
+      totpSecret: null,
+    })
+    expect(validateSecretsPatch({ password: ' giữ khoảng trắng ' })).toEqual({
+      password: ' giữ khoảng trắng ',
+    })
+    expect(() => validateSecretsPatch({ password: 'x'.repeat(1001) })).toThrow(/password/)
+    expect(() => validateSecretsPatch({ cookie: 'x' })).toThrow(/unknown key/)
+    expect(() => validateSecretsPatch(null)).toThrow(/secrets/)
+  })
+  it('copy field and auto-lock minutes', () => {
+    expect(validateCopyField('totp')).toBe('totp')
+    expect(() => validateCopyField('cookie')).toThrow(/field/)
+    expect(validateAutoLockMinutes(0)).toBe(0)
+    expect(validateAutoLockMinutes(1440)).toBe(1440)
+    for (const v of [-1, 1441, 2.5, '15']) expect(() => validateAutoLockMinutes(v)).toThrow()
   })
 })

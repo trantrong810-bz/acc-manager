@@ -24,6 +24,7 @@ function setup(answer: ApprovalResult = 'allowed') {
     Promise.resolve({ url: 'https://x/', title: 'T', text: 'a'.repeat(MAX_PAGE_TEXT + 5) }),
   )
   const approve = vi.fn(() => Promise.resolve(answer))
+  const locked = { value: false }
   const deps: ToolDeps = {
     repo,
     tabs: {
@@ -49,6 +50,7 @@ function setup(answer: ApprovalResult = 'allowed') {
     screenshot: vi.fn(() => Promise.resolve('iVBOR')),
     metrics: () => null,
     approve,
+    isLocked: () => locked.value,
   }
   const audit: AuditRecord[] = []
   const changed = vi.fn()
@@ -59,7 +61,22 @@ function setup(answer: ApprovalResult = 'allowed') {
     const text = first.type === 'text' ? first.text : ''
     return { res, text, json: () => JSON.parse(text) as unknown }
   }
-  return { repo, deps, audit, changed, run, fb, muse, a1, a2, m1, tabOpen, readText, approve }
+  return {
+    repo,
+    deps,
+    audit,
+    changed,
+    run,
+    fb,
+    muse,
+    a1,
+    a2,
+    m1,
+    tabOpen,
+    readText,
+    approve,
+    locked,
+  }
 }
 
 describe('visibleScope', () => {
@@ -72,6 +89,26 @@ describe('visibleScope', () => {
 })
 
 describe('MCP tools', () => {
+  it('refuse every tool while the app is locked, and log it', async () => {
+    const { run, locked, audit, tabOpen, a1 } = setup()
+    locked.value = true
+    const r = await run('open_account_tab', { account_id: a1.id })
+    expect(r.res.isError).toBe(true)
+    expect(r.text).toMatch(/locked/)
+    expect(tabOpen).not.toHaveBeenCalled()
+    expect(audit.at(-1)?.result).toMatch(/^error: AccManager is locked/)
+    expect((await run('list_account_types')).res.isError).toBe(true)
+    locked.value = false
+    expect((await run('list_account_types')).res.isError).toBeUndefined()
+  })
+
+  it('never return notes, tags or secret flags', async () => {
+    const { run, repo, a1 } = setup()
+    repo.updateAccount(a1.id, { notes: 'ghi chú riêng', tags: ['vip'] })
+    const text = (await run('list_accounts')).text
+    expect(text).not.toMatch(/ghi chú|vip|notes|tags|hasPassword|hasTotp/)
+  })
+
   it('list only visible accounts, without uid, cookies or internal flags', async () => {
     const { run, a1 } = setup()
     const { json } = await run('list_accounts')

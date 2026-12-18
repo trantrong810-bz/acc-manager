@@ -1,4 +1,13 @@
-import { app, BrowserWindow, dialog, ipcMain, session, WebContentsView } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  powerMonitor,
+  session,
+  WebContentsView,
+} from 'electron'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import electronUpdater from 'electron-updater'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -11,6 +20,10 @@ import { IPC_EVENTS } from '../shared/ipc-contract'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import { cleanUserAgent, setupAccountSession } from './partitions'
 import { createRepository } from './repository'
+import { ClipboardGuard } from './clipboard'
+import { AccountSecrets } from './secrets'
+import { Security } from './security'
+import { Vault } from './vault'
 import { TabManager } from './tabs'
 import { UpdateController, WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
@@ -172,10 +185,15 @@ void app.whenReady().then(() => {
     },
     metrics: () => recorder.latest(),
     approve: (message) => approvals.request(message),
+    isLocked: () => !security.isUnlocked(),
   }
+  const settings = new Settings(db)
+  const vault = new Vault(settings)
+  const clipboardGuard = new ClipboardGuard(clipboard)
   const mcp = new McpController({
-    settings: new Settings(db),
+    settings,
     bridge: bridgeCommand(),
+    box: vault,
     start: (port, getToken) =>
       startMcpHttp({
         port,
@@ -194,6 +212,26 @@ void app.whenReady().then(() => {
     regenerateToken: () => mcp.regenerateToken(),
     audit: (limit: number) => audit.list(limit),
   }
+  const security = new Security({
+    vault,
+    settings,
+    secrets: new AccountSecrets(db, vault),
+    repo,
+    clipboard: clipboardGuard,
+    idleSeconds: () => powerMonitor.getSystemIdleTime(),
+    publish: (status) => {
+      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.vaultChanged, status)
+    },
+    onUnlocked: async () => {
+      await mcp.unlocked()
+    },
+    // Tab vẫn chạy (nhận tin nhắn), chỉ ẩn trang web; giao diện hiện màn khóa và đặt lại vùng khi mở.
+    onLocked: () => tabs.setArea(null),
+  })
+  security.start()
+  // Khóa Windows (Win+L) hoặc máy ngủ thì khóa app luôn.
+  powerMonitor.on('lock-screen', () => security.lock())
+  powerMonitor.on('suspend', () => security.lock())
   const updates = setupUpdates(win)
   const whatsNew = new WhatsNewStore({
     current: app.getVersion(),
@@ -205,7 +243,7 @@ void app.whenReady().then(() => {
         : join(app.getAppPath(), 'RELEASE_NOTES.md')
       return existsSync(file) ? readFileSync(file, 'utf8') : null
     },
-    settings: new Settings(db),
+    settings,
   })
   registerIpc(
     ipcMain,
@@ -221,8 +259,10 @@ void app.whenReady().then(() => {
       whatsNew: () => whatsNew.pending(),
       dismissWhatsNew: () => whatsNew.dismiss(),
     },
+    security,
   )
-  void mcp.init()
+  // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
+  mcp.init()
   win.webContents.once('did-finish-load', () => recorder.start())
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
@@ -231,7 +271,9 @@ void app.whenReady().then(() => {
     tabs.closeAll()
   })
   app.on('will-quit', () => {
-    void mcp.stop()
+    security.stop()
+    void clipboardGuard.clearNow().catch(() => undefined)
+    void mcp.shutdown()
     db.close()
   })
 })

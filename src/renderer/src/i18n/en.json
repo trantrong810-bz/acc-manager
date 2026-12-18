@@ -50,8 +50,20 @@
       "homeUrl": "Home page must be a valid http:// or https:// address.",
       "color": "Invalid color.",
       "label": "Display name is required, up to 100 characters.",
-      "username": "Username can be up to 200 characters."
-    }
+      "username": "Username can be up to 200 characters.",
+      "notes": "Notes can be at most 5000 characters.",
+      "tags": "At most 20 tags, each at most 40 characters.",
+      "password": "The password can be at most 1000 characters.",
+      "totpSecret": "The 2FA key must be base32 (A–Z, 2–7), at least 16 characters, or an otpauth://totp link."
+    },
+    "notes": "Notes",
+    "tags": "Tags (comma separated)",
+    "password": "Password",
+    "passwordSaved": "A password is saved. Leave blank to keep it.",
+    "clearPassword": "Remove the saved password",
+    "totpSecret": "2FA key (base32 or otpauth:// link)",
+    "totpSaved": "A 2FA key is saved. Leave blank to keep it.",
+    "clearTotp": "Remove the saved 2FA key"
   },
   "confirm": {
     "deleteTypeTitle": "Delete account type",
@@ -137,5 +149,44 @@
   "whatsNew": {
     "title": "What's new in {{version}}",
     "close": "Got it"
+  },
+  "lock": {
+    "setupTitle": "Create a master password",
+    "setupHint": "The master password opens the app and encrypts the saved passwords and 2FA keys. At least 8 characters.",
+    "setupWarning": "If you forget the master password, saved passwords and 2FA keys cannot be recovered.",
+    "unlockTitle": "Enter the master password",
+    "password": "Master password",
+    "confirm": "Repeat the master password",
+    "create": "Create and open",
+    "unlock": "Unlock",
+    "tooShort": "The master password needs at least 8 characters.",
+    "mismatch": "The two entries do not match.",
+    "wrong": "Wrong master password.",
+    "wait": "Too many wrong tries. Try again in {{seconds}} seconds.",
+    "lockNow": "Lock app"
+  },
+  "credentials": {
+    "label": "Sign-in details",
+    "copyUsername": "Copy username",
+    "copyPassword": "Copy password",
+    "copyTotp": "Copy 2FA code",
+    "totpLeft": "{{seconds}} s left",
+    "copied": "Copied, cleared in 30 seconds"
+  },
+  "security": {
+    "open": "Security",
+    "close": "Back to tabs",
+    "title": "Security",
+    "changeTitle": "Change master password",
+    "oldPassword": "Current master password",
+    "newPassword": "New master password",
+    "confirmPassword": "Repeat the new master password",
+    "change": "Change password",
+    "changed": "Master password changed.",
+    "wrongOld": "The current master password is wrong.",
+    "autoLock": "Lock when the computer is idle (minutes, 0 = off)",
+    "autoLockSave": "Save",
+    "autoLockSaved": "Saved.",
+    "autoLockInvalid": "Enter 0 to 1440 minutes."
   }
 }

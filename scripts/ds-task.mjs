@@ -27,6 +27,11 @@ const PROTECTED = [
   'src/main/window-options.ts',
   'src/main/partitions.ts',
   'src/main/mcp/',
+  'src/main/vault.ts',
+  'src/main/secrets.ts',
+  'src/main/security.ts',
+  'src/main/clipboard.ts',
+  'src/main/totp.ts',
   'src/renderer/src/env.d.ts',
 ]
 

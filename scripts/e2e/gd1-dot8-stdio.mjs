@@ -12,6 +12,7 @@ import { mkdtempSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { electronPath, passVault, SANDBOX_ARGS } from './helpers.mjs'
 
 const repo = resolve(import.meta.dirname, '../..')
 const exeArg = process.argv.indexOf('--exe')
@@ -34,12 +35,13 @@ await new Promise((r) => site.listen(0, '127.0.0.1', r))
 
 const launch = () =>
   electron.launch({
-    executablePath: packagedExe ?? join(repo, 'node_modules/electron/dist/electron.exe'),
+    executablePath: packagedExe ?? electronPath(repo),
     args: [...(packagedExe ? [] : [repo]), `--user-data-dir=${dataDir}`],
     env,
   })
 let app = await launch()
 const page = await app.firstWindow()
+await passVault(page)
 await page.waitForSelector('.sidebar-content')
 const typeId = await page.evaluate(async (port) => {
   const t = await window.api.createAccountType({
@@ -57,7 +59,7 @@ const allOutput = []
 async function connectBridge(bridge) {
   const transport = new StdioClientTransport({
     command: bridge.command,
-    args: bridge.args,
+    args: [...SANDBOX_ARGS, ...bridge.args],
     env,
     stderr: 'pipe',
   })

@@ -101,4 +101,9 @@ describe('migration 2', () => {
       db.close()
     }
   })
+
+  it('overwrites deleted data (secure_delete) so removed secrets do not stay on disk', () => {
+    const db = openDatabase(':memory:')
+    expect(db.prepare('PRAGMA secure_delete').get()).toEqual({ secure_delete: 1 })
+  })
 })

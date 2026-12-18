@@ -1,6 +1,6 @@
 // Đăng ký kênh IPC. Kiểm tra người gửi + dữ liệu vào ở đây. CHỈ CLAUDE sửa file này.
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
-import { IPC, type Repository } from '../shared/ipc-contract'
+import { IPC, IPC_WHEN_LOCKED, LockedError, type Repository } from '../shared/ipc-contract'
 import {
   validateAccountPatch,
   validateAccountTypePatch,
@@ -15,7 +15,13 @@ import {
   validateBoolean,
   validatePort,
   validateTestTabCount,
+  validateMasterPassword,
+  validatePasswordAttempt,
+  validateAutoLockMinutes,
+  validateSecretsPatch,
+  validateCopyField,
 } from '../shared/validation'
+import type { Security } from './security'
 import type { TabManager } from './tabs'
 
 /** Phần TabManager mà IPC dùng. */
@@ -58,6 +64,21 @@ export interface UpdatesController {
   dismissWhatsNew(): void
 }
 
+/** Phần Security (main/security.ts) mà IPC dùng. */
+export type SecurityController = Pick<
+  Security,
+  | 'status'
+  | 'isUnlocked'
+  | 'setup'
+  | 'unlock'
+  | 'lock'
+  | 'changePassword'
+  | 'setAutoLockMinutes'
+  | 'setSecrets'
+  | 'copy'
+  | 'totp'
+>
+
 export class UntrustedSenderError extends Error {
   override name = 'UntrustedSenderError'
 }
@@ -74,12 +95,15 @@ export function registerIpc(
   metrics: MetricsController,
   mcp: McpSettingsController,
   updates: UpdatesController,
+  security: SecurityController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
       const url = event.senderFrame?.url
       if (!url || !isTrustedUrl(url))
         throw new UntrustedSenderError(`untrusted sender for ${channel}`)
+      // Khóa: chỉ các kênh mở khóa/cập nhật chạy được (giao diện đang hiện màn khóa).
+      if (!IPC_WHEN_LOCKED.has(channel) && !security.isUnlocked()) throw new LockedError()
       return fn(...args)
     })
   }
@@ -147,4 +171,23 @@ export function registerIpc(
   handle(IPC.updatesInstall, () => updates.install())
   handle(IPC.whatsNewGet, () => updates.whatsNew())
   handle(IPC.whatsNewDismiss, () => updates.dismissWhatsNew())
+
+  handle(IPC.vaultStatus, () => security.status())
+  handle(IPC.vaultSetup, (password) => security.setup(validateMasterPassword(password)))
+  handle(IPC.vaultUnlock, (password) => security.unlock(validatePasswordAttempt(password)))
+  handle(IPC.vaultLock, () => security.lock())
+  handle(IPC.vaultChangePassword, (oldPassword, newPassword) =>
+    security.changePassword(
+      validatePasswordAttempt(oldPassword),
+      validateMasterPassword(newPassword, 'newPassword'),
+    ),
+  )
+  handle(IPC.vaultSetAutoLock, (minutes) =>
+    security.setAutoLockMinutes(validateAutoLockMinutes(minutes)),
+  )
+  handle(IPC.accountsSetSecrets, (id, patch) =>
+    security.setSecrets(validateId(id), validateSecretsPatch(patch)),
+  )
+  handle(IPC.accountsCopy, (id, field) => security.copy(validateId(id), validateCopyField(field)))
+  handle(IPC.accountsTotp, (id) => security.totp(validateId(id)))
 }

@@ -1,0 +1,3 @@
+# Khóa thử công khai của RFC 6238 (base32 của "12345678901234567890") trong test, không phải bí mật.
+c9c9b718b1de776034cea9bf29b74a549792ac5c:src/main/security.test.ts:generic-api-key:87
+08b2203dd5fe25c2633485dc1f842c8849096b48:src/main/security.test.ts:generic-api-key:11

@@ -7,6 +7,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { electronPath, passVault } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
 const shots = join(repo, 'docs/screenshots')
@@ -33,13 +34,14 @@ const base = `http://127.0.0.1:${server.address().port}/`
 
 async function launch() {
   const app = await electron.launch({
-    executablePath: join(repo, 'node_modules/electron/dist/electron.exe'),
+    executablePath: electronPath(repo),
     args: [repo, `--user-data-dir=${appData}`],
     env,
   })
   const ud = await app.evaluate(({ app }) => app.getPath('userData'))
   if (!ud.startsWith(appData)) throw new Error('userData not isolated: ' + ud)
   const page = await app.firstWindow()
+  await passVault(page)
   await page.waitForSelector('.sidebar-content')
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0]
@@ -86,6 +88,7 @@ async function shot(app, name) {
   })
   await new Promise((r) => setTimeout(r, 700))
   const out = join(shots, name).replace(/\//g, '\\')
+  if (process.platform !== 'win32') return // ảnh chụp màn hình chỉ làm trên Windows
   execFileSync('powershell', [
     '-NoProfile',
     '-Command',

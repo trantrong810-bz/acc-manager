@@ -9,7 +9,14 @@ export const DEFAULT_MCP_PORT = 47821
 
 const KEY_ENABLED = 'mcp.enabled'
 const KEY_PORT = 'mcp.port'
+/**
+ * Bản chữ thường của token cho cầu nối stdio (đọc data.db, không có mật khẩu chính). Chỉ tồn tại
+ * khi app đang chạy và đã mở khóa ít nhất một lần; xóa khi thoát và khi mở app (nếu lần trước bị tắt ngang).
+ */
 const KEY_TOKEN = 'mcp.token'
+/** Token đã mã hóa bằng kho (GĐ 2). */
+const KEY_TOKEN_ENC = 'mcp.tokenEnc'
+const TOKEN_AAD = 'mcp:token'
 
 export function newToken(): string {
   return randomBytes(32).toString('base64url')
@@ -28,6 +35,9 @@ export class Settings {
       )
       .run(key, value)
   }
+  delete(key: string): void {
+    this.db.prepare('DELETE FROM settings WHERE key = ?').run(key)
+  }
 }
 
 export interface McpControllerDeps {
@@ -36,11 +46,15 @@ export interface McpControllerDeps {
   start(port: number, getToken: () => string): Promise<Server>
   /** Lệnh chạy cầu nối stdio (`AccManager.exe --mcp-stdio`) cho Claude Desktop. */
   bridge: { command: string; args: string[] }
+  /** Mã hóa token (Vault). Chỉ gọi khi đã mở khóa. */
+  box: { encrypt(plain: string, aad: string): string; decrypt(blob: string, aad: string): string }
 }
 
 export class McpController {
   private server: Server | null = null
   private error: string | null = null
+  /** Token đã giải mã; null khi chưa mở khóa lần nào. */
+  private cached: string | null = null
 
   constructor(private readonly deps: McpControllerDeps) {}
 
@@ -51,14 +65,9 @@ export class McpController {
     const n = Number(this.deps.settings.get(KEY_PORT))
     return Number.isInteger(n) && n >= 1024 && n <= 65535 ? n : DEFAULT_MCP_PORT
   }
-  /** Token tạo lần đầu cần đến và giữ lại (agent không phải cấu hình lại mỗi lần mở app). */
+  /** Token hiện tại, '' khi chưa mở khóa (server từ chối mọi request với token rỗng). */
   token(): string {
-    let t = this.deps.settings.get(KEY_TOKEN)
-    if (!t) {
-      t = newToken()
-      this.deps.settings.set(KEY_TOKEN, t)
-    }
-    return t
+    return this.cached ?? ''
   }
 
   status(): McpStatus {
@@ -73,10 +82,36 @@ export class McpController {
     }
   }
 
-  /** Gọi khi app mở: chạy server nếu lần trước đã bật. */
-  async init(): Promise<McpStatus> {
-    if (this.enabled) await this.restart()
+  /** Gọi khi app mở (đang khóa): xóa bản chữ thường còn sót nếu lần trước app bị tắt ngang. */
+  init(): void {
+    if (this.deps.settings.get(KEY_TOKEN_ENC) !== null) this.deps.settings.delete(KEY_TOKEN)
+  }
+
+  /**
+   * Gọi sau mỗi lần mở khóa: giải mã token (lần đầu thì mã hóa token cũ của GĐ 1 hoặc tạo mới),
+   * ghi bản cho cầu nối stdio, rồi chạy server nếu đã bật mà chưa chạy.
+   */
+  async unlocked(): Promise<McpStatus> {
+    const { settings, box } = this.deps
+    const enc = settings.get(KEY_TOKEN_ENC)
+    let token: string
+    if (enc !== null) {
+      token = box.decrypt(enc, TOKEN_AAD)
+    } else {
+      token = settings.get(KEY_TOKEN) ?? newToken()
+      settings.set(KEY_TOKEN_ENC, box.encrypt(token, TOKEN_AAD))
+    }
+    this.cached = token
+    settings.set(KEY_TOKEN, token)
+    if (this.enabled && !this.server) await this.restart()
     return this.status()
+  }
+
+  /** Khi thoát app: dừng server và xóa bản chữ thường. */
+  async shutdown(): Promise<void> {
+    // Xóa trước (đồng bộ): sau will-quit cơ sở dữ liệu đóng ngay, không chờ server dừng.
+    this.deps.settings.delete(KEY_TOKEN)
+    await this.stop()
   }
 
   async setEnabled(enabled: boolean): Promise<McpStatus> {
@@ -93,7 +128,10 @@ export class McpController {
   }
 
   regenerateToken(): McpStatus {
-    this.deps.settings.set(KEY_TOKEN, newToken())
+    const token = newToken()
+    this.deps.settings.set(KEY_TOKEN_ENC, this.deps.box.encrypt(token, TOKEN_AAD))
+    this.deps.settings.set(KEY_TOKEN, token)
+    this.cached = token
     return this.status()
   }
 
