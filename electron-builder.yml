@@ -1,0 +1,38 @@
+# Đóng gói bằng electron-builder (đợt R2). Version lấy từ package.json; code dùng app.getVersion().
+# Quy trình phát hành: docs/conventions/release-conventions.md
+appId: vn.trantrong.accmanager
+productName: AccManager
+copyright: Copyright © 2026 Trọng Trần
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  # Thư viện chỉ dùng cho giao diện đã được gói vào out/renderer; không cần chép lại.
+  - '!node_modules/react{,-dom}/**'
+  - '!node_modules/i18next/**'
+  - '!node_modules/react-i18next/**'
+extraResources:
+  # Màn "Có gì mới" (đợt R3) đọc mục của app.getVersion() từ file này.
+  - from: RELEASE_NOTES.md
+    to: RELEASE_NOTES.md
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: ${productName}-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AccManager
+  deleteAppDataOnUninstall: false
+publish:
+  - provider: github
+    owner: trantrong810-bz
+    repo: acc-manager
+    releaseType: release

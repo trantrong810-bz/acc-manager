@@ -1,0 +1,125 @@
+# Phát hành sau khi merge vào main: gắn tag v<version>, build Windows, đăng GitHub Release.
+# Quy ước: docs/conventions/release-conventions.md mục 4–5.
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  # Chạy lại tay cho một lần phát hành bị lỗi (không tăng version).
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag, build and publish
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether to release
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          git fetch --tags --force origin
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            tagged=$(git rev-list -n 1 "$tag")
+            if [ "$tagged" != "$GITHUB_SHA" ]; then
+              echo "Tag $tag already points at $tagged (not this commit): nothing to release."
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # Tag trỏ đúng commit này: lần chạy trước bị lỗi giữa chừng. Dừng nếu bản đã đủ file.
+            if gh release view "$tag" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx latest.yml; then
+              echo "Release $tag is already complete: nothing to do."
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Re-running release $tag (tag exists on this commit, release incomplete)."
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node
+        if: steps.plan.outputs.run == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.plan.outputs.run == 'true'
+        run: npm ci
+
+      - name: Release notes
+        if: steps.plan.outputs.run == 'true'
+        shell: bash
+        run: npm run --silent release:notes -- "${{ steps.plan.outputs.version }}" > release-notes.md
+
+      - name: Create tag
+        if: steps.plan.outputs.run == 'true'
+        shell: bash
+        run: |
+          tag="${{ steps.plan.outputs.tag }}"
+          if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$tag" -m "Release $tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+          fi
+
+      - name: Check code signing
+        if: steps.plan.outputs.run == 'true'
+        id: sign
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+        run: |
+          if [ -z "$CSC_LINK" ]; then
+            echo "::warning title=Unsigned build::No CSC_LINK secret: the installer is NOT code-signed. Windows SmartScreen will show 'Unrecognized app' (More info → Run anyway)."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build installer
+        if: steps.plan.outputs.run == 'true'
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ steps.sign.outputs.signed }}
+        run: |
+          if [ "${{ steps.sign.outputs.signed }}" != "true" ]; then unset CSC_LINK CSC_KEY_PASSWORD; fi
+          npm run dist:win
+          grep -qx "version: ${{ steps.plan.outputs.version }}" release/latest.yml
+
+      - name: Publish GitHub Release
+        if: steps.plan.outputs.run == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.plan.outputs.tag }}"
+          version="${{ steps.plan.outputs.version }}"
+          files=(release/AccManager-Setup-"$version".exe release/AccManager-Setup-"$version".exe.blockmap release/latest.yml)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$tag" --notes-file release-notes.md --draft=false --latest
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" --title "$tag" --notes-file release-notes.md --verify-tag --latest
+          fi
