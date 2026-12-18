@@ -156,4 +156,44 @@ describe('App', () => {
     await user.click(screen.getAllByRole('button', { name: 'Thêm loại tài khoản' })[0]!)
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
   })
+
+  it('switches between tabs and the RAM screen', async () => {
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([])
+    vi.mocked(window.api.listTabs).mockResolvedValue({
+      tabs: [
+        {
+          id: 10,
+          url: 'https://x/',
+          title: 'x',
+          loading: false,
+          canGoBack: false,
+          canGoForward: false,
+        },
+      ],
+      activeId: 10,
+    })
+    vi.mocked(window.api.openTestTabs).mockResolvedValue(2)
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    await screen.findByTestId('tab-area')
+    await user.click(screen.getByRole('button', { name: 'Đo RAM' }))
+    const main = screen.getByRole('main')
+    expect(within(main).getByRole('heading', { name: 'Đo RAM' })).toBeTruthy()
+    expect(screen.queryByTestId('tab-area')).toBeNull()
+    expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
+
+    await user.click(within(main).getByRole('button', { name: 'Mở 10 tab thử' }))
+    expect(window.api.openTestTabs).toHaveBeenCalledWith(10)
+    await user.click(within(main).getByRole('button', { name: 'Xuất CSV' }))
+    expect(window.api.exportMetricsCsv).toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Quay lại tab' }))
+    expect(await screen.findByTestId('tab-area')).toBeTruthy()
+  })
 })

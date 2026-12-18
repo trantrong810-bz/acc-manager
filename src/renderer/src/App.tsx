@@ -6,10 +6,12 @@ import { AccountTypeForm } from './components/AccountTypeForm'
 import { AddressBar } from './components/AddressBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
+import { MetricsPanel } from './components/MetricsPanel'
 import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
 import { TabBar } from './components/TabBar'
 import { useAccountData } from './hooks/useAccountData'
+import { useMetrics } from './hooks/useMetrics'
 import { useTabs } from './hooks/useTabs'
 
 type Modal =
@@ -22,11 +24,17 @@ export default function App() {
   const { t, i18n } = useTranslation()
   const { types, accounts, reload } = useAccountData()
   const snapshot = useTabs()
+  const metricsSample = useMetrics()
   const [modal, setModal] = useState<Modal | null>(null)
+  const [showMetrics, setShowMetrics] = useState(false)
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
   }, [i18n.language])
+
+  useEffect(() => {
+    if (showMetrics) void window.api.setTabArea(null)
+  }, [showMetrics])
 
   const activeTab = snapshot.tabs.find((tab) => tab.id === snapshot.activeId) ?? null
   const labelFor = (accountId: number): string =>
@@ -55,10 +63,23 @@ export default function App() {
           onEditAccount={(account) => setModal({ kind: 'account', account })}
           onDeleteAccount={(account) => setModal({ kind: 'deleteAccount', account })}
         />
+        <button
+          type="button"
+          className="metrics-toggle"
+          onClick={() => setShowMetrics((prev) => !prev)}
+        >
+          {showMetrics ? t('metrics.close') : t('metrics.open')}
+        </button>
         <LanguageSwitcher />
       </aside>
       <main className="main">
-        {snapshot.tabs.length === 0 ? (
+        {showMetrics ? (
+          <MetricsPanel
+            sample={metricsSample}
+            onOpenTestTabs={(n) => window.api.openTestTabs(n)}
+            onExport={() => window.api.exportMetricsCsv()}
+          />
+        ) : snapshot.tabs.length === 0 ? (
           <p>{t('main.placeholder')}</p>
         ) : (
           <>

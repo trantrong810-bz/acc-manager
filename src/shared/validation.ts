@@ -134,6 +134,16 @@ export function validateNavUrl(v: unknown): string {
   return validateHomeUrl(withScheme, 'url')
 }
 
+export const MAX_TEST_TABS = 60
+
+/** Số tab thử: số nguyên 1..60. */
+export function validateTestTabCount(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > MAX_TEST_TABS) {
+    throw new ValidationError('count', `must be an integer from 1 to ${MAX_TEST_TABS}`)
+  }
+  return v
+}
+
 const MAX_PX = 100_000
 
 /** Vùng hiển thị tab, hoặc null để ẩn. Làm tròn về số nguyên, không âm. */

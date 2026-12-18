@@ -22,6 +22,10 @@ Mọi thay đổi người dùng nhận thấy được ghi ở đây. Định d
 - Sử dụng thanh địa chỉ với các nút quay lại, tiến tới và tải lại trang.
 - Đăng nhập bằng Google hoặc Facebook ngay trong đúng tài khoản đang sử dụng.
 - Giữ trạng thái đăng nhập sau khi đóng tab hoặc thoát ứng dụng.
+- Thêm màn hình Đo RAM để theo dõi lượng RAM của từng tab, tổng RAM ứng dụng và RAM còn trống của máy. Số liệu tự động cập nhật mỗi 5 giây.
+- Thêm nút Mở N tab thử (1–60) để mở nhanh nhiều tài khoản đã có, phục vụ kiểm tra mức sử dụng RAM.
+- Thêm chức năng xuất kết quả đo RAM ra file CSV, hỗ trợ tiếng Việt và mở bằng Excel.
+- Cho phép chuyển đổi nhanh giữa màn hình Đo RAM và các tab tài khoản.
 
 ### Thay đổi
 

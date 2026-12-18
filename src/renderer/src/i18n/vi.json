@@ -68,5 +68,23 @@
     "back": "Lùi",
     "forward": "Tiến",
     "reload": "Tải lại"
+  },
+  "metrics": {
+    "open": "Đo RAM",
+    "close": "Quay lại tab",
+    "title": "Đo RAM",
+    "appTotal": "RAM của app",
+    "freeSystem": "RAM trống của máy",
+    "tabCount": "Số tab đang mở",
+    "account": "Tài khoản",
+    "memory": "RAM",
+    "none": "Chưa có tab nào đang mở.",
+    "waiting": "Đang đo…",
+    "testCount": "Số tab thử (1–60)",
+    "openTest": "Mở {{n}} tab thử",
+    "opened": "Đã mở thêm {{n}} tab.",
+    "export": "Xuất CSV",
+    "exported": "Đã lưu: {{path}}",
+    "note": "Đo mỗi 5 giây; file CSV gồm 1 giờ gần nhất."
   }
 }

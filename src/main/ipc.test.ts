@@ -28,16 +28,19 @@ function setup() {
     goForward: vi.fn(),
     reload: vi.fn(),
     setArea: vi.fn(),
+    has: vi.fn((id: number) => id === 11),
   }
+  const metrics = { latest: vi.fn(() => null), exportCsv: vi.fn(() => Promise.resolve('C:/x.csv')) }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
     (url) => url === 'app://ok',
     tabs,
+    metrics,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
-  return { handlers, repo, tabs, call }
+  return { handlers, repo, tabs, metrics, call }
 }
 
 describe('registerIpc', () => {
@@ -105,5 +108,34 @@ describe('tab channels', () => {
     call(IPC.accountTypesRemove, 'app://ok', 2)
     expect(repo.listAccounts).toHaveBeenCalledWith(2)
     expect(tabs.closeMany).toHaveBeenCalledWith([3, 4])
+  })
+})
+
+describe('metrics channels', () => {
+  it('open test tabs for existing accounts not yet open, in sidebar order, up to n', () => {
+    const { call, repo, tabs } = setup()
+    repo.listAccountTypes.mockReturnValue([{ id: 2 }, { id: 1 }] as never)
+    repo.listAccounts.mockReturnValue([
+      { id: 10, typeId: 1 },
+      { id: 11, typeId: 2 },
+      { id: 12, typeId: 2 },
+      { id: 13, typeId: 1 },
+    ] as never)
+    expect(call(IPC.tabsOpenTest, 'app://ok', 2)).toBe(2)
+    expect(tabs.open.mock.calls.map((c): unknown => c[0])).toEqual([12, 10])
+  })
+
+  it('validate the test tab count', () => {
+    const { call, tabs } = setup()
+    expect(() => call(IPC.tabsOpenTest, 'app://ok', 61)).toThrow(/count/)
+    expect(() => call(IPC.tabsOpenTest, 'app://ok', '5')).toThrow(/count/)
+    expect(tabs.open).not.toHaveBeenCalled()
+  })
+
+  it('pass through latest sample and CSV export', async () => {
+    const { call, metrics } = setup()
+    expect(call(IPC.metricsLatest, 'app://ok')).toBeNull()
+    expect(await call(IPC.metricsExportCsv, 'app://ok')).toBe('C:/x.csv')
+    expect(metrics.exportCsv).toHaveBeenCalled()
   })
 })
