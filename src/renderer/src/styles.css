@@ -240,3 +240,87 @@ body {
 .account-detail p {
   margin: 4px 0;
 }
+
+.dialog {
+  border: none;
+  border-radius: 8px;
+  padding: 20px 24px;
+  width: min(420px, 90vw);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 20%);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+
+.dialog-title {
+  font-size: 1.1rem;
+  margin: 0 0 16px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.form label.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.form input:not([type='checkbox'], [type='color']),
+.form select {
+  padding: 6px 8px;
+  border: 1px solid #c4c4c4;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.color-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.field-error {
+  color: #b3261e;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.form-actions button {
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 1px solid #c4c4c4;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.form-actions .primary {
+  background: #2f6fdb;
+  border-color: #2f6fdb;
+  color: #fff;
+}
+
+.form-actions .danger {
+  background: #c62828;
+  border-color: #c62828;
+  color: #fff;
+}
