@@ -18,19 +18,19 @@ Hướng dẫn viết cho WebApp; Tabby là app desktop Windows 11 (Electron). �
 
 ## 2. Bốn skill trong hướng dẫn
 
-Đã kiểm tra ngày 2026-12-19: **cả 4 skill chưa cài** trong môi trường Claude của dự án.
+Ngày 2026-12-19 chủ dự án chọn **chép cả 4 skill vào repo** `.claude/skills/` (nguồn, commit, giấy phép, quy tắc dùng: `.claude/skills/README.md`). Kết quả kiểm trước khi chép:
 
-| Skill trong hướng dẫn | Tình trạng | Nguồn để cài | Thay thế tạm đang có |
-|---|---|---|---|
-| Frontend Design | Chưa cài | Skill `frontend-design` của Anthropic (repo `anthropics/skills`, cũng có trong plugin chính thức của Claude Code) | `tabby-ui` mục 1–3 |
-| UI UX Pro Max | Chưa cài | `nextlevelbuilder/ui-ux-pro-max-skill` (có CLI `uipro-cli`) | `design:design-system` |
-| Impeccable | Chưa cài | `pbakaus/impeccable` (có plugin Claude Code) | `design:design-critique` |
-| Web Interface Guidelines | Chưa cài | Vercel: skill `web-design-guidelines` (`vercel-labs/agent-skills`), hướng dẫn cài ở vercel.com/design/guidelines/install | `design:accessibility-review` |
+| Skill | Nguồn | Thư mục skill | Giấy phép | Dung lượng | Nhận xét |
+|---|---|---|---|---|---|
+| Frontend Design | github.com/anthropics/skills | `skills/frontend-design` | Apache-2.0 | 28 KB, 1 file SKILL.md | Chỉ là chỉ dẫn, không có script. An toàn để chép. |
+| UI UX Pro Max | github.com/nextlevelbuilder/ui-ux-pro-max-skill | `.claude/skills/ui-ux-pro-max` | MIT | 4 MB: 34 script Python, 38 file CSV dữ liệu | Cần Python để chạy script tìm phong cách/màu/font. Kho phong cách thiên về web marketing. |
+| Impeccable | github.com/pbakaus/impeccable | `.claude/skills/impeccable` | Apache-2.0 | 2,3 MB, có script JS | Lệnh `scripts/impeccable` chạy một **file chương trình dựng sẵn** (binary), tìm ở máy hoặc trong bộ nhớ đệm tải về. Phải kiểm kỹ trước khi cho chạy. |
+| Web Interface Guidelines | github.com/vercel-labs/agent-skills | `skills/web-design-guidelines` | MIT | 20 KB | Bộ quy tắc ghim theo commit, có mã SHA-256 để kiểm. Không có script. An toàn để chép. |
 
-Cần chủ dự án chọn cách cài (xem mục 6, câu hỏi 1). Lưu ý:
-- UI UX Pro Max có kho phong cách/màu/font rất rộng (nhiều kiểu web marketing). Với Tabby chỉ dùng phần kiểm tra và quy tắc; **không** để nó đổi hướng Fluent tối giản đã chốt.
+Lưu ý khi dùng:
+- UI UX Pro Max chỉ dùng phần kiểm tra và quy tắc; **không** để nó đổi hướng Fluent tối giản đã chốt.
 - Impeccable và Web Interface Guidelines viết cho web; phần responsive mobile và SEO bỏ qua.
-- Trước khi đưa bất kỳ skill ngoài nào vào repo phải xem giấy phép và đọc toàn bộ nội dung (skill là chỉ dẫn cho AI, cần kiểm như code).
+- Skill ngoài là chỉ dẫn cho AI, kiểm như code: chép đúng một commit, ghi nguồn và mã commit trong `.claude/skills/README.md`, giữ file LICENSE.
 
 ## 3. Kết quả khảo sát nhanh (Bước 1 – Audit, phần đã làm)
 
@@ -51,7 +51,7 @@ Mỗi đợt là một nhánh, một PR, một phiên bản (theo `docs/quy-dinh
 
 ### Đợt UI-1: Audit đầy đủ (≈ 0,5 ngày)
 - Chụp mọi màn (sidebar + cây tài khoản, form tài khoản/loại, thanh tab, thanh địa chỉ, thanh mật khẩu, số đo RAM, MCP + nhật ký + duyệt xóa, bảo mật, khóa PIN, cập nhật, "Có gì mới") ở vi/en, 1280×860 và 900×600, trạng thái trống / lỗi / đang tải.
-- Chạy critique (Impeccable hoặc `design:design-critique`) và kiểm trợ năng (Web Interface Guidelines hoặc `design:accessibility-review`) trên từng màn.
+- Chạy critique (`impeccable`) và kiểm trợ năng (`web-design-guidelines`, thêm `design:accessibility-review` nếu có) trên từng màn.
 - Đầu ra: `docs/ra-soat-ui.md` (bảng lỗi: màn, vấn đề, mức độ, cách sửa, đợt sửa) + ảnh trong `docs/screenshots/ui-audit/`. Không sửa code.
 
 ### Đợt UI-2: Hoàn thiện Design System (≈ 1 ngày)
@@ -85,6 +85,6 @@ Tổng: khoảng 3–4 ngày việc. Đề xuất làm **sau** giai đoạn 2 đ
 
 ## 6. Câu hỏi cho chủ dự án
 
-1. **Cách cài 4 skill**: (a) chép vào repo `.claude/skills/` (mọi tài khoản Claude, cả phiên trên web, đều có; phải kiểm giấy phép và nội dung) — đề xuất; (b) chỉ cài trên máy `D:\dev\tabby` (nhanh, nhưng phiên Claude trên web không có); (c) không cài, dùng skill `design:*` đang có thay thế.
+1. ~~Cách cài 4 skill~~: đã chốt 2026-12-19, chép vào repo.
 2. **Thứ tự**: làm các đợt UI trước hay sau giai đoạn 2 đợt 3?
 3. **Mức thay đổi hình thức**: giữ đúng hướng Fluent tối giản hiện tại và chỉ làm nhất quán (đề xuất), hay muốn làm mới hẳn diện mạo?
