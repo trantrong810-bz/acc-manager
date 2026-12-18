@@ -6,7 +6,7 @@ Bản mẫu tĩnh (dữ liệu giả, tiếng Việt, 1280×860; hộp thoại 5
 - Ảnh chụp: `screenshots/`.
 - Bản xem trên canvas (riêng tư của chủ dự án): https://claude.ai/artifact/Tz4p1K5Ru7cGqTQ6hoAYo9
 
-Chủ dự án chọn một hướng (hoặc ghép). Hướng được chọn ghi vào `docs/quyet-dinh.md`, rồi đợt UI-3 dựng design system mới và cập nhật skill `tabby-ui`. Bản tiếng Anh và cỡ 900×600 sẽ kiểm tra trên giao diện thật ở UI-4/UI-5 (chữ lấy từ i18n).
+**Đã chọn (2026-12-19): hướng B "Than chì" (tab dọc) + tìm nhanh Ctrl+K của hướng C.** Ghi ở `docs/quyet-dinh.md`; tiếp theo đợt UI-3 dựng design system mới và cập nhật skill `tabby-ui`. Bản tiếng Anh và cỡ 900×600 sẽ kiểm tra trên giao diện thật ở UI-4/UI-5 (chữ lấy từ i18n).
 
 ## A · Fluent sáng
 Giống app Windows 11. Nền xám rất nhạt `#F3F3F3`, nội dung trắng, màu nhấn xanh `#0F6CBD`. Chữ Segoe UI Variable 14 px.
