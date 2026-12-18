@@ -24,7 +24,8 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 4. `docs/giai-doan-2.md` — kế hoạch giai đoạn 2 (đang làm). `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM. Hướng dẫn chủ dự án thử: `docs/huong-dan-thu-gd1.md`; kết quả rà soát cuối giai đoạn 1: `docs/ra-soat-gd1.md`.
 5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang áp dụng).
 6. `docs/quy-dinh-git.md` — quy định nhánh, commit, PR. Bắt buộc theo.
-7. `docs/conventions/release-conventions.md` — version, changelog, release note, phát hành. Bắt buộc theo; prompt ChatGPT cho mục `## User` của fragment ở `docs/prompts/fragment-user-chatgpt.md`.
+7. `docs/to-do.md` — việc chờ làm theo ưu tiên (đọc trước khi chọn việc tiếp theo).
+8. `docs/conventions/release-conventions.md` — version, changelog, release note, phát hành. Bắt buộc theo; prompt ChatGPT cho mục `## User` của fragment ở `docs/prompts/fragment-user-chatgpt.md`.
 
 ## Tóm tắt kỹ thuật đã chốt
 - **Electron** (React + Node.js), đóng gói `.exe` và `.msi` bằng electron-builder, tự cập nhật. Thư viện chạy lúc runtime khai báo ở `devDependencies` (được gói vào `out/`), không thêm vào `dependencies`.

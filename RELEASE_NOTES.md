@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.8.3 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.8.2 — 2026-12-19
 
 - File cài đặt .exe và .msi có dung lượng nhỏ hơn: chỉ giữ tiếng Việt và tiếng Anh cho trình duyệt bên trong, nén mạnh hơn.
