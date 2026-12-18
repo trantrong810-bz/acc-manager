@@ -71,12 +71,11 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Account Manager' })).toBeTruthy()
   })
 
-  it('shows the selected account details in the main area', async () => {
+  it('opens a tab when an account is clicked', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
-
     const i18n = await initI18n()
     const user = userEvent.setup()
     render(
@@ -84,13 +83,75 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
+    await user.click(await screen.findByText('acc1'))
+    expect(window.api.openTab).toHaveBeenCalledWith(10)
+  })
 
-    await screen.findByText('acc1')
-    await user.click(screen.getByText('acc1'))
-
+  it('shows the tab bar, address bar and page area for open tabs', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([account])
+    vi.mocked(window.api.listTabs).mockResolvedValue({
+      tabs: [
+        {
+          id: 10,
+          url: 'https://www.facebook.com/',
+          title: 'Facebook',
+          loading: false,
+          canGoBack: true,
+          canGoForward: false,
+        },
+      ],
+      activeId: 10,
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
     const main = screen.getByRole('main')
-    expect(await within(main).findByText('acc1')).toBeTruthy()
-    expect(within(main).getByText('Facebook')).toBeTruthy()
-    expect(within(main).getByText('Mở tài khoản thành tab sẽ có ở đợt 3.')).toBeTruthy()
+    expect(await within(main).findByRole('tab', { name: 'acc1' })).toBeTruthy()
+    expect(screen.queryByText('Chọn một tài khoản ở thanh bên để mở.')).toBeNull()
+    expect(within(main).getByTestId('tab-area')).toBeTruthy()
+
+    await user.click(within(main).getByRole('button', { name: 'Lùi' }))
+    expect(window.api.goBack).toHaveBeenCalledWith(10)
+    await user.click(within(main).getByRole('button', { name: 'Tải lại' }))
+    expect(window.api.reload).toHaveBeenCalledWith(10)
+    const input = within(main).getByLabelText('Địa chỉ trang')
+    await user.clear(input)
+    await user.type(input, 'muse.ai{Enter}')
+    expect(window.api.navigateTab).toHaveBeenCalledWith(10, 'muse.ai')
+    await user.click(within(main).getByRole('button', { name: 'Đóng tab acc1' }))
+    expect(window.api.closeTab).toHaveBeenCalledWith(10)
+  })
+
+  it('hides the page while a dialog is open', async () => {
+    vi.mocked(window.api.listTabs).mockResolvedValue({
+      tabs: [
+        {
+          id: 10,
+          url: 'https://x/',
+          title: 'x',
+          loading: false,
+          canGoBack: false,
+          canGoForward: false,
+        },
+      ],
+      activeId: 10,
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    await screen.findByTestId('tab-area')
+    await user.click(screen.getAllByRole('button', { name: 'Thêm loại tài khoản' })[0]!)
+    expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
   })
 })

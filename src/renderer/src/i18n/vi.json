@@ -17,8 +17,7 @@
     "expand": "Mở rộng"
   },
   "main": {
-    "placeholder": "Chọn một tài khoản ở thanh bên để mở.",
-    "tabsComingSoon": "Mở tài khoản thành tab sẽ có ở đợt 3."
+    "placeholder": "Chọn một tài khoản ở thanh bên để mở."
   },
   "search": {
     "placeholder": "Tìm theo tên"
@@ -59,5 +58,15 @@
     "deleteType": "Xóa loại \"{{name}}\" và cả {{count}} tài khoản trong loại?",
     "deleteAccountTitle": "Xóa tài khoản",
     "deleteAccount": "Xóa tài khoản \"{{name}}\"?"
+  },
+  "tabs": {
+    "label": "Tab đang mở",
+    "close": "Đóng tab {{name}}"
+  },
+  "address": {
+    "label": "Địa chỉ trang",
+    "back": "Lùi",
+    "forward": "Tiến",
+    "reload": "Tải lại"
   }
 }

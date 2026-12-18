@@ -66,20 +66,20 @@ export type AccApi = {
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */
 export interface TabsApi {
-  listTabs(): Promise<TabsSnapshot>
+  listTabs: () => Promise<TabsSnapshot>
   /** Mở tab cho tài khoản (đã mở thì chỉ chuyển sang) và đưa lên trước. */
-  openTab(accountId: number): Promise<void>
-  closeTab(accountId: number): Promise<void>
-  activateTab(accountId: number): Promise<void>
+  openTab: (accountId: number) => Promise<void>
+  closeTab: (accountId: number) => Promise<void>
+  activateTab: (accountId: number) => Promise<void>
   /** url không có http(s):// thì main thêm https://. Chỉ nhận http và https. */
-  navigateTab(accountId: number, url: string): Promise<void>
-  goBack(accountId: number): Promise<void>
-  goForward(accountId: number): Promise<void>
-  reload(accountId: number): Promise<void>
+  navigateTab: (accountId: number, url: string) => Promise<void>
+  goBack: (accountId: number) => Promise<void>
+  goForward: (accountId: number) => Promise<void>
+  reload: (accountId: number) => Promise<void>
   /** Vùng đặt trang web; null = ẩn trang (ví dụ khi đang mở hộp thoại). */
-  setTabArea(rect: Rect | null): Promise<void>
+  setTabArea: (rect: Rect | null) => Promise<void>
   /** Trả hàm hủy đăng ký. */
-  onTabsChanged(listener: (snapshot: TabsSnapshot) => void): () => void
+  onTabsChanged: (listener: (snapshot: TabsSnapshot) => void) => () => void
 }
 
 /** Toàn bộ `window.api`. */

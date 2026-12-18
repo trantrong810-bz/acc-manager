@@ -17,8 +17,7 @@
     "expand": "Expand"
   },
   "main": {
-    "placeholder": "Pick an account in the sidebar to open it.",
-    "tabsComingSoon": "Opening accounts as tabs comes in batch 3."
+    "placeholder": "Pick an account in the sidebar to open it."
   },
   "search": {
     "placeholder": "Search by name"
@@ -59,5 +58,15 @@
     "deleteType": "Delete \"{{name}}\" and all {{count}} accounts in it?",
     "deleteAccountTitle": "Delete account",
     "deleteAccount": "Delete account \"{{name}}\"?"
+  },
+  "tabs": {
+    "label": "Open tabs",
+    "close": "Close tab {{name}}"
+  },
+  "address": {
+    "label": "Page address",
+    "back": "Back",
+    "forward": "Forward",
+    "reload": "Reload"
   }
 }
