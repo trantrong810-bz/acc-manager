@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.8.1 — 2026-12-19
+
+- Thay biểu tượng tạm chữ T bằng biểu tượng mới hình vòng xoáy ba màu đỏ, tím và vàng.
+- Biểu tượng mới xuất hiện trên file cài đặt, lối tắt màn hình, menu Start và thanh tác vụ Windows.
+
 ## 0.8.0 — 2026-12-19
 
 - Đổi tên ứng dụng từ AccManager thành Tabby trên cửa sổ, lối tắt và file cài đặt.
