@@ -1,25 +1,45 @@
 import { app, BrowserWindow } from 'electron'
+import { join } from 'node:path'
+import { createMainWindowOptions } from './window-options'
 
-app.whenReady().then(() => {
-  const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    show: false,
-    autoHideMenuBar: true,
-    title: 'AccManager',
-    webPreferences: {
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      webviewTag: false,
-    },
+const rendererUrl = process.env['ELECTRON_RENDERER_URL']
+
+function isAppUrl(url: string): boolean {
+  return rendererUrl ? url.startsWith(rendererUrl) : url.startsWith('file://')
+}
+
+function createWindow(): void {
+  const win = new BrowserWindow(
+    createMainWindowOptions(join(import.meta.dirname, '../preload/index.mjs')),
+  )
+
+  win.on('ready-to-show', () => {
+    win.show()
   })
 
-  win.on('ready-to-show', () => win.show())
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
-  if (process.env['ELECTRON_RENDERER_URL']) {
-    void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!isAppUrl(url)) {
+      event.preventDefault()
+    }
+  })
+
+  if (rendererUrl) {
+    void win.loadURL(rendererUrl)
   } else {
-    void win.loadFile('../renderer/index.html')
+    void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
   }
+}
+
+app.whenReady().then(() => {
+  createWindow()
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
 })
