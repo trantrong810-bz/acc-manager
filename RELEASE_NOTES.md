@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.1.0 — 2026-12-18
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.0.1 — 2026-12-18
 
 ### Mới
