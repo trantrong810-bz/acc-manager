@@ -18,3 +18,6 @@ coverage/
 
 # Cache của code-graph (dựng lại được)
 .codegraph/
+
+# Ghi chú làm việc của agent (superpowers)
+.superpowers/
