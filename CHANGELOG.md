@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0 — 2026-12-19
+
+### Developer
+
+- release.yml: tag every version, but build and publish a GitHub Release only for a minor/major bump over the latest published Release, a patch whose CHANGELOG entry has `Release: urgent`, or a manual workflow_dispatch run
+- Fragment front matter accepts `release: true|false`; `npm run release` writes `Release: urgent` into the CHANGELOG entry
+- New `npm run release:should-publish` (scripts/release/lib/publish.ts) and `release:notes -- <v> --since <v>` merging notes of all versions since the last Release
+- src/shared/release-notes.ts: `collectNotes` and shared `NO_USER_CHANGES`; WhatsNewStore merges notes since the last version shown
+- Docs: release-conventions §1/§4/§5/§6, changes/README, quy-dinh-git, quyet-dinh, ke-hoach
+
 ## 0.10.2 — 2026-12-19
 
 ### Developer
