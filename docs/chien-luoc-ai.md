@@ -31,7 +31,7 @@ Mục tiêu: DeepSeek viết phần lớn code, Claude chỉ làm những việc
 | 3–4 | Tab, partition, popup/OAuth, quyền, user agent | **Tự viết** partition, window-open, quyền, UA; test cách ly | TabBar, AddressBar, lùi/tiến/tải lại, đóng tab |
 | 5 | Đo RAM + CSV | Review | `metrics.ts`, MetricsPanel, nút "Mở N tab thử", xuất CSV |
 | 6–7 | MCP server, tool, duyệt xóa, nhật ký | **Tự viết** transport, token, lọc quyền, hộp duyệt, che dữ liệu nhật ký; schema mọi tool | Thân các tool list/create/tab/đọc trang theo schema; màn xem nhật ký |
-| 8 | Cầu nối `--mcp-stdio`, Cài đặt MCP | Review kỹ cầu nối (chuyển token) | Cầu nối, McpSettings, đoạn cấu hình sao chép |
+| 8 | Cầu nối `--mcp-stdio`, Cài đặt MCP | **Tự viết** cầu nối (chuyển token) và đoạn cấu hình Claude Desktop | — |
 | R1 | Quy trình phiên bản: fragment, `npm run release`, `release:check` trong CI | **Tự viết** toàn bộ | — |
 | R2 | Đóng gói NSIS (electron-builder), workflow phát hành sau merge | **Tự viết** toàn bộ | — |
 | R3 | Tự cập nhật (electron-updater) + màn "Có gì mới" | **Tự viết** main/IPC/preload và giao diện (nhỏ) | — |

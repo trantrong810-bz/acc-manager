@@ -50,6 +50,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | Workflow phát hành chạy lại được mà không tăng version: tag đã trỏ đúng commit mà release thiếu file thì build và đăng lại. Chưa có chứng chỉ ký số nên bản cài chưa ký, SmartScreen sẽ cảnh báo (More info → Run anyway). |
 | 2026-12-18 | Tự cập nhật (đợt R3): electron-updater đọc GitHub Releases; kiểm tra lúc mở app và mỗi 6 giờ, **chỉ tải khi người dùng bấm "Cập nhật"**, cài khi khởi động lại; ghi chú hiện như chữ thường (bỏ HTML). Màn "Có gì mới" hiện một lần cho mỗi version, đọc `RELEASE_NOTES.md` đi kèm app; cài mới thì không hiện. |
 | 2026-12-18 | Repo `trantrong810-bz/acc-manager` **chuyển sang public** (chủ dự án chọn) để electron-updater đọc được GitHub Releases mà không cần token. Không nhét token vào app (ai có file cài cũng lấy được). |
+| 2026-12-18 | Claude Desktop nối vào app bằng cầu nối có sẵn `AccManager.exe --mcp-stdio` (đợt 8), thay cho `npx mcp-remote`: không cần Node.js, đoạn cấu hình không chứa token (cầu nối đọc token trong `data.db` trên máy, chỉ đọc). Claude Code vẫn nối HTTP trực tiếp kèm token. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.
