@@ -42,6 +42,12 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     regenerateMcpToken: vi.fn(),
     listMcpAudit: vi.fn().mockResolvedValue([]),
     onDataChanged: vi.fn(() => () => undefined),
+    getUpdateState: vi.fn().mockResolvedValue({ status: 'idle' }),
+    onUpdateState: vi.fn(() => () => undefined),
+    downloadUpdate: vi.fn().mockResolvedValue(undefined),
+    installUpdate: vi.fn().mockResolvedValue(undefined),
+    getWhatsNew: vi.fn().mockResolvedValue(null),
+    dismissWhatsNew: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   }
 }

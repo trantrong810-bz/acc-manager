@@ -119,5 +119,23 @@
     "args": "Arguments",
     "result": "Result",
     "note": "Agents cannot read cookies or passwords. Deleting needs your approval in the app (denied after 60 seconds). Text read from web pages may contain prompts that try to trick the AI."
+  },
+  "update": {
+    "title": "Update {{version}} available",
+    "intro": "Version {{version}} is available. What changed:",
+    "noNotes": "This version has no release notes.",
+    "now": "Update",
+    "later": "Later",
+    "downloading": "Downloading version {{version}}: {{percent}}%",
+    "hide": "Hide",
+    "downloadedTitle": "Version {{version}} downloaded",
+    "downloaded": "The update will be installed when the app restarts. Your account data is kept.",
+    "restart": "Restart now",
+    "error": "Could not download the update: {{message}}",
+    "retry": "Try again"
+  },
+  "whatsNew": {
+    "title": "What's new in {{version}}",
+    "close": "Got it"
   }
 }
