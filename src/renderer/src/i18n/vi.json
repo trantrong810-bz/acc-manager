@@ -1,0 +1,6 @@
+{
+  "app": { "title": "Quản lý tài khoản", "tagline": "Dùng nhiều tài khoản web song song, mỗi tài khoản một phiên riêng." },
+  "language": { "label": "Ngôn ngữ", "vi": "Tiếng Việt", "en": "English" },
+  "sidebar": { "empty": "Chưa có loại tài khoản nào." },
+  "main": { "placeholder": "Chọn một tài khoản ở thanh bên để mở." }
+}
