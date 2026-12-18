@@ -7,12 +7,16 @@ directories:
   output: release
   buildResources: build
 files:
+  # Mọi thư viện đã được gói vào out/ (electron.vite.config.ts), package.json không còn
+  # `dependencies`, nên bộ cài không chép node_modules.
   - out/**
   - package.json
-  # Thư viện chỉ dùng cho giao diện đã được gói vào out/renderer; không cần chép lại.
-  - '!node_modules/react{,-dom}/**'
-  - '!node_modules/i18next/**'
-  - '!node_modules/react-i18next/**'
+# Chỉ giữ ngôn ngữ Chromium cho giao diện tiếng Việt và tiếng Anh (bỏ ~50 locale khác).
+electronLanguages:
+  - vi
+  - en-US
+# Nén mạnh nhất cho cả .nsis.7z và .msi (đóng gói chậm hơn, file nhỏ hơn).
+compression: maximum
 extraResources:
   # Màn "Có gì mới" (đợt R3) đọc mục của app.getVersion() từ file này.
   - from: RELEASE_NOTES.md
@@ -20,15 +24,17 @@ extraResources:
 asar: true
 win:
   target:
-    - target: nsis
+    # Bộ cài web: file .exe nhỏ, khi cài mới tải gói .nsis.7z từ GitHub Releases.
+    # Tự cập nhật (electron-updater) vẫn dùng gói .nsis.7z này.
+    - target: nsis-web
       arch: [x64]
     # Bản MSI: cài tay, không tự cập nhật (app chỉ báo có bản mới và mở link tải .msi).
     - target: msi
       arch: [x64]
-  artifactName: ${productName}-Setup-${version}.${ext}
-nsis:
-  # Đặt riêng cho từng bộ cài: khi có cả msi, tên chung ở `win` không áp cho nsis.
-  artifactName: ${productName}-Setup-${version}.${ext}
+  artifactName: ${productName}-Web-Setup-${version}.${ext}
+nsisWeb:
+  # Đặt riêng cho từng bộ cài: khi có cả msi, tên chung ở `win` không áp cho nsis-web.
+  artifactName: ${productName}-Web-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
