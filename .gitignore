@@ -1,0 +1,17 @@
+# Bí mật: không bao giờ commit
+.env
+.env.*
+!.env.example
+
+# Dữ liệu app và tài khoản thật
+*.db
+*.db-journal
+*.sqlite
+
+# Node / build
+node_modules/
+out/
+dist/
+release/
+coverage/
+*.log

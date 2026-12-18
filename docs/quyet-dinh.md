@@ -22,6 +22,9 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | **Đã bỏ** tùy chọn "chỉ mở một tài khoản tại một thời điểm". |
 | 2026-12-18 | Thêm **MCP server** để Claude và AI agent khác điều khiển app, làm ngay trong **giai đoạn 1**: quản lý loại/tài khoản, mở/đóng/chuyển tab, đọc chữ và ảnh chụp trang. Tắt mặc định, bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký, khóa theo PIN (GĐ 2). Thao tác trên trang (bấm, gõ) để sau. Giai đoạn 1 thành ~9–10 ngày. |
 | 2026-12-18 | Toàn bộ tài liệu lưu trong repo này để tiếp tục được từ bất kỳ tài khoản Claude nào. |
+| 2026-12-18 | Theo **quy định Git chuyên nghiệp** trong `docs/quy-dinh-git.md` (nhánh `<loại>/<mô-tả>`, Conventional Commits, PR squash, CI, SemVer). |
+| 2026-12-18 | **Changelog** viết theo góc nhìn người dùng, tiếng Việt, và **luôn do ChatGPT soạn** (trên Chrome của chủ dự án) theo `docs/prompts/changelog-chatgpt.md`; Claude chỉ đối chiếu rồi commit. |
+| 2026-12-18 | *Đề xuất, chờ duyệt:* chia việc Claude / DeepSeek / Superpowers / code-graph theo `docs/chien-luoc-ai.md`. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.

@@ -14,6 +14,9 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 2. `docs/ke-hoach.md` — kế hoạch chi tiết.
 3. `docs/yeu-cau-goc.md` — lời của chủ dự án.
 4. `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM.
+5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang chờ duyệt).
+6. `docs/quy-dinh-git.md` — quy định nhánh, commit, PR, phiên bản, changelog. Bắt buộc theo.
+7. `docs/prompts/changelog-chatgpt.md` — prompt soạn changelog bằng ChatGPT.
 
 ## Tóm tắt kỹ thuật đã chốt
 - **Electron** (React + Node.js), đóng gói `.exe` bằng electron-builder, tự cập nhật.
@@ -33,3 +36,6 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để 
 - Trao đổi với chủ dự án bằng **tiếng Việt**.
 - Ghi mọi quyết định mới vào `docs/quyet-dinh.md` (kèm ngày) và cập nhật `docs/ke-hoach.md` cho khớp, rồi commit.
 - Thư mục làm việc trên máy chủ dự án: `D:\dev\acc-manager`.
+- **Mọi tài liệu phải nằm trong repo này** (đồng bộ với `D:\dev\acc-manager`), để chủ dự án tiếp tục được bằng bất kỳ tài khoản Claude nào. Không để tài liệu chỉ ở nơi khác.
+- Git theo `docs/quy-dinh-git.md`. Changelog (`CHANGELOG.md`) luôn soạn bằng ChatGPT theo prompt trong `docs/prompts/`.
+- Không bao giờ commit `.env` hay khóa API (`DEEPSEEK_API_KEY` nằm ở `D:\dev\.env`, ngoài repo).
