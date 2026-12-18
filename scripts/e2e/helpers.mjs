@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 
 /** Mật khẩu chính dùng trong e2e (thư mục dữ liệu tạm, không phải dữ liệu thật). */
-export const E2E_MASTER = 'e2e-mat-khau-chinh'
+export const E2E_MASTER = '246813'
 
 export function electronPath(repo) {
   return join(

@@ -26,7 +26,9 @@ const MAX_URL = 2048
 export const MAX_NOTES = 5000
 export const MAX_TAG = 40
 export const MAX_TAGS = 20
-export const MIN_MASTER_PASSWORD = 8
+/** Mật khẩu chính: đúng 6 chữ số (chủ dự án, 2026-12-19). */
+export const MASTER_PASSWORD_DIGITS = 6
+const MASTER_PASSWORD_RE = /^\d{6}$/
 export const MAX_MASTER_PASSWORD = 1024
 export const MAX_ACCOUNT_PASSWORD = 1000
 export const MAX_AUTO_LOCK_MINUTES = 1440
@@ -166,14 +168,17 @@ export function validateTags(v: unknown): string[] {
   return out
 }
 
-/** Mật khẩu chính: giữ nguyên (không cắt khoảng trắng), 8–1024 ký tự. */
+/** Mật khẩu chính mới (tạo kho, đổi mật khẩu): đúng 6 chữ số 0–9, không cắt khoảng trắng. */
 export function validateMasterPassword(v: unknown, field = 'password'): string {
   if (typeof v !== 'string') throw new ValidationError(field, 'must be a string')
-  if (v.length < MIN_MASTER_PASSWORD)
-    throw new ValidationError(field, `must be at least ${MIN_MASTER_PASSWORD} characters`)
-  if (v.length > MAX_MASTER_PASSWORD)
-    throw new ValidationError(field, `must be at most ${MAX_MASTER_PASSWORD} characters`)
+  if (!MASTER_PASSWORD_RE.test(v))
+    throw new ValidationError(field, `must be exactly ${MASTER_PASSWORD_DIGITS} digits`)
   return v
+}
+
+/** Dùng chung cho giao diện: chuỗi có phải mật khẩu chính hợp lệ (đúng 6 chữ số) không. */
+export function isMasterPassword(v: string): boolean {
+  return MASTER_PASSWORD_RE.test(v)
 }
 
 /** Chuỗi mật khẩu khi mở khóa: không kiểm độ dài tối thiểu (sai thì vault trả sai), chỉ chặn quá dài. */

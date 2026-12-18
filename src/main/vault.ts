@@ -37,11 +37,23 @@ interface StoredVault extends KdfParams {
 export const DEFAULT_KDF: KdfCost = { memory: 64 * 1024, passes: 3, parallelism: 1 }
 
 const KEY_VAULT = 'vault'
+/** Số lần sai liên tiếp và thời điểm được thử lại: lưu đĩa để tắt/mở app không xóa được. */
+const KEY_FAILURES = 'vault.failures'
+const KEY_BLOCKED_UNTIL = 'vault.blockedUntil'
 const AAD_DEK = 'tabby:vault:dek'
 const PREFIX = 'v1.'
-/** Từ lần sai thứ 5 liên tiếp, mỗi lần sai phải chờ 30 giây mới thử tiếp. */
+/** Mỗi 5 lần sai liên tiếp thì phải chờ (chủ dự án, 2026-12-19). */
 export const FREE_ATTEMPTS = 5
-export const RETRY_DELAY_MS = 30_000
+/** Lần chờ đầu (sau 5 lần sai): 1 phút. */
+export const FIRST_RETRY_DELAY_MS = 60_000
+/** Từ lần chờ thứ hai (sau 10, 15, 20… lần sai): 5 phút. */
+export const RETRY_DELAY_MS = 5 * 60_000
+
+/** Thời gian phải chờ sau lần sai thứ `failures` liên tiếp (0 = thử tiếp được ngay). */
+export function retryDelayAfter(failures: number): number {
+  if (failures <= 0 || failures % FREE_ATTEMPTS !== 0) return 0
+  return failures === FREE_ATTEMPTS ? FIRST_RETRY_DELAY_MS : RETRY_DELAY_MS
+}
 
 export class VaultError extends Error {
   override name = 'VaultError'
@@ -91,8 +103,6 @@ export interface VaultOptions {
 
 export class Vault {
   private dek: Buffer | null = null
-  private failures = 0
-  private blockedUntil = 0
   private busy = false
   private readonly kdf: KdfCost
   private readonly now: () => number
@@ -115,7 +125,22 @@ export class Vault {
 
   /** Mili giây còn phải chờ trước lần thử mật khẩu tiếp theo (0 = thử được ngay). */
   retryAfterMs(): number {
-    return Math.max(0, this.blockedUntil - this.now())
+    return Math.max(0, this.blockedUntil() - this.now())
+  }
+
+  private failures(): number {
+    const n = Number(this.store.get(KEY_FAILURES) ?? 0)
+    return Number.isInteger(n) && n > 0 ? n : 0
+  }
+
+  private blockedUntil(): number {
+    const t = Number(this.store.get(KEY_BLOCKED_UNTIL) ?? 0)
+    if (!Number.isFinite(t) || t <= 0) return 0
+    // Đồng hồ máy bị lùi: không chờ quá mức dài nhất tính từ bây giờ (ghi lại mốc đã rút ngắn).
+    const latest = this.now() + RETRY_DELAY_MS
+    if (t <= latest) return t
+    this.store.set(KEY_BLOCKED_UNTIL, String(latest))
+    return latest
   }
 
   /** Tạo kho lần đầu với mật khẩu chính đã kiểm tra độ dài, và mở khóa luôn. */
@@ -169,12 +194,14 @@ export class Vault {
     try {
       const dek = await this.unwrap(password)
       if (!dek) {
-        this.failures += 1
-        if (this.failures >= FREE_ATTEMPTS) this.blockedUntil = this.now() + RETRY_DELAY_MS
+        const failures = this.failures() + 1
+        this.store.set(KEY_FAILURES, String(failures))
+        const delay = retryDelayAfter(failures)
+        if (delay > 0) this.store.set(KEY_BLOCKED_UNTIL, String(this.now() + delay))
         return null
       }
-      this.failures = 0
-      this.blockedUntil = 0
+      if (this.failures() > 0) this.store.set(KEY_FAILURES, '0')
+      if ((this.store.get(KEY_BLOCKED_UNTIL) ?? '0') !== '0') this.store.set(KEY_BLOCKED_UNTIL, '0')
       return dek
     } finally {
       this.busy = false

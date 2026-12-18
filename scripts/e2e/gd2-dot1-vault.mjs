@@ -155,7 +155,7 @@ check(
   ),
 )
 
-// Sai 5 lần thì phải chờ.
+// Sai 5 lần thì phải chờ 1 phút.
 const pw = lockForm.getByLabel('Mật khẩu chính', { exact: true })
 for (let i = 0; i < 5; i++) {
   await pw.fill('sai-mat-khau-' + i)
@@ -170,7 +170,7 @@ check(
   await lockForm.getByRole('button', { name: 'Mở khóa' }).isDisabled(),
 )
 await page.waitForFunction(() => !document.querySelector('.lock-form button')?.disabled, null, {
-  timeout: 40000,
+  timeout: 75000,
 })
 await passVault(page)
 check('right password unlocks after the wait', true)

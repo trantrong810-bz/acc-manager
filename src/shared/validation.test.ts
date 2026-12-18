@@ -14,6 +14,7 @@ import {
   validateTags,
   validateNotes,
   validateMasterPassword,
+  isMasterPassword,
   validateTotpSecret,
   validateSecretsPatch,
   validateCopyField,
@@ -185,10 +186,20 @@ describe('notes and tags', () => {
 })
 
 describe('vault input', () => {
-  it('master password: 8–1024 characters, kept as typed', () => {
-    expect(validateMasterPassword(' 12345678 ')).toBe(' 12345678 ')
-    expect(() => validateMasterPassword('1234567')).toThrow(/at least 8/)
-    expect(() => validateMasterPassword('x'.repeat(1025))).toThrow(/at most/)
+  it('master password: exactly 6 digits', () => {
+    expect(validateMasterPassword('012345')).toBe('012345')
+    for (const bad of [
+      '12345',
+      '1234567',
+      ' 123456',
+      '12345a',
+      '１２３４５６',
+      'mat-khau-chinh',
+      42,
+    ])
+      expect(() => validateMasterPassword(bad)).toThrow(/6 digits|string/)
+    expect(isMasterPassword('987654')).toBe(true)
+    expect(isMasterPassword('98765')).toBe(false)
   })
   it('2FA key: base32 or an otpauth link, normalized', () => {
     expect(validateTotpSecret('jbsw y3dp-ehpk 3pxp====')).toBe('JBSWY3DPEHPK3PXP')

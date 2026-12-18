@@ -2,6 +2,9 @@ import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { VaultStatus } from '../../../shared/types'
 
+/** Mật khẩu chính: đúng 6 chữ số (giống `validateMasterPassword` ở main). */
+const SIX_DIGITS = /^\d{6}$/
+
 export interface LockScreenProps {
   /** `setup`, `locked` hoặc `pin` (App không hiện màn này khi `unlocked`). */
   status: VaultStatus
@@ -22,7 +25,7 @@ type PinMode = 'pin' | 'names' | 'master'
  * - Bọc ngoài: <main className="lock-screen"><form className="lock-form" …>, tiêu đề <h1>.
  * - `setup`: tiêu đề t('lock.setupTitle'), đoạn t('lock.setupHint') và t('lock.setupWarning'),
  *   hai ô type="password" có nhãn t('lock.password') và t('lock.confirm'), nút submit t('lock.create').
- *   Kiểm tra trước khi gọi onSetup: < 8 ký tự → lỗi t('lock.tooShort'); hai ô khác nhau → t('lock.mismatch').
+ *   Kiểm tra trước khi gọi onSetup: không đúng 6 chữ số → lỗi t('lock.tooShort'); hai ô khác nhau → t('lock.mismatch').
  * - `locked`: tiêu đề t('lock.unlockTitle'), một ô type="password" nhãn t('lock.password'),
  *   nút submit t('lock.unlock'). onUnlock trả về vẫn `locked` → lỗi t('lock.wrong'), xóa ô, focus lại ô.
  *   `retryAfterMs` > 0 (từ props hoặc kết quả onUnlock) → lỗi t('lock.wait', { seconds: làm tròn lên })
@@ -111,7 +114,7 @@ export function LockScreen({
     if (busy || waiting) return
     setError(null)
     if (isSetup) {
-      if (password.length < 8) {
+      if (!SIX_DIGITS.test(password)) {
         setError(t('lock.tooShort'))
         return
       }
@@ -212,6 +215,8 @@ export function LockScreen({
               id="lock-password"
               ref={passwordRef}
               type="password"
+              inputMode="numeric"
+              maxLength={6}
               autoComplete="off"
               autoFocus
               value={password}
@@ -221,6 +226,8 @@ export function LockScreen({
             <input
               id="lock-confirm"
               type="password"
+              inputMode="numeric"
+              maxLength={6}
               autoComplete="off"
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}

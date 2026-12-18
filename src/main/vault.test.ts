@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_KDF,
+  FIRST_RETRY_DELAY_MS,
   FREE_ATTEMPTS,
   open,
   RETRY_DELAY_MS,
+  retryDelayAfter,
   seal,
   Vault,
   type VaultStore,
@@ -62,20 +64,61 @@ describe('Vault', () => {
     await expect(again.setup('khac-nua-nhe')).rejects.toThrow(/already/)
   })
 
-  it('makes the user wait after 5 wrong passwords in a row', async () => {
+  it('waits 1 minute after 5 wrong in a row, then 5 minutes per further 5 wrong', () => {
+    expect([1, 4, 5, 6, 9, 10, 15, 20].map(retryDelayAfter)).toEqual([
+      0,
+      0,
+      FIRST_RETRY_DELAY_MS,
+      0,
+      0,
+      RETRY_DELAY_MS,
+      RETRY_DELAY_MS,
+      RETRY_DELAY_MS,
+    ])
+    expect(FIRST_RETRY_DELAY_MS).toBe(60_000)
+    expect(RETRY_DELAY_MS).toBe(300_000)
+  })
+
+  it('makes the user wait after wrong passwords, and remembers it across app restarts', async () => {
     let now = 1_000_000
-    const vault = new Vault(memoryStore(), { kdf: FAST, now: () => now })
-    await vault.setup('mat-khau-chinh')
+    const store = memoryStore()
+    const vault = new Vault(store, { kdf: FAST, now: () => now })
+    await vault.setup('123456')
     vault.lock()
-    for (let i = 0; i < FREE_ATTEMPTS; i++) expect(await vault.unlock('sai')).toBe(false)
-    expect(vault.retryAfterMs()).toBe(RETRY_DELAY_MS)
-    // Trong lúc chờ, kể cả mật khẩu đúng cũng không được thử.
-    expect(await vault.unlock('mat-khau-chinh')).toBe(false)
+    for (let i = 0; i < FREE_ATTEMPTS; i++) expect(await vault.unlock('000000')).toBe(false)
+    expect(vault.retryAfterMs()).toBe(FIRST_RETRY_DELAY_MS)
+    // Trong lúc chờ, kể cả mật khẩu đúng cũng không được thử, và không tính thêm lần sai.
+    expect(await vault.unlock('123456')).toBe(false)
+
+    // Mở lại app: vẫn phải chờ, bộ đếm còn nguyên.
+    const restarted = new Vault(store, { kdf: FAST, now: () => now })
+    expect(restarted.retryAfterMs()).toBe(FIRST_RETRY_DELAY_MS)
+    now += FIRST_RETRY_DELAY_MS
+    expect(restarted.retryAfterMs()).toBe(0)
+    for (let i = 0; i < FREE_ATTEMPTS - 1; i++) {
+      expect(await restarted.unlock('000000')).toBe(false)
+      expect(restarted.retryAfterMs()).toBe(0)
+    }
+    expect(await restarted.unlock('000000')).toBe(false)
+    expect(restarted.retryAfterMs()).toBe(RETRY_DELAY_MS)
+
     now += RETRY_DELAY_MS
-    expect(vault.retryAfterMs()).toBe(0)
-    expect(await vault.unlock('mat-khau-chinh')).toBe(true)
-    vault.lock()
-    expect(await vault.unlock('sai')).toBe(false)
+    expect(await restarted.unlock('123456')).toBe(true)
+    restarted.lock()
+    // Đúng một lần thì bộ đếm về 0.
+    expect(await restarted.unlock('000000')).toBe(false)
+    expect(restarted.retryAfterMs()).toBe(0)
+    expect(store.data.get('vault.failures')).toBe('1')
+  })
+
+  it('does not wait longer than the longest delay when the clock goes backwards', async () => {
+    let now = 10_000_000
+    const store = memoryStore()
+    const vault = new Vault(store, { kdf: FAST, now: () => now })
+    await vault.setup('123456')
+    store.set('vault.blockedUntil', String(now + 24 * 3600_000))
+    expect(vault.retryAfterMs()).toBe(RETRY_DELAY_MS)
+    now += RETRY_DELAY_MS
     expect(vault.retryAfterMs()).toBe(0)
   })
 
@@ -103,7 +146,7 @@ describe('Vault', () => {
     for (let i = 0; i < FREE_ATTEMPTS; i++) expect(await vault.verify('sai')).toBe(false)
     expect(vault.isUnlocked()).toBe(true)
     expect(await vault.verify('mat-khau-chinh')).toBe(false)
-    now += RETRY_DELAY_MS
+    now += FIRST_RETRY_DELAY_MS
     expect(await vault.verify('mat-khau-chinh')).toBe(true)
   })
 

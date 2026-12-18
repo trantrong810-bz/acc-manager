@@ -85,7 +85,7 @@ Giới hạn thật là RAM, không phải xung đột. Máy 8–16 GB chạy đ
 ## 5. Bảo mật dữ liệu
 
 Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa bằng một mật khẩu chính.
-- Mở app phải nhập mật khẩu chính; tự khóa sau 15 phút không dùng (chỉnh được).
+- Mở app phải nhập mật khẩu chính (đúng 6 chữ số; sai 5 lần chờ 1 phút, thêm 5 lần chờ 5 phút); tự khóa sau 15 phút không dùng (chỉnh được).
 - Mật khẩu tài khoản và 2FA mã hóa AES-256-GCM, khóa sinh từ mật khẩu chính bằng Argon2id.
 - Thư mục profile (cookie) được Chromium bảo vệ bằng Windows DPAPI; nên bật BitLocker.
 - Quên mật khẩu chính thì không khôi phục được mật khẩu đã lưu; app nhắc tạo sao lưu mã hóa.

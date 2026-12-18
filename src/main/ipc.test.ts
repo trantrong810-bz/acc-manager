@@ -272,7 +272,7 @@ describe('update channels', () => {
 
   it('validate vault and secret input before reaching security', () => {
     const { call, security } = setup()
-    expect(() => call(IPC.vaultSetup, 'app://ok', 'short')).toThrow(/at least 8/)
+    expect(() => call(IPC.vaultSetup, 'app://ok', 'mat-khau-dai')).toThrow(/6 digits/)
     expect(() => call(IPC.vaultSetup, 'app://ok', 123)).toThrow()
     expect(() => call(IPC.vaultUnlock, 'app://ok', 'x'.repeat(2000))).toThrow(/too long/)
     expect(() => call(IPC.vaultChangePassword, 'app://ok', 'old', 'short')).toThrow(/newPassword/)
@@ -286,8 +286,8 @@ describe('update channels', () => {
     expect(security.setSecrets).not.toHaveBeenCalled()
     expect(security.copy).not.toHaveBeenCalled()
 
-    call(IPC.vaultSetup, 'app://ok', ' long enough ')
-    expect(security.setup).toHaveBeenCalledWith(' long enough ')
+    call(IPC.vaultSetup, 'app://ok', '013579')
+    expect(security.setup).toHaveBeenCalledWith('013579')
     call(IPC.accountsSetSecrets, 'app://ok', 3, {
       password: 'p@ss',
       totpSecret: 'jbsw y3dp ehpk 3pxp',
