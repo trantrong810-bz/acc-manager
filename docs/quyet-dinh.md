@@ -23,7 +23,9 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | Thêm **MCP server** để Claude và AI agent khác điều khiển app, làm ngay trong **giai đoạn 1**: quản lý loại/tài khoản, mở/đóng/chuyển tab, đọc chữ và ảnh chụp trang. Tắt mặc định, bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký, khóa theo PIN (GĐ 2). Thao tác trên trang (bấm, gõ) để sau. Giai đoạn 1 thành ~9–10 ngày. |
 | 2026-12-18 | Toàn bộ tài liệu lưu trong repo này để tiếp tục được từ bất kỳ tài khoản Claude nào. |
 | 2026-12-18 | Theo **quy định Git chuyên nghiệp** trong `docs/quy-dinh-git.md` (nhánh `<loại>/<mô-tả>`, Conventional Commits, PR squash, CI, SemVer). |
-| 2026-12-18 | **Changelog** viết theo góc nhìn người dùng, tiếng Việt, và **luôn do ChatGPT soạn** (trên Chrome của chủ dự án) theo `docs/prompts/changelog-chatgpt.md`; Claude chỉ đối chiếu rồi commit. |
+| 2026-12-18 | **Changelog** viết theo góc nhìn người dùng, tiếng Việt, và **luôn do ChatGPT soạn** (trên Chrome của chủ dự án) theo `docs/prompts/release-notes-chatgpt.md`; Claude chỉ đối chiếu rồi commit. |
+| 2026-12-18 | **Tách hai file**: `CHANGELOG.md` cho dev (kỹ thuật, có số PR, ChatGPT soạn theo `docs/prompts/changelog-dev-chatgpt.md`) và `RELEASE_NOTES.md` cho người dùng (lời thường, ChatGPT soạn như trên). Thay cho quyết định "changelog góc nhìn người dùng" ở dòng trên. |
+| 2026-12-18 | **Đánh phiên bản sau mỗi lần merge**: mỗi PR gộp vào `main` tăng số (trước `v0.1.0` tăng PATCH, sau đó `feat` tăng MINOR), gắn tag và tạo GitHub Release. Bắt đầu từ `v0.0.1`. Cách làm ở `docs/quy-dinh-git.md` mục 5. |
 | 2026-12-18 | Claude **tự tạo và tự gộp PR**, không cần hỏi chủ dự án (điều kiện trong `docs/quy-dinh-git.md`). |
 | 2026-12-18 | DeepSeek chạy **trên cloud**: khóa trong biến môi trường của environment, host `api.deepseek.com` được cho phép. Claude tự giao việc, chủ dự án chỉ xác nhận. |
 | 2026-12-18 | **Ưu tiên làm trên máy chủ dự án** (Remote Control trong `D:\dev\acc-manager`), cloud là dự phòng; yêu cầu: điều khiển được từ điện thoại và đổi tài khoản Claude bất cứ lúc nào. |

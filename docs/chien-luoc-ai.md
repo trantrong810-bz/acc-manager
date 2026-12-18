@@ -98,11 +98,11 @@ Bài học đợt 2: chạy V4-Pro, kiểu "mỗi task một subagent + subagent
 6. Chạy **ngoài giờ cao điểm** của DeepSeek khi được (giờ cao điểm giá gấp đôi: 8h–11h và 13h–17h thứ 2–6, giờ Việt Nam, theo trang giá DeepSeek ngày 2026-12-18).
 7. Ghi số dư trước và sau mỗi đợt (`GET https://api.deepseek.com/user/balance`) và token từng lần gọi (script ghi vào `%TEMP%\ds-usage.csv`: cache hit, miss, output) vào báo cáo đợt, để chủ dự án thấy chi phí thật.
 
-## 6. Git và changelog
+## 6. Git, changelog và ghi chú phát hành
 
 - Mọi bên theo `docs/quy-dinh-git.md`: nhánh `<loại>/<mô-tả>`, Conventional Commits tiếng Anh, PR squash, CI bắt buộc xanh.
 - DeepSeek điền mục "Ghi chú cho người dùng" trong mô tả PR.
-- Changelog do **ChatGPT** soạn (đỡ token cho Claude), theo `docs/prompts/changelog-chatgpt.md`. Cách chạy: Claude điều khiển ChatGPT trên Chrome của chủ dự án bằng Claude in Chrome (gõ prompt thành một dòng, đọc kết quả dạng chữ). Claude chỉ đối chiếu bản nháp với danh sách PR rồi commit.
+- `CHANGELOG.md` (cho dev) và `RELEASE_NOTES.md` (cho người dùng) đều do **ChatGPT** soạn (đỡ token cho Claude), theo `docs/prompts/changelog-dev-chatgpt.md` và `docs/prompts/release-notes-chatgpt.md`. Cách chạy: Claude điều khiển ChatGPT trên Chrome của chủ dự án bằng Claude in Chrome (gõ prompt thành một dòng, đọc kết quả dạng chữ). Claude chỉ đối chiếu bản nháp với danh sách PR rồi commit.
 
 ## 7. An toàn
 
