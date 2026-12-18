@@ -24,6 +24,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | Toàn bộ tài liệu lưu trong repo này để tiếp tục được từ bất kỳ tài khoản Claude nào. |
 | 2026-12-18 | Theo **quy định Git chuyên nghiệp** trong `docs/quy-dinh-git.md` (nhánh `<loại>/<mô-tả>`, Conventional Commits, PR squash, CI, SemVer). |
 | 2026-12-18 | **Changelog** viết theo góc nhìn người dùng, tiếng Việt, và **luôn do ChatGPT soạn** (trên Chrome của chủ dự án) theo `docs/prompts/changelog-chatgpt.md`; Claude chỉ đối chiếu rồi commit. |
+| 2026-12-18 | Claude **tự tạo và tự gộp PR**, không cần hỏi chủ dự án (điều kiện trong `docs/quy-dinh-git.md`). |
 | 2026-12-18 | *Đề xuất, chờ duyệt:* chia việc Claude / DeepSeek / Superpowers / code-graph theo `docs/chien-luoc-ai.md`. |
 
 ## Ngoài phạm vi
