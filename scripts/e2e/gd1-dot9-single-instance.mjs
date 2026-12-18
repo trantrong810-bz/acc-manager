@@ -1,0 +1,82 @@
+/* global window */
+// Rà soát cuối giai đoạn 1 (đợt 9): chỉ một app chạy trên một thư mục dữ liệu (mở lần hai thì thoát
+// ngay, cửa sổ cũ được đưa lên), và đóng cửa sổ chính thì popup đăng nhập cũng đóng, app thoát hẳn.
+// Thư mục dữ liệu tạm, trang thử trên 127.0.0.1; không đăng nhập trang thật.
+// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd1-dot9-single-instance.mjs
+import { _electron as electron } from 'playwright-core'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+const repo = resolve(import.meta.dirname, '../..')
+const exe = join(repo, 'node_modules/electron/dist/electron.exe')
+const dir = mkdtempSync(join(tmpdir(), 'accmgr-r9-'))
+const env = { ...process.env }
+delete env.ELECTRON_RENDERER_URL
+delete env.ELECTRON_RUN_AS_NODE
+let bad = 0
+const check = (n, ok, d = '') => {
+  if (!ok) bad++
+  console.log(ok ? 'PASS' : 'FAIL', n, d)
+}
+const site = createServer((q, r) => {
+  r.setHeader('Content-Type', 'text/html')
+  r.end('<title>t</title>ok ' + q.url)
+})
+await new Promise((r) => site.listen(0, '127.0.0.1', r))
+const app = await electron.launch({
+  executablePath: exe,
+  args: [repo, `--user-data-dir=${dir}`],
+  env,
+})
+const page = await app.firstWindow()
+await page.waitForSelector('.sidebar-content')
+await page.evaluate(async (port) => {
+  const t = await window.api.createAccountType({
+    name: 'T',
+    homeUrl: `http://127.0.0.1:${port}/home`,
+    color: null,
+  })
+  const a = await window.api.createAccount({ typeId: t.id, label: 'A', username: null })
+  await window.api.openTab(a.id)
+  return a.id
+}, site.address().port)
+await page.waitForTimeout(1500)
+// Mở lần hai cùng thư mục dữ liệu: phải thoát ngay.
+const t0 = Date.now()
+const second = spawnSync(exe, [repo, `--user-data-dir=${dir}`], { env, timeout: 20000 })
+check(
+  'second instance exits',
+  second.status === 0 && Date.now() - t0 < 20000,
+  `status=${second.status} ${Date.now() - t0}ms`,
+)
+check(
+  'still one main window',
+  (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)) === 1,
+)
+// Popup từ tab.
+await app.evaluate(({ webContents }, port) => {
+  const wc = webContents.getAllWebContents().find((w) => w.getURL().includes('/home'))
+  return wc.executeJavaScript(
+    `window.open('http://127.0.0.1:${port}/popup','_blank','width=400,height=400'); 1`,
+    true,
+  )
+}, site.address().port)
+await page.waitForTimeout(1500)
+check(
+  'popup opened',
+  (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)) === 2,
+)
+const proc = app.process()
+const exited = new Promise((r) => proc.once('exit', () => r(true)))
+await app.evaluate(({ BrowserWindow }) =>
+  BrowserWindow.getAllWindows()
+    .find((w) => w.getTitle() !== 't' && !w.webContents.getURL().includes('/popup'))
+    .close(),
+)
+const gone = await Promise.race([exited, new Promise((r) => setTimeout(() => r(false), 10000))])
+check('closing the main window closes the popup and quits', gone === true)
+site.close()
+console.log(bad ? `${bad} FAILED` : 'ALL PASSED')
+process.exit(bad ? 1 : 0)

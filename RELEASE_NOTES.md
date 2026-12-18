@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.4.1 — 2026-12-18
+
+- Ngăn mở nhiều cửa sổ AccManager cùng lúc trên cùng dữ liệu, tránh nguy cơ làm hỏng phiên đăng nhập. Nếu mở app lần nữa, cửa sổ đang chạy sẽ được đưa lên trước.
+
 ## 0.4.0 — 2026-12-18
 
 - Kết nối Claude Desktop trực tiếp với acc-manager mà không cần cài thêm công cụ hoặc nhập mã truy cập vào file cấu hình.

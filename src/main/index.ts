@@ -56,9 +56,14 @@ function createWindow(): BrowserWindow {
 // `AccManager.exe --mcp-stdio`: chỉ làm cầu nối cho Claude Desktop, không mở cửa sổ.
 const STDIO_BRIDGE = isStdioBridge(process.argv)
 if (STDIO_BRIDGE) startStdioBridge()
+// Chỉ một app chạy trên một thư mục dữ liệu: hai bản cùng ghi data.db và hồ sơ trình duyệt thì
+// hỏng phiên đăng nhập, và bản thứ hai không chạy được MCP. Mở lần nữa thì đưa cửa sổ cũ lên.
+// Cầu nối stdio không giữ khóa này (nó chạy song song với app).
+const PRIMARY = STDIO_BRIDGE || app.requestSingleInstanceLock()
+if (!PRIMARY) app.quit()
 
 void app.whenReady().then(() => {
-  if (STDIO_BRIDGE) return
+  if (STDIO_BRIDGE || !PRIMARY) return
   mkdirSync(app.getPath('userData'), { recursive: true })
   const dbPath = join(app.getPath('userData'), 'data.db')
   const freshInstall = !existsSync(dbPath)
@@ -69,6 +74,12 @@ void app.whenReady().then(() => {
   app.userAgentFallback = cleanUserAgent(app.userAgentFallback, appName)
 
   const win = createWindow()
+  app.on('second-instance', () => {
+    if (win.isDestroyed()) return
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+  })
   const tabs = new TabManager({
     host: {
       addView: (view) => win.contentView.addChildView(view as WebContentsView),
