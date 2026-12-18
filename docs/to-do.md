@@ -4,7 +4,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Ưu tiên cao nhất (chủ dự án, 2026-12-19)
 
-- [ ] **Thêm skill giao diện** (ví dụ `.claude/skills/` trong repo) để Claude và agent làm giao diện app đẹp, nhất quán hơn.
+Đã xong cả 3 việc (loại Facebook/Muse có sẵn 0.9.0, mật khẩu chính 6 số 0.10.0, skill giao diện `.claude/skills/tabby-ui/`).
 
 ## Tiếp theo
 

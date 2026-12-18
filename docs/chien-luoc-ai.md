@@ -97,6 +97,7 @@ Bài học đợt 2: chạy V4-Pro, kiểu "mỗi task một subagent + subagent
    - Mỗi task tối đa 3 lần gọi, đều bằng `deepseek-flash`, trần 150.000 token; quá thì dừng, Claude làm nốt. `--dry-run` in ra đúng phần sẽ gửi để kiểm tra.
    - Script từ chối ghi file ngoài `--write`, ngoài repo, hoặc file chỉ Claude được sửa. Khóa đọc từ `.env`, không in ra.
    - Vì vậy mỗi task trong kế hoạch **phải ghi rõ** danh sách file được sửa, file cần đọc và file test.
+   - Task giao diện (`src/renderer/`): thêm `.claude/skills/tabby-ui/SKILL.md` vào `--read` để DeepSeek theo đúng token và mẫu component.
 5. Model `deepseek-flash`. Task hỏng (kiểm tra đỏ) → chạy lại 1 lần với lỗi đính kèm → vẫn hỏng thì Claude làm. Không dùng `deepseek-v4-pro`.
 6. Chạy **ngoài giờ cao điểm** của DeepSeek khi được (giờ cao điểm giá gấp đôi: 8h–11h và 13h–17h thứ 2–6, giờ Việt Nam, theo trang giá DeepSeek ngày 2026-12-18).
 7. Ghi số dư trước và sau mỗi đợt (`GET https://api.deepseek.com/user/balance`) và token từng lần gọi (script ghi vào `%TEMP%\ds-usage.csv`: cache hit, miss, output) vào báo cáo đợt, để chủ dự án thấy chi phí thật.
