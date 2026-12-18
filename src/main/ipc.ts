@@ -20,6 +20,8 @@ import {
   validateAutoLockMinutes,
   validateSecretsPatch,
   validateCopyField,
+  validatePin,
+  validateUsernameAttempt,
 } from '../shared/validation'
 import type { Security } from './security'
 import type { TabManager } from './tabs'
@@ -74,6 +76,11 @@ export type SecurityController = Pick<
   | 'lock'
   | 'changePassword'
   | 'setAutoLockMinutes'
+  | 'unlockWithPin'
+  | 'unlockWithUsernames'
+  | 'setPin'
+  | 'clearPin'
+  | 'setUsernameUnlock'
   | 'setSecrets'
   | 'copy'
   | 'totp'
@@ -184,6 +191,19 @@ export function registerIpc(
   )
   handle(IPC.vaultSetAutoLock, (minutes) =>
     security.setAutoLockMinutes(validateAutoLockMinutes(minutes)),
+  )
+  handle(IPC.vaultUnlockPin, (pin) => security.unlockWithPin(validatePin(pin)))
+  handle(IPC.vaultUnlockUsernames, (names) =>
+    security.unlockWithUsernames(validateUsernameAttempt(names)),
+  )
+  handle(IPC.vaultSetPin, (masterPassword, pin) =>
+    security.setPin(validatePasswordAttempt(masterPassword), validatePin(pin)),
+  )
+  handle(IPC.vaultClearPin, (masterPassword) =>
+    security.clearPin(validatePasswordAttempt(masterPassword)),
+  )
+  handle(IPC.vaultSetUsernameUnlock, (enabled) =>
+    security.setUsernameUnlock(validateBoolean(enabled)),
   )
   handle(IPC.accountsSetSecrets, (id, patch) =>
     security.setSecrets(validateId(id), validateSecretsPatch(patch)),

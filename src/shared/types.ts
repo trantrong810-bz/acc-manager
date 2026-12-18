@@ -158,14 +158,24 @@ export interface TotpCode {
 }
 
 /**
- * Trạng thái kho mã hóa.
+ * Trạng thái khóa app.
  * - `setup`: chưa có mật khẩu chính (lần đầu mở app).
  * - `locked`: phải nhập mật khẩu chính. `retryAfterMs` > 0 khi sai nhiều lần, phải chờ.
+ * - `pin`: khóa tạm (khóa vẫn trong bộ nhớ): mở bằng PIN, 3 tên đăng nhập hoặc mật khẩu chính.
+ *   Sai 5 lần liên tiếp → `locked`.
  * - `unlocked`: đang dùng.
  */
 export interface VaultStatus {
-  state: 'setup' | 'locked' | 'unlocked'
+  state: 'setup' | 'locked' | 'pin' | 'unlocked'
   retryAfterMs: number
   /** Tự khóa sau N phút máy không được dùng; 0 = tắt. */
   autoLockMinutes: number
+  /** Đã đặt PIN (khóa app sẽ là khóa tạm bằng PIN). */
+  pinSet: boolean
+  /** Công tắc "mở bằng 3 tên đăng nhập" (mặc định bật). */
+  usernameUnlock: boolean
+  /** Khi `pin`: mở bằng 3 tên được không (công tắc bật và có ít nhất 3 tên đăng nhập khác nhau). */
+  usernameUnlockAvailable: boolean
+  /** Khi `pin`: còn bao nhiêu lần thử trước khi phải nhập mật khẩu chính. */
+  attemptsLeft: number
 }

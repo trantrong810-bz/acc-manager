@@ -1,5 +1,20 @@
 import { vi } from 'vitest'
 import type { AppApi } from '../../shared/ipc-contract'
+import type { VaultStatus } from '../../shared/types'
+
+/** VaultStatus mẫu cho test (mặc định: đã mở khóa, chưa đặt PIN). */
+export function vaultStatus(patch: Partial<VaultStatus> = {}): VaultStatus {
+  return {
+    state: 'unlocked',
+    retryAfterMs: 0,
+    autoLockMinutes: 15,
+    pinSet: false,
+    usernameUnlock: true,
+    usernameUnlockAvailable: false,
+    attemptsLeft: 5,
+    ...patch,
+  }
+}
 
 /** `window.api` giả cho test: mọi hàm là vi.fn, mặc định trả dữ liệu rỗng. */
 export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
@@ -49,15 +64,18 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     installUpdate: vi.fn().mockResolvedValue(undefined),
     getWhatsNew: vi.fn().mockResolvedValue(null),
     dismissWhatsNew: vi.fn().mockResolvedValue(undefined),
-    getVaultStatus: vi
-      .fn()
-      .mockResolvedValue({ state: 'unlocked', retryAfterMs: 0, autoLockMinutes: 15 }),
+    getVaultStatus: vi.fn().mockResolvedValue(vaultStatus()),
     onVaultStatus: vi.fn(() => () => undefined),
     setupVault: vi.fn(),
     unlockVault: vi.fn(),
-    lockVault: vi.fn().mockResolvedValue({ state: 'locked', retryAfterMs: 0, autoLockMinutes: 15 }),
+    lockVault: vi.fn().mockResolvedValue(vaultStatus({ state: 'locked' })),
     changeMasterPassword: vi.fn().mockResolvedValue(true),
     setAutoLockMinutes: vi.fn(),
+    unlockWithPin: vi.fn(),
+    unlockWithUsernames: vi.fn(),
+    setPin: vi.fn().mockResolvedValue(true),
+    clearPin: vi.fn().mockResolvedValue(true),
+    setUsernameUnlock: vi.fn(),
     setAccountSecrets: vi.fn(),
     copyAccountField: vi.fn().mockResolvedValue(undefined),
     getTotpCode: vi.fn().mockResolvedValue({ code: '123456', secondsLeft: 20 }),

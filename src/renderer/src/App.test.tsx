@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
-import { createMockApi } from './test-api'
+import { createMockApi, vaultStatus } from './test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { initI18n } from './i18n'
@@ -234,19 +234,34 @@ describe('App', () => {
     expect(await screen.findByTestId('tab-area')).toBeTruthy()
   })
 
+  it('shows the PIN lock screen while PIN-locked and opens with the PIN', async () => {
+    window.api = createMockApi({
+      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'pin', pinSet: true })),
+      unlockWithPin: vi.fn().mockResolvedValue(vaultStatus()),
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'App đang khóa tạm' })).toBeTruthy()
+    expect(window.api.listAccounts).not.toHaveBeenCalled()
+    await user.type(screen.getByLabelText('PIN 6 số'), '123456{Enter}')
+    expect(window.api.unlockWithPin).toHaveBeenCalledWith('123456')
+    expect(await screen.findByLabelText('Ngôn ngữ')).toBeTruthy()
+  })
+
   it('shows only the lock screen while locked and loads no data', async () => {
     let push: (s: VaultStatus) => void = () => undefined
     window.api = createMockApi({
-      getVaultStatus: vi
-        .fn()
-        .mockResolvedValue({ state: 'locked', retryAfterMs: 0, autoLockMinutes: 15 }),
+      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'locked' })),
       onVaultStatus: vi.fn((listener: (s: VaultStatus) => void) => {
         push = listener
         return () => undefined
       }),
-      unlockVault: vi
-        .fn()
-        .mockResolvedValue({ state: 'unlocked', retryAfterMs: 0, autoLockMinutes: 15 }),
+      unlockVault: vi.fn().mockResolvedValue(vaultStatus({ state: 'unlocked' })),
     })
     const i18n = await initI18n()
     const user = userEvent.setup()
@@ -263,7 +278,7 @@ describe('App', () => {
     expect(await screen.findByLabelText('Ngôn ngữ')).toBeTruthy()
     expect(window.api.listAccounts).toHaveBeenCalled()
     // Tự khóa (main báo) thì quay lại màn khóa.
-    act(() => push({ state: 'locked', retryAfterMs: 0, autoLockMinutes: 15 }))
+    act(() => push(vaultStatus({ state: 'locked' })))
     expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
   })
 

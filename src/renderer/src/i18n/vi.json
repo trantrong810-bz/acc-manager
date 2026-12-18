@@ -163,7 +163,20 @@
     "mismatch": "Hai lần nhập không khớp.",
     "wrong": "Sai mật khẩu chính.",
     "wait": "Sai nhiều lần. Thử lại sau {{seconds}} giây.",
-    "lockNow": "Khóa app"
+    "lockNow": "Khóa app",
+    "pinTitle": "App đang khóa tạm",
+    "pinHint": "Các tab vẫn chạy và nhận tin nhắn. Nhập PIN để mở lại.",
+    "pin": "PIN 6 số",
+    "pinInvalid": "PIN gồm đúng 6 chữ số.",
+    "usePin": "Mở bằng PIN",
+    "useNames": "Mở bằng 3 tên đăng nhập",
+    "useMaster": "Mở bằng mật khẩu chính",
+    "namesHint": "Nhập 3 tên đăng nhập khác nhau đã lưu trong app.",
+    "username1": "Tên đăng nhập 1",
+    "username2": "Tên đăng nhập 2",
+    "username3": "Tên đăng nhập 3",
+    "wrongTries": "Không đúng. Còn {{count}} lần thử.",
+    "tooMany": "Sai 5 lần. Hãy nhập mật khẩu chính."
   },
   "credentials": {
     "label": "Thông tin đăng nhập",
@@ -187,6 +200,22 @@
     "autoLock": "Tự khóa khi máy không dùng (phút, 0 = tắt)",
     "autoLockSave": "Lưu",
     "autoLockSaved": "Đã lưu.",
-    "autoLockInvalid": "Nhập số phút từ 0 đến 1440."
+    "autoLockInvalid": "Nhập số phút từ 0 đến 1440.",
+    "pinTitle": "Khóa tạm bằng PIN",
+    "pinHint": "Có PIN thì nút \"Khóa app\", tự khóa và khóa màn hình Windows chỉ khóa tạm: các tab vẫn chạy, mở lại bằng PIN. Sai 5 lần thì phải nhập mật khẩu chính.",
+    "pinOn": "Đang bật PIN.",
+    "pinOff": "Chưa đặt PIN: khóa app luôn đòi mật khẩu chính.",
+    "pinMaster": "Mật khẩu chính (để xác nhận)",
+    "pinNew": "PIN mới (6 số)",
+    "pinConfirm": "Nhập lại PIN",
+    "pinSet": "Đặt PIN",
+    "pinChange": "Đổi PIN",
+    "pinRemove": "Bỏ PIN",
+    "pinMismatch": "Hai lần nhập PIN không khớp.",
+    "pinSaved": "Đã lưu PIN.",
+    "pinRemoved": "Đã bỏ PIN.",
+    "wrongMaster": "Mật khẩu chính không đúng.",
+    "usernameUnlock": "Cho mở khóa tạm bằng 3 tên đăng nhập đã lưu",
+    "usernameUnlockHint": "Ai biết 3 tên đăng nhập trong app cũng mở được khóa tạm. Tắt nếu máy dùng chung."
   }
 }

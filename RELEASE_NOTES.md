@@ -1,5 +1,15 @@
 # Ghi chú phát hành
 
+## 0.6.0 — 2026-12-18
+
+- Thêm tùy chọn đặt, đổi hoặc bỏ PIN 6 số trong mục Bảo mật; cần xác nhận bằng mật khẩu chính.
+- Khi đã đặt PIN, nút "Khóa app", tự khóa khi máy không hoạt động, khóa màn hình Windows hoặc chế độ ngủ chỉ khóa tạm; các tab vẫn chạy và nhận tin nhắn nhưng app bị che và AI agent không thể điều khiển.
+- Có thể mở khóa tạm bằng PIN 6 số, bằng 3 tên đăng nhập khác nhau đã lưu trong app (không phân biệt chữ hoa, chữ thường) hoặc bằng mật khẩu chính.
+- Hiển thị số lần nhập sai còn lại; nhập sai 5 lần sẽ khóa app hoàn toàn và yêu cầu mật khẩu chính.
+- Cho phép tắt mở khóa bằng 3 tên đăng nhập, phù hợp khi sử dụng máy tính chung.
+- Khi chưa đặt PIN, app vẫn khóa theo cách cũ và yêu cầu mật khẩu chính.
+- Mỗi lần thoát và mở lại app đều phải nhập mật khẩu chính.
+
 ## 0.5.0 — 2026-12-18
 
 - Lần đầu mở app sau khi cập nhật, bạn cần tạo mật khẩu chính tối thiểu 8 ký tự.
