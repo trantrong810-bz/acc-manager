@@ -1,24 +1,5 @@
 # Changelog
 
-## 0.5.0 — 2026-12-18
-
-### Developer
-
-- Add `src/main/vault.ts`: Argon2id (hash-wasm, 64 MiB, 3 passes) wraps a random 32-byte data key; AES-256-GCM blobs `v1.<base64url>` with owner-bound AAD; 30 s delay from the 5th wrong try in a row
-- Add `secrets.ts` (encrypted `password_enc`/`totp_enc` per account), `totp.ts` (RFC 6238), `clipboard.ts` (auto-clear after 30 s), `security.ts` (lock/unlock, idle auto-lock, lock on Windows lock-screen and suspend)
-- DB migration 3: `accounts.notes`, `tags` (JSON), `password_enc`, `totp_enc`; `Account` gains `notes`, `tags`, `hasPassword`, `hasTotp`; SQLite `secure_delete` on
-- IPC `vault:*`, `accounts:setSecrets|copy|totp`; every other channel throws `LockedError` while locked (`IPC_WHEN_LOCKED`); every MCP tool errors while locked (`ToolDeps.isLocked`)
-- MCP token encrypted at rest (`mcp.tokenEnc`, migrated from the 0.4.x plaintext token); server starts after the first unlock; plaintext `mcp.token` for the stdio bridge only while running and unlocked
-- Renderer: lock screen, credential bar, Security screen, account form fields (UI bodies by DeepSeek flash via `scripts/ds-task.mjs`)
-- E2E `scripts/e2e/gd2-dot1-vault.mjs` (24 checks); older e2e pass the lock screen via `scripts/e2e/helpers.mjs` and run on Linux too
-
-### Commits
-
-#### Features
-
-- c9c9b71 feat(security): add master password vault, encrypted secrets and app lock
-- bbc4177 feat(security): finish master password UI, docs and e2e
-
 ## 0.4.1 — 2026-12-18
 
 ### Developer
