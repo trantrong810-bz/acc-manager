@@ -1,0 +1,127 @@
+// Kiểm tra dữ liệu từ renderer trước khi vào main. CHỈ CLAUDE sửa file này.
+import type { AccountPatch, AccountTypePatch, NewAccount, NewAccountType } from './types'
+
+export class ValidationError extends Error {
+  override name = 'ValidationError'
+  constructor(
+    readonly field: string,
+    message: string,
+  ) {
+    super(`${field}: ${message}`)
+  }
+}
+
+const MAX_NAME = 100
+const MAX_USERNAME = 200
+const MAX_QUERY = 100
+const MAX_URL = 2048
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+function onlyKeys(v: Record<string, unknown>, allowed: string[], field: string): void {
+  for (const k of Object.keys(v)) {
+    if (!allowed.includes(k)) throw new ValidationError(field, `unknown key "${k}"`)
+  }
+}
+
+export function validateId(v: unknown, field = 'id'): number {
+  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v <= 0) {
+    throw new ValidationError(field, 'must be a positive integer')
+  }
+  return v
+}
+
+function text(v: unknown, field: string, max: number): string {
+  if (typeof v !== 'string') throw new ValidationError(field, 'must be a string')
+  const s = v.trim()
+  if (s.length === 0) throw new ValidationError(field, 'must not be empty')
+  if (s.length > max) throw new ValidationError(field, `must be at most ${max} characters`)
+  return s
+}
+
+function optionalText(v: unknown, field: string, max: number): string | null {
+  if (v === undefined || v === null) return null
+  if (typeof v !== 'string') throw new ValidationError(field, 'must be a string')
+  const s = v.trim()
+  if (s.length === 0) return null
+  if (s.length > max) throw new ValidationError(field, `must be at most ${max} characters`)
+  return s
+}
+
+/** Chỉ nhận http/https, không có tên đăng nhập/mật khẩu trong URL. Trả URL đã chuẩn hóa. */
+export function validateHomeUrl(v: unknown, field = 'homeUrl'): string {
+  const raw = text(v, field, MAX_URL)
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    throw new ValidationError(field, 'must be a valid URL')
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new ValidationError(field, 'must use http or https')
+  }
+  if (url.username || url.password) throw new ValidationError(field, 'must not contain credentials')
+  return url.toString()
+}
+
+function color(v: unknown, field: string): string | null {
+  if (v === undefined || v === null || v === '') return null
+  if (typeof v !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(v)) {
+    throw new ValidationError(field, 'must look like #RRGGBB')
+  }
+  return v.toLowerCase()
+}
+
+export function validateNewAccountType(v: unknown): Required<NewAccountType> {
+  if (!isRecord(v)) throw new ValidationError('accountType', 'must be an object')
+  onlyKeys(v, ['name', 'homeUrl', 'color'], 'accountType')
+  return {
+    name: text(v['name'], 'name', MAX_NAME),
+    homeUrl: validateHomeUrl(v['homeUrl']),
+    color: color(v['color'], 'color'),
+  }
+}
+
+export function validateAccountTypePatch(v: unknown): AccountTypePatch {
+  if (!isRecord(v)) throw new ValidationError('patch', 'must be an object')
+  onlyKeys(v, ['name', 'homeUrl', 'color'], 'patch')
+  const out: AccountTypePatch = {}
+  if ('name' in v) out.name = text(v['name'], 'name', MAX_NAME)
+  if ('homeUrl' in v) out.homeUrl = validateHomeUrl(v['homeUrl'])
+  if ('color' in v) out.color = color(v['color'], 'color')
+  return out
+}
+
+export function validateNewAccount(v: unknown): Required<NewAccount> {
+  if (!isRecord(v)) throw new ValidationError('account', 'must be an object')
+  onlyKeys(v, ['typeId', 'label', 'username'], 'account')
+  return {
+    typeId: validateId(v['typeId'], 'typeId'),
+    label: text(v['label'], 'label', MAX_NAME),
+    username: optionalText(v['username'], 'username', MAX_USERNAME),
+  }
+}
+
+export function validateAccountPatch(v: unknown): AccountPatch {
+  if (!isRecord(v)) throw new ValidationError('patch', 'must be an object')
+  onlyKeys(v, ['label', 'username'], 'patch')
+  const out: AccountPatch = {}
+  if ('label' in v) out.label = text(v['label'], 'label', MAX_NAME)
+  if ('username' in v) out.username = optionalText(v['username'], 'username', MAX_USERNAME)
+  return out
+}
+
+/** Chuỗi tìm kiếm: cắt khoảng trắng, tối đa 100 ký tự, cho phép rỗng. */
+export function validateQuery(v: unknown): string {
+  if (typeof v !== 'string') throw new ValidationError('query', 'must be a string')
+  const s = v.trim()
+  if (s.length > MAX_QUERY)
+    throw new ValidationError('query', `must be at most ${MAX_QUERY} characters`)
+  return s
+}
+
+export function validateOptionalTypeId(v: unknown): number | undefined {
+  return v === undefined || v === null ? undefined : validateId(v, 'typeId')
+}

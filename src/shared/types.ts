@@ -1,0 +1,39 @@
+// Kiểu dữ liệu dùng chung giữa main, preload và renderer. CHỈ CLAUDE sửa file này.
+
+export interface AccountType {
+  id: number
+  name: string
+  homeUrl: string
+  color: string | null
+  sortOrder: number
+  mcpEnabled: boolean
+  updatedAt: string
+}
+
+export interface Account {
+  id: number
+  typeId: number
+  /** Mã ngẫu nhiên, dùng làm tên partition `persist:acc-<uid>` và khi đồng bộ. Không bao giờ đổi. */
+  uid: string
+  label: string
+  username: string | null
+  sortOrder: number
+  mcpEnabled: boolean
+  updatedAt: string
+}
+
+export interface NewAccountType {
+  name: string
+  homeUrl: string
+  color?: string | null
+}
+
+export type AccountTypePatch = Partial<NewAccountType>
+
+export interface NewAccount {
+  typeId: number
+  label: string
+  username?: string | null
+}
+
+export type AccountPatch = Partial<Omit<NewAccount, 'typeId'>>
