@@ -1,1 +1,24 @@
-"# acc-manager" 
+# acc-manager
+
+App desktop Windows để quản lý và dùng song song nhiều tài khoản internet (Facebook, muse.ai, Gmail…) trong một app duy nhất. Mỗi tài khoản có phiên đăng nhập riêng, không đè lên nhau.
+
+> Trạng thái: **đang lập kế hoạch, chưa viết code app.** Kế hoạch đã chốt, chờ duyệt để bắt đầu giai đoạn 1.
+
+## Tài liệu
+
+| File | Nội dung |
+|---|---|
+| [docs/ke-hoach.md](docs/ke-hoach.md) | Kế hoạch đầy đủ: phạm vi, tính năng, công nghệ, RAM, bảo mật, đồng bộ, lộ trình |
+| [docs/quyet-dinh.md](docs/quyet-dinh.md) | Các quyết định đã chốt (kèm ngày) và những gì đã bỏ |
+| [docs/yeu-cau-goc.md](docs/yeu-cau-goc.md) | Yêu cầu và câu trả lời gốc của chủ dự án |
+| [docs/giai-doan-1.md](docs/giai-doan-1.md) | Kế hoạch chi tiết giai đoạn 1 |
+| [docs/chien-luoc-ai.md](docs/chien-luoc-ai.md) | Chia việc Claude / DeepSeek / Superpowers / code-graph |
+| [docs/quy-dinh-git.md](docs/quy-dinh-git.md) | Quy định nhánh, commit, PR, phiên bản, changelog |
+| [CHANGELOG.md](CHANGELOG.md) | Nhật ký thay đổi cho người dùng (soạn bằng ChatGPT) |
+| [CLAUDE.md](CLAUDE.md) | Hướng dẫn cho Claude (hoặc người mới) tiếp tục dự án |
+
+## Tiếp tục làm việc bằng tài khoản Claude khác
+
+1. Mở Claude Code (web, desktop hoặc CLI) và trỏ vào repo `trantrong810-bz/acc-manager` (hoặc thư mục `D:\dev\acc-manager` sau khi `git pull`).
+2. Claude sẽ tự đọc `CLAUDE.md`; nếu không, bảo: *"Đọc CLAUDE.md và docs/ rồi tiếp tục dự án."*
+3. Mọi quyết định mới hãy ghi vào `docs/quyet-dinh.md` và commit, để lần sau dùng tài khoản nào cũng thấy.

@@ -1,0 +1,77 @@
+# Chiến lược dùng Claude + DeepSeek + Superpowers + Code-graph cho giai đoạn 1
+
+Cập nhật: 2026-12-18 · Trạng thái: đề xuất, chờ chủ dự án duyệt.
+
+Mục tiêu: DeepSeek viết phần lớn code, Claude chỉ làm những việc quyết định chất lượng (thiết kế, phần bảo mật, review), và chất lượng được giữ bằng **kế hoạch chi tiết + test + review theo diff**, không phải bằng việc Claude đọc lại toàn bộ code.
+
+## 1. Nguyên tắc chia việc
+
+| Ai | Làm gì | Vì sao |
+|---|---|---|
+| **Claude** (thread này) | Viết spec + kế hoạch từng đợt (Superpowers `brainstorming`, `writing-plans`); viết trước các *hợp đồng*: kiểu TypeScript, kênh IPC, schema tool MCP; tự viết code nhạy cảm bảo mật; review diff cuối mỗi đợt | Kế hoạch càng cụ thể thì model rẻ làm càng đúng. Lỗi cách ly phiên hay lộ MCP là lỗi đắt nhất |
+| **DeepSeek** (Claude Code chạy trên máy anh, trỏ sang API DeepSeek) | Thực hiện kế hoạch bằng `subagent-driven-development` + `test-driven-development`: viết test trước, viết code, tự chạy lint/typecheck/test tới khi xanh, commit từng task | Phần việc nhiều token nhất (đọc file, sửa, chạy test lặp lại) rơi vào model rẻ |
+| **Code-graph** | Bản đồ code (module, ai gọi ai, ranh giới bảo mật), dựng bằng DeepSeek, cập nhật cuối mỗi đợt | Claude và DeepSeek đọc bản đồ + diff thay vì đọc cả repo |
+
+**File chỉ Claude được sửa** (ghi vào CLAUDE.md để DeepSeek không đụng): `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `tabs.ts`, `src/preload/index.ts`, kiểm tra đầu vào trong `ipc.ts`, `src/main/mcp/server.ts` (token, chỉ nghe 127.0.0.1), lọc quyền trong `mcp/tools.ts`, `mcp/approval.ts`, che dữ liệu trong `mcp/audit.ts`.
+
+## 2. Vòng làm việc mỗi đợt
+
+1. **Claude**: viết `docs/plans/gd1-dot-N.md`. Mỗi task 2–5 phút làm: file nào, hàm/kiểu nào (đã có sẵn chữ ký), test nào phải fail trước, lệnh kiểm tra, điều kiện xong. Claude đẩy kế hoạch + file hợp đồng lên nhánh.
+2. **Anh**: mở cửa sổ DeepSeek (script ở mục 5) trong `D:\dev\acc-manager`, gõ một câu:
+   `Dùng superpowers:subagent-driven-development thực hiện docs/plans/gd1-dot-N.md trên nhánh hiện tại.`
+3. **DeepSeek**: làm từng task theo TDD, mỗi task một commit; không được báo xong nếu `npm run lint && npm run typecheck && npm test` chưa xanh (`verification-before-completion`).
+4. **Claude**: chỉ đọc `git diff` của đợt + bản đồ code-graph, chạy `code-review` mức medium. Lỗi nhỏ: ghi danh sách sửa cho DeepSeek. Lỗi bảo mật/kiến trúc: Claude tự sửa.
+5. Anh chạy thử phần kiểm tra được của đợt (bảng ở mục 3), rồi sang đợt sau.
+
+## 3. Chia đợt cho kế hoạch 10 ngày
+
+| Đợt | Nội dung (theo giai-doan-1.md) | Claude | DeepSeek |
+|---|---|---|---|
+| 1 | Khung electron-vite + React + TS, i18next, lint/test | Kế hoạch, chọn cấu hình strict TS/ESLint/Vitest, `.gitignore` có `.env` | Dựng toàn bộ khung, vi.json/en.json |
+| 2 | SQLite, IPC, CRUD loại/tài khoản, thanh bên | Schema + kiểu + hợp đồng IPC, kiểm tra đầu vào | `db.ts` + test, handler IPC, Sidebar, tìm kiếm |
+| 3–4 | Tab, partition, popup/OAuth, quyền, user agent | **Tự viết** partition, window-open, quyền, UA; test cách ly | TabBar, AddressBar, lùi/tiến/tải lại, đóng tab |
+| 5 | Đo RAM + CSV | Review | `metrics.ts`, MetricsPanel, nút "Mở N tab thử", xuất CSV |
+| 6–7 | MCP server, tool, duyệt xóa, nhật ký | **Tự viết** transport, token, lọc quyền, hộp duyệt, che dữ liệu nhật ký; schema mọi tool | Thân các tool list/create/tab/đọc trang theo schema; màn xem nhật ký |
+| 8 | Cầu nối `--mcp-stdio`, Cài đặt MCP | Review kỹ cầu nối (chuyển token) | Cầu nối, McpSettings, đoạn cấu hình sao chép |
+| 9 | Đóng gói NSIS, hướng dẫn thử | Review lần cuối toàn giai đoạn (`requesting-code-review`) | electron-builder, `huong-dan-thu-gd1.md` |
+
+Code-graph: dựng lần đầu cuối đợt 2 (lúc đã có khung thật), cập nhật cuối đợt 4, 7, 9. Dựng sớm hơn thì không có gì để vẽ.
+
+## 4. Mẹo tiết kiệm token Claude
+
+- Claude không đọc cả file, chỉ đọc diff + bản đồ; không tự chạy vòng lặp test (DeepSeek chạy).
+- Hợp đồng viết trước = DeepSeek ít đoán sai = ít vòng review.
+- Test là "hợp đồng chất lượng": review của Claude tập trung vào test có kiểm đúng điều cần kiểm không.
+- CLAUDE.md ngắn gọn, có mục "file chỉ Claude sửa" và lệnh kiểm tra chuẩn, để cả hai model nạp ít ngữ cảnh.
+- Trao đổi giữa hai bên qua file trong repo (kế hoạch, danh sách sửa) và commit, không qua chat dài.
+
+Ước lượng thô (chưa đo): Claude chiếm khoảng 20–30% token so với để Claude làm hết; sẽ đo lại sau đợt 1–2 và chỉnh tỉ lệ.
+
+## 5. Chạy DeepSeek trên máy anh
+
+DeepSeek có cổng tương thích API Anthropic, nên Claude Code + Superpowers chạy nguyên vẹn chỉ bằng biến môi trường. Script `D:\dev\deepseek-claude.ps1` (đặt ngoài repo):
+
+```powershell
+# Đọc DEEPSEEK_API_KEY từ D:\dev\acc-manager\.env, mở Claude Code chạy bằng DeepSeek
+$line = Get-Content D:\dev\acc-manager\.env | Where-Object { $_ -match '^DEEPSEEK_API_KEY=' }
+$env:ANTHROPIC_AUTH_TOKEN = $line -replace '^DEEPSEEK_API_KEY=', ''
+$env:ANTHROPIC_BASE_URL  = 'https://api.deepseek.com/anthropic'
+$env:ANTHROPIC_MODEL     = '<model DeepSeek mạnh nhất, theo tài liệu DeepSeek>'
+$env:ANTHROPIC_SMALL_FAST_MODEL = '<model DeepSeek nhanh/rẻ>'
+Set-Location D:\dev\acc-manager
+claude
+```
+
+Tên model lấy đúng từ trang hướng dẫn Anthropic API của DeepSeek khi cài, vì tên thay đổi theo phiên bản.
+
+## 6. Git và changelog
+
+- Mọi bên theo `docs/quy-dinh-git.md`: nhánh `<loại>/<mô-tả>`, Conventional Commits tiếng Anh, PR squash, CI bắt buộc xanh.
+- DeepSeek điền mục "Ghi chú cho người dùng" trong mô tả PR.
+- Changelog do **ChatGPT** soạn (đỡ token cho Claude), theo `docs/prompts/changelog-chatgpt.md`. Cách chạy: Claude điều khiển ChatGPT trên Chrome của anh bằng Claude in Chrome, chỉ đọc chữ, không chụp màn hình; nếu Chrome không kết nối được thì anh tự dán prompt. Claude chỉ đối chiếu bản nháp với danh sách PR rồi commit.
+
+## 7. An toàn
+
+- `.env` phải có trong `.gitignore` (kiểm tra ở đợt 1). Không ai copy khóa ra ngoài máy anh.
+- Code gửi sang máy chủ DeepSeek. Không đưa dữ liệu thật (cookie, tên đăng nhập, file `data.db`) vào phiên DeepSeek; test dùng dữ liệu giả.
+- DeepSeek không được sửa các file trong danh sách "chỉ Claude"; nếu diff có đụng, Claude từ chối đợt đó.

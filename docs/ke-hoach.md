@@ -1,0 +1,135 @@
+# Kế hoạch app Windows quản lý nhiều tài khoản
+
+Cập nhật: 2026-12-18 · Chủ dự án: Trọng Trần
+Bản gốc (Claude Doc): https://claude.ai/artifact/8uWBJUPGTJQqiXeTwx1MC5 — file này là bản sao đầy đủ để không phụ thuộc tài khoản Claude.
+
+## 1. Mục tiêu và phạm vi
+
+Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là một "hồ sơ" riêng với cookie, bộ nhớ và phiên đăng nhập tách biệt hoàn toàn. Nhờ vậy có thể mở 100 tài khoản Facebook và 100 tài khoản Muse (và sau này dễ dàng thêm các loại tài khoản khác) cùng lúc trong các tab, dùng y như trên trình duyệt mà các tài khoản không đăng xuất hay đè lên nhau.
+
+- **Quy mô:** nhiều loại tài khoản (Facebook, Muse.ai, Gmail…), tổng dưới 1000 tài khoản; 20–40 tài khoản chạy cùng lúc để nhận tin nhắn, phần còn lại chỉ mở khi bấm vào.
+- **Máy dùng:** Windows 11, RAM 8–16 GB; dùng được trên nhiều máy Windows với dữ liệu đồng bộ.
+- **Giao diện:** tiếng Việt và tiếng Anh, đổi trong Cài đặt.
+- **Trong phạm vi:** tổ chức tài khoản theo loại, đăng nhập một lần rồi giữ phiên, mở nhiều tài khoản song song, lưu ghi chú và mật khẩu đã mã hóa, đồng bộ giữa các máy.
+- **Ngoài phạm vi:** giả mạo dấu vân tay trình duyệt, xoay IP, tự động thao tác hàng loạt (bot) để lách cơ chế phát hiện của nền tảng.
+
+## 2. Tính năng chính
+
+| Nhóm | Tính năng | Bản đầu tiên |
+|---|---|---|
+| Tổ chức | Thanh bên trái: cây Loại tài khoản → danh sách tài khoản; thêm, sửa, xóa (vào Thùng rác, khôi phục được), đổi tên, kéo thả sắp xếp | Có |
+| Tổ chức | Chọn nhiều tài khoản (ô tick, Ctrl/Shift + bấm, "Chọn tất cả" theo loại hoặc kết quả tìm) để xóa hàng loạt; trong Thùng rác chọn nhiều để khôi phục hoặc xóa vĩnh viễn | Có |
+| Tổ chức | Mỗi loại có trang chủ mặc định (vd facebook.com, muse.ai), biểu tượng, màu riêng; thêm loại mới chỉ cần nhập tên và địa chỉ | Có |
+| Tổ chức | Tìm kiếm tức thì theo tên, nhãn, ghi chú; danh sách phân trang mượt với 1000 tài khoản | Có |
+| Duyệt web | Mở tài khoản thành một tab; mỗi tab là trình duyệt Chromium đầy đủ (Electron) | Có |
+| Duyệt web | Cách ly hoàn toàn: cookie, localStorage, cache, lịch sử riêng từng tài khoản | Có |
+| Duyệt web | Phiên đăng nhập được giữ sau khi tắt app | Có |
+| Duyệt web | Thanh địa chỉ, lùi, tiến, tải lại, tải file, popup trong cùng hồ sơ | Có |
+| Song song | Mở nhiều tab, chế độ lưới xem 4–9 tài khoản trên một màn hình | Có |
+| Song song | Ghim 20–40 tài khoản "luôn chạy"; số tin chưa đọc cạnh tên tài khoản và thông báo Windows | Có |
+| Song song | Tab tự "ngủ" sau X phút không dùng (mặc định 20 phút, tối đa 3 tháng, có thể riêng từng tài khoản), đánh thức khi bấm | Có |
+| Thông tin | Lưu tên đăng nhập, mật khẩu (mã hóa), mã 2FA, ghi chú, nhãn | Có |
+| Thông tin | Nút sao chép tên/mật khẩu; tự xóa clipboard sau 30 giây | Có |
+| Thông tin | Trạng thái: đang hoạt động, bị khóa, cần xác minh | Sau |
+| Bảo vệ | Khóa tạm app bằng PIN 6 số (nút khóa, phím tắt, hoặc tự khóa); mở bằng PIN hoặc nhập đúng 3 tên tài khoản đã lưu | Có |
+| Đồng bộ | Đồng bộ danh sách, mật khẩu và phiên đăng nhập sang máy Windows khác | Sau |
+| Dữ liệu | Sao lưu và khôi phục toàn bộ (file mã hóa) | Sau |
+| Dữ liệu | Nhập danh sách tài khoản từ Excel/CSV | Sau |
+| Giao diện | Tiếng Việt và tiếng Anh, đổi không cần khởi động lại | Có |
+
+## 3. Công nghệ và kiến trúc cách ly tài khoản
+
+Đã chọn **Electron** (giao diện HTML/CSS + React, lõi Node.js), đóng gói file cài `.exe` bằng electron-builder, có tự cập nhật. Electron kèm Chromium nên Facebook và muse.ai chạy đầy đủ, và có sẵn cơ chế partition để tách phiên cho từng tài khoản.
+
+| Hạng mục | Cách làm |
+|---|---|
+| Tab tài khoản | Mỗi tab là một `WebContentsView` gắn partition riêng `persist:<ID tài khoản>` |
+| Lưu dữ liệu quản lý | SQLite (better-sqlite3) |
+| Mã hóa | `crypto` của Node: AES-256-GCM, khóa sinh bằng scrypt/Argon2 |
+| Ngủ tab | Background throttling; hết thời gian thì đóng view để trả RAM, partition vẫn giữ đăng nhập |
+| Đồng bộ | Google Drive API + đăng nhập Google (OAuth) |
+| Song ngữ | i18next, file dịch vi/en |
+
+Cần biết: file cài ~100–150 MB và tốn thêm ~150 MB RAM so với WebView2. Chromium đi kèm phải cập nhật đều (Electron ra bản mới ~8 tuần/lần); app tự cập nhật.
+
+**Cách cho 100 tài khoản không xung đột:**
+1. Mỗi tài khoản có ID cố định và partition riêng (`persist:<ID>`). Cookie, localStorage, IndexedDB, cache, quyền trang web nằm trong thư mục riêng của partition.
+2. Một app Electron quản lý tất cả partition, mở nhiều tab không sinh ra nhiều trình duyệt đầy đủ.
+3. Popup và cửa sổ "Đăng nhập bằng Google/Facebook" bị ép mở trong cùng partition của tab gọi nó.
+4. Dữ liệu quản lý lưu trong SQLite; mật khẩu và 2FA mã hóa trước khi ghi.
+5. Xóa tài khoản chỉ chuyển vào Thùng rác: bản ghi, mật khẩu và partition giữ nguyên, Khôi phục là dùng tiếp. Chỉ "Xóa vĩnh viễn" trong Thùng rác (có xác nhận) mới xóa hẳn. Xóa loại đưa cả loại và tài khoản của nó vào Thùng rác. Thùng rác được đồng bộ.
+
+## 4. Chạy song song nhiều tài khoản
+
+Giới hạn thật là RAM, không phải xung đột. Máy 8–16 GB chạy được khoảng 15–40 tab cùng lúc (ước lượng, sẽ đo thật ở giai đoạn 1); còn lại đến 1000 tài khoản ở mức ngủ hoặc đóng mà vẫn giữ đăng nhập.
+
+| Mức | Khi nào | RAM mỗi tab (ước) | Nhận thông báo |
+|---|---|---|---|
+| Đang xem | Tab đang hiển thị (1 tab, hoặc 4–9 ô lưới) | 150–300 MB | Có |
+| Chạy nền | Tab được ghim "luôn chạy" | 100–200 MB | Có |
+| Ngủ | Không dùng quá X phút (mặc định 20, tối đa 3 tháng) | Giảm mạnh, gần 0 CPU | Không |
+| Đóng | Không dùng quá Y phút (mặc định 60, luôn > X) hoặc vượt trần RAM | 0 MB | Không |
+
+- Bấm vào tài khoản đang ngủ/đã đóng: mở lại trong 1–3 giây, vẫn đăng nhập.
+- Trần RAM tự đặt theo máy (mặc định 50% RAM): khi vượt, đóng tab lâu không dùng nhất, trừ tab đã ghim.
+- Bảng điều khiển hiển thị số tab theo từng mức và RAM đang dùng.
+
+| Máy | RAM còn cho app | Tab "chạy nền" ước tính |
+|---|---|---|
+| 8 GB | ~4 GB | 15–20 |
+| 16 GB | ~11 GB | 35–40 |
+
+**Chế độ luân phiên (máy 8 GB):** tự đánh thức từng tài khoản vài phút một lần để kiểm tra tin mới rồi cho ngủ lại. Tin đến chậm vài phút (đã chấp nhận). Tự bật khi số tab chạy nền vượt trần RAM.
+
+## 5. Bảo mật dữ liệu
+
+Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa bằng một mật khẩu chính.
+- Mở app phải nhập mật khẩu chính; tự khóa sau 15 phút không dùng (chỉnh được).
+- Mật khẩu tài khoản và 2FA mã hóa AES-256-GCM, khóa sinh từ mật khẩu chính bằng Argon2id.
+- Thư mục profile (cookie) được Chromium bảo vệ bằng Windows DPAPI; nên bật BitLocker.
+- Quên mật khẩu chính thì không khôi phục được mật khẩu đã lưu; app nhắc tạo sao lưu mã hóa.
+
+**Khóa tạm bằng PIN 6 số** (khác mật khẩu chính: PIN chỉ che màn hình khi app đang mở):
+- Mở bằng PIN, hoặc nhập đúng 3 tên đăng nhập bất kỳ đang có trong app (không phân biệt hoa thường, không tính Thùng rác).
+- Sai 5 lần liên tiếp → khóa hẳn, đòi mật khẩu chính.
+- Tắt app rồi mở lại luôn cần mật khẩu chính.
+- Lưu ý: tên đăng nhập thường người khác cũng biết nên cách mở bằng 3 tên yếu hơn PIN. Có công tắc trong Cài đặt để tắt.
+
+## 6. Đồng bộ giữa các máy Windows
+
+Đồng bộ qua một **shared folder trên Google Drive**: không cần cài Google Drive for desktop; trên mỗi máy dán link thư mục vào app và đăng nhập Google một lần, app đọc/ghi qua Google Drive API. Dữ liệu được mã hóa bằng mật khẩu chính trước khi rời máy. Không cần máy chủ riêng.
+
+| Dữ liệu | Cách đồng bộ | Ghi chú |
+|---|---|---|
+| Loại tài khoản, danh sách, ghi chú, nhãn | File thay đổi mã hóa, gộp theo thời gian sửa | Tự động, vài giây |
+| Mật khẩu, 2FA | Như trên, AES-256-GCM | Máy mới cần mật khẩu chính |
+| Phiên đăng nhập (cookie) | Xuất cookie từ từng profile, mã hóa, máy kia nhập lại | Không chép nguyên profile vì cookie Windows bị khóa theo máy |
+
+- Một tài khoản chỉ mở trên một máy tại một thời điểm: máy kia thấy biểu tượng khóa "đang dùng ở PC-Văn phòng".
+- Facebook có thể hỏi xác minh lại khi phiên xuất hiện ở máy mới; app hiện sẵn mật khẩu và 2FA đã lưu.
+- Mỗi profile ~20–100 MB; 1000 tài khoản có thể 20–100 GB, nên cache không đồng bộ và có nút dọn cache.
+- Ai được chia sẻ folder cũng chỉ thấy file mã hóa.
+- Vì sao cần đăng nhập Google một lần: Google cho đọc qua link nhưng không cho ghi nếu không đăng nhập. App dùng scope hẹp nhất (`drive.file`, chỉ thấy file do app tạo).
+
+## 7. Lưu ý về điều khoản nền tảng
+
+App chỉ tách phiên đăng nhập, giống nhiều profile Chrome; không thay đổi việc nền tảng cho phép hay không. Facebook chỉ cho mỗi người một tài khoản cá nhân và có thể khóa khi thấy nhiều tài khoản cùng máy, cùng IP. Với trang/tài khoản quảng cáo doanh nghiệp, cách chính thức là Meta Business Suite. Muse và dịch vụ khác cần xem điều khoản riêng trước khi chạy 100 tài khoản.
+
+## 7b. MCP cho Claude và AI agent khác
+
+App chạy kèm MCP server trên máy (chỉ 127.0.0.1, cần token) để Claude Desktop, Claude Code và agent khác quản lý tài khoản, mở/đóng tab và đọc trang. Tắt mặc định, bật theo loại/tài khoản; không có tool đọc cookie hay mật khẩu; xóa phải được duyệt trên app; mọi lệnh ghi nhật ký; khóa theo PIN từ giai đoạn 2. Thao tác trên trang (bấm, gõ) để sau vì rủi ro điều khoản chống tự động hóa. Chi tiết trong `giai-doan-1.md` mục 7.
+
+## 8. Lộ trình
+
+Tổng ~6–7 tuần (ước lượng). Mỗi giai đoạn kết thúc bằng một lần chủ dự án dùng thử.
+
+| Giai đoạn | Thời gian | Nội dung | Kiểm tra cuối |
+|---|---|---|---|
+| 1. Bản mẫu | ~2 tuần | Thêm loại, tài khoản; tab, cách ly profile; đo RAM máy 8 GB; MCP cho Claude/AI agent (quản lý, tab, đọc trang). Chi tiết: `giai-doan-1.md` | Thử 10 tài khoản Facebook + điều khiển qua Claude |
+| 2. Bản dùng được | ~2 tuần | Mã hóa mật khẩu; ngủ tab, trần RAM; lưới, tìm kiếm, song ngữ; Thùng rác, chọn nhiều, khóa PIN | Dùng thật 1 tuần |
+| 3. Đồng bộ | ~1–2 tuần | Thư mục Google Drive; xuất/nhập cookie; khóa theo máy | Thử trên 2 máy |
+| 4. Hoàn thiện | ~1 tuần | Sao lưu, nhập Excel; trạng thái tài khoản; file cài `.exe` | — |
+
+## 9. Đã chốt và câu hỏi còn mở
+
+Xem `quyet-dinh.md`. Không còn câu hỏi mở. Bước tiếp theo: chủ dự án duyệt để bắt đầu giai đoạn 1.
