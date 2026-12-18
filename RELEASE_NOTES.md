@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.4.0 — 2026-12-18
+
+- Kết nối Claude Desktop trực tiếp với acc-manager mà không cần cài thêm công cụ hoặc nhập mã truy cập vào file cấu hình.
+- Sao chép cấu hình dành riêng cho Claude Desktop ngay tại màn hình "MCP cho AI".
+- Hiển thị thông báo lỗi rõ ràng trong Claude Desktop khi acc-manager chưa mở hoặc kết nối AI đang tắt.
+- Bảo vệ mã truy cập, không để lộ ra bên ngoài.
+
 ## 0.3.0 — 2026-12-18
 
 - App tự động kiểm tra phiên bản mới khi khởi động và thông báo khi có bản cập nhật.
