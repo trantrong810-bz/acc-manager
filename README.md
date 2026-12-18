@@ -14,7 +14,8 @@ App desktop Windows để quản lý và dùng song song nhiều tài khoản in
 | [docs/giai-doan-1.md](docs/giai-doan-1.md)     | Kế hoạch chi tiết giai đoạn 1                                                   |
 | [docs/chien-luoc-ai.md](docs/chien-luoc-ai.md) | Chia việc Claude / DeepSeek / Superpowers / code-graph                          |
 | [docs/quy-dinh-git.md](docs/quy-dinh-git.md)   | Quy định nhánh, commit, PR, phiên bản, changelog                                |
-| [CHANGELOG.md](CHANGELOG.md)                   | Nhật ký thay đổi cho người dùng (soạn bằng ChatGPT)                             |
+| [CHANGELOG.md](CHANGELOG.md)                   | Nhật ký thay đổi kỹ thuật cho lập trình viên                                    |
+| [RELEASE_NOTES.md](RELEASE_NOTES.md)           | Ghi chú phát hành cho người dùng (soạn bằng ChatGPT)                            |
 | [CLAUDE.md](CLAUDE.md)                         | Hướng dẫn cho Claude (hoặc người mới) tiếp tục dự án                            |
 
 ## Phát triển

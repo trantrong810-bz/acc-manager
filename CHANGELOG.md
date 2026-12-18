@@ -1,50 +1,56 @@
-# Nhật ký thay đổi
+# Changelog (cho lập trình viên)
 
-Mọi thay đổi người dùng nhận thấy được ghi ở đây. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/).
+Thay đổi kỹ thuật của repo: module, kiến trúc, phụ thuộc, dữ liệu, build, CI, quy trình. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số phiên bản theo [SemVer](https://semver.org/lang/vi/), quy tắc tăng số ở `docs/quy-dinh-git.md` mục 5. Ghi chú cho người dùng app nằm ở [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## [Chưa phát hành]
 
-### Mới
+## [0.0.1] - 2026-12-18
 
-- Hiển thị cửa sổ chính với thanh bên và vùng nội dung.
-- Chuyển đổi ngôn ngữ giữa tiếng Việt và tiếng Anh.
-- Tự động lưu ngôn ngữ đã chọn và sử dụng lại khi mở app lần sau.
-- Quản lý loại tài khoản: thêm, sửa và xóa với các thông tin tên, trang chủ và màu sắc.
-- Quản lý tài khoản: thêm, sửa và xóa với tên hiển thị và tên đăng nhập.
-- Hiển thị tài khoản theo dạng cây, phân nhóm theo loại; hỗ trợ thu gọn và mở rộng từng nhóm.
-- Tìm tài khoản theo tên hoặc tên đăng nhập, không cần gõ dấu.
-- Lưu dữ liệu tự động và giữ nguyên sau khi đóng rồi mở lại ứng dụng.
-- Kiểm tra dữ liệu khi lưu và hiển thị lỗi bên dưới ô nhập, chẳng hạn địa chỉ trang chủ không hợp lệ.
-- Xác nhận trước khi xóa loại tài khoản và thông báo số tài khoản bị xóa theo.
-- Mở tài khoản thành tab riêng bằng cách nhấn vào tài khoản trên thanh bên.
-- Mỗi tài khoản giữ phiên đăng nhập riêng, nên nhiều tài khoản cùng một trang mở song song không đè nhau.
-- Sử dụng thanh tab để chuyển đổi và đóng tab.
-- Sử dụng thanh địa chỉ với các nút quay lại, tiến tới và tải lại trang.
-- Đăng nhập bằng Google hoặc Facebook ngay trong đúng tài khoản đang sử dụng.
-- Giữ trạng thái đăng nhập sau khi đóng tab hoặc thoát ứng dụng.
-- Thêm màn hình Đo RAM để theo dõi lượng RAM của từng tab, tổng RAM ứng dụng và RAM còn trống của máy. Số liệu tự động cập nhật mỗi 5 giây.
-- Thêm nút Mở N tab thử (1–60) để mở nhanh nhiều tài khoản đã có, phục vụ kiểm tra mức sử dụng RAM.
-- Thêm chức năng xuất kết quả đo RAM ra file CSV, hỗ trợ tiếng Việt và mở bằng Excel.
-- Cho phép chuyển đổi nhanh giữa màn hình Đo RAM và các tab tài khoản.
-- Thêm màn hình MCP cho AI trên thanh bên, cho phép Claude và các AI agent điều khiển acc-manager.
-- Cho phép AI xem, tìm kiếm, thêm, sửa tài khoản và loại tài khoản.
-- Cho phép AI mở, chuyển đổi, đóng và điều hướng các tab; đọc nội dung trang, chụp ảnh tab đang hiển thị và xem mức sử dụng RAM.
-- Thêm tùy chọn bật/tắt kết nối AI, cấu hình cổng và mã truy cập.
-- Thêm đoạn cấu hình có thể sao chép cho Claude Code và Claude Desktop.
-- Cho phép chọn loại tài khoản và tài khoản cụ thể mà AI được phép sử dụng.
-- Hiển thị trạng thái kết nối và nhật ký hoạt động của AI.
+Phiên bản đánh số đầu tiên, gom mọi thay đổi từ đầu dự án đến hết đợt 6–7 của giai đoạn 1.
 
-### Thay đổi
+### Thêm
 
-- Căn chỉnh khoảng cách giữa nhãn và danh sách chọn ngôn ngữ để dễ quan sát.
+- Khởi tạo nền tảng Electron 45, electron-vite 6, React 19 và TypeScript 6 strict; tích hợp i18next/react-i18next với `vi.json`, `en.json` và lưu ngôn ngữ đã chọn (#4).
+- Thêm SQLite thông qua `node:sqlite` (`DatabaseSync`); tạo các bảng loại tài khoản, tài khoản, settings và lớp `Repository` trong `src/main/db.ts`, `src/main/repository.ts` (#5).
+- Định nghĩa hợp đồng IPC tập trung trong `src/shared/ipc-contract.ts`, kiểu dữ liệu trong `src/shared/types.ts` và kiểm tra đầu vào trong `src/shared/validation.ts` (#5).
+- Thêm preload `contextBridge` cung cấp `window.api`; build preload dạng CJS (`index.cjs`) để tương thích sandbox (#5).
+- Thêm thanh bên dạng cây theo loại, CRUD loại/tài khoản, tìm kiếm không dấu và xác nhận xóa loại (#5).
+- Thêm quản lý tab bằng `WebContentsView`, `TabManager` (`src/main/tabs.ts`) và partition riêng `persist:acc-<uid>` trong `src/main/partitions.ts` (#8).
+- Thêm thanh tab, thanh địa chỉ và các thao tác lùi, tiến, tải lại (#8).
+- Thêm hỗ trợ popup/OAuth trong cùng partition bằng `createPopupWindowOptions`, `setWindowOpenHandler`; giới hạn URL ở giao thức HTTP/HTTPS (#8).
+- Thêm màn Đo RAM (`src/main/metrics.ts`): lấy mẫu mỗi 5 giây theo tab, tổng ứng dụng và RAM trống; hỗ trợ mở 1–60 tab thử nghiệm (#9).
+- Thêm xuất dữ liệu RAM sang CSV với BOM, CRLF và chống chèn công thức qua `csvCell` (#9).
+- Thêm MCP server sử dụng Streamable HTTP (`@modelcontextprotocol/sdk`), chạy stateless trên `127.0.0.1:47821` và mặc định tắt; triển khai trong `src/main/mcp/server.ts`, `controller.ts` (#10).
+- Thêm 16 MCP tool trong `src/main/mcp/tools.ts` cho CRUD loại/tài khoản, quản lý tab, đọc nội dung tab, chụp ảnh tab và lấy số liệu RAM (#10).
+- Thêm giới hạn nội dung `get_tab_text` ở 20.000 ký tự và đánh dấu nội dung trang là không tin cậy; `get_tab_screenshot` chỉ hỗ trợ tab đang hiển thị (#10).
+- Thêm phạm vi truy cập MCP theo loại và tài khoản thông qua cột `mcp_enabled`; tài khoản ngoài phạm vi trả về `NotFoundError` như tài khoản không tồn tại (#10).
+- Thêm hàng đợi duyệt `ApprovalQueue` trong `src/main/mcp/approval.ts` cho thao tác xóa; tự động từ chối sau 60 giây (#10).
+- Thêm nhật ký MCP chỉ ghi thêm với bảng `mcp_audit`; che khóa nhạy cảm và giá trị có dạng token trong `src/main/mcp/audit.ts` (#10).
+- Thêm màn hình MCP cho AI gồm `McpScreen`, `McpSettings`, `McpAuditLog` và cấu hình Claude Code/Claude Desktop qua `mcp-snippets.ts`, sử dụng `npx mcp-remote` (#10).
+
+### Sửa lỗi
+
+- Đóng tab trước khi hủy cửa sổ chính để bảo toàn cookie khi thoát ứng dụng (#8).
+- Từ chối chụp ảnh tab đang ẩn trên Windows để tránh ảnh rỗng hoặc treo; giữ nguyên kích thước tab ẩn (#10).
 
 ### Bảo mật
 
-- Trang web trong tab không được dùng camera, micro, vị trí và thông báo (chặn sẵn).
-- Giới hạn kết nối AI trong máy tính đang chạy ứng dụng và yêu cầu mã truy cập.
-- Tắt kết nối AI theo mặc định.
-- Tạo mã truy cập mới để vô hiệu hóa mã cũ.
-- Chặn trang web lạ gửi lệnh vào kết nối AI.
-- Yêu cầu người dùng xác nhận trước khi AI xóa. Tự động từ chối nếu không được xác nhận trong 60 giây.
-- Ngăn AI truy cập cookie và mật khẩu tài khoản.
-- Che thông tin nhạy cảm trong nhật ký hoạt động.
+- Kiểm tra người gửi IPC bằng `isAppUrl` trong `registerIpc` (#5).
+- Cấu hình cửa sổ chính với `contextIsolation`, `sandbox` và tắt `nodeIntegration`; giới hạn điều hướng ở file ứng dụng hoặc origin development hợp lệ (#5).
+- Mặc định từ chối quyền trang; chỉ cấp `clipboard-sanitized-write`, `fullscreen` và `pointerLock`; loại bỏ chuỗi `Electron/x` khỏi user agent (#8).
+- Bảo vệ MCP bằng token 32 byte, so sánh hằng thời gian, kiểm tra Host/Origin chống DNS rebinding và giới hạn request body ở 1 MB (#10).
+- Khi tạo token MCP mới, vô hiệu hóa token cũ ngay lập tức; không cung cấp cookie, mật khẩu, UID hoặc partition qua MCP tool (#10).
+
+### Hạ tầng
+
+- Cấu hình ESLint 10 flat config, typescript-eslint `recommendedTypeChecked`, Prettier, Vitest 5 với project main/node và renderer/jsdom (#4).
+- Tích hợp Husky, lint-staged và commitlint vào quy trình commit (#4).
+- Thiết lập GitHub Actions trên `windows-latest` chạy lint, typecheck, test và build (#4).
+- Tích hợp quét bí mật bằng gitleaks CLI qua Docker; cấu hình `.gitattributes` ép định dạng LF (#4).
+- Thêm script `scripts/ds-task.mjs` gọi trực tiếp DeepSeek Flash, giới hạn mỗi tác vụ một lần gọi, đặt trần token và chặn sửa các file chỉ Claude được phép sửa (#7).
+- Thêm các script E2E trên Windows: `gd1-dot3-isolation.mjs`, `gd1-dot5-metrics.mjs`, `gd1-dot6-mcp.mjs` (#8, #9, #10).
+- Thêm tài liệu dự án về kế hoạch, quyết định kỹ thuật, chiến lược AI (Claude/DeepSeek), quy định Git và kế hoạch triển khai từng đợt (#2, #3, #6).
+- Tách changelog thành `CHANGELOG.md` dành cho lập trình viên và `RELEASE_NOTES.md` dành cho người dùng (cả hai soạn bằng ChatGPT); đánh phiên bản sau mỗi lần merge (#11).
+
+[Chưa phát hành]: https://github.com/trantrong810-bz/acc-manager/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/trantrong810-bz/acc-manager/releases/tag/v0.0.1
