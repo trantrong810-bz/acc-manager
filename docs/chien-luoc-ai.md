@@ -100,9 +100,9 @@ Bài học đợt 2: chạy V4-Pro, kiểu "mỗi task một subagent + subagent
 
 ## 6. Git, changelog và ghi chú phát hành
 
-- Mọi bên theo `docs/quy-dinh-git.md`: nhánh `<loại>/<mô-tả>`, Conventional Commits tiếng Anh, PR squash, CI bắt buộc xanh.
+- Mọi bên theo `docs/quy-dinh-git.md` và `docs/conventions/release-conventions.md`: nhánh `<loại>/<mô-tả>`, Conventional Commits tiếng Anh, PR gộp bằng merge commit, CI bắt buộc xanh.
 - DeepSeek điền mục "Ghi chú cho người dùng" trong mô tả PR.
-- `CHANGELOG.md` (cho dev) và `RELEASE_NOTES.md` (cho người dùng) đều do **ChatGPT** soạn (đỡ token cho Claude), theo `docs/prompts/changelog-dev-chatgpt.md` và `docs/prompts/release-notes-chatgpt.md`. Cách chạy: Claude điều khiển ChatGPT trên Chrome của chủ dự án bằng Claude in Chrome (gõ prompt thành một dòng, đọc kết quả dạng chữ). Claude chỉ đối chiếu bản nháp với danh sách PR rồi commit.
+- `CHANGELOG.md` và `RELEASE_NOTES.md` do `npm run release` ghi từ fragment `changes/<nhánh>.md`. Trong fragment, Claude viết `## Developer`; **ChatGPT** soạn `## User` (đỡ token cho Claude) theo `docs/prompts/fragment-user-chatgpt.md`. Cách chạy: Claude điều khiển ChatGPT trên Chrome của chủ dự án bằng Claude in Chrome (gõ prompt thành một dòng, đọc kết quả dạng chữ), đối chiếu rồi dán vào fragment.
 
 ## 7. An toàn
 

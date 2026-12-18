@@ -16,6 +16,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          # release:check cần lịch sử commit, origin/main và tag.
+          fetch-depth: 0
+          # Trên PR: lấy đúng đầu nhánh (không phải commit gộp thử) để kiểm commit release là commit cuối.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
@@ -31,6 +36,15 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Release check
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin main --tags
+          npm run release:check
+      - name: Release notes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: npm run release:notes -- "$(node -p "require('./package.json').version")"
 
   secrets:
     name: Scan for secrets

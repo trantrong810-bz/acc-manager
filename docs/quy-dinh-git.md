@@ -31,46 +31,23 @@ Lý do chọn tiếng Anh: công cụ (commitlint, sinh changelog, GitHub) và c
 
 ## 3. Pull request
 
-- Tiêu đề PR cũng theo Conventional Commits, vì khi gộp sẽ thành commit trên `main`.
-- Gộp bằng **Squash and merge**; lịch sử `main` mỗi PR một dòng.
-- Mô tả PR theo mẫu `.github/pull_request_template.md`: Làm gì · Vì sao · Cách kiểm tra · **Ghi chú cho người dùng** (1–3 câu tiếng Việt, người dùng nhận thấy gì; ghi "Không" nếu chỉ là việc nội bộ). "Làm gì" là nguyên liệu cho changelog dev; "Ghi chú cho người dùng" là nguyên liệu cho ghi chú phát hành.
+- Tiêu đề PR cũng theo Conventional Commits.
+- Gộp bằng **Create a merge commit** (không squash, không rebase), để mã commit ghi trong `CHANGELOG.md` vẫn đúng. Commit cuối của nhánh phải là `chore(release): <version>` (xem `docs/conventions/release-conventions.md`).
+- Mô tả PR theo mẫu `.github/pull_request_template.md`: Làm gì · Vì sao · Cách kiểm tra · **Ghi chú cho người dùng** (1–3 câu tiếng Việt, người dùng nhận thấy gì; ghi "Không" nếu chỉ là việc nội bộ). "Ghi chú cho người dùng" là đầu vào để ChatGPT soạn mục `## User` của fragment.
 - Điều kiện gộp: CI xanh (khi đã có CI) + Claude review xong (bắt buộc với PR đụng file bảo mật, xem `docs/chien-luoc-ai.md`).
 - **Claude tự tạo PR và tự gộp, không cần hỏi chủ dự án** (chủ dự án quyết định 2026-12-18). Chỉ dừng lại hỏi khi CI đỏ không tự sửa được, hoặc PR có thay đổi phá tương thích dữ liệu.
 
 ## 4. Kiểm tra tự động (dựng ở đợt 1)
 
 - **Trên máy**: husky + lint-staged chạy ESLint/Prettier trên file sửa; commitlint chặn commit sai định dạng.
-- **CI** (GitHub Actions, `windows-latest`): `npm ci`, lint, typecheck, test, build. Chạy trên mọi PR.
+- **CI** (GitHub Actions, `windows-latest`): `npm ci`, lint, typecheck, test, build; trên PR thêm `npm run release:check` và `npm run release:notes -- <version>`. Chạy trên mọi PR.
 - **Bí mật**: `.env`, `*.db`, thư mục dữ liệu app nằm trong `.gitignore`; CI chạy gitleaks để chặn khóa API lọt vào commit. Lỡ commit khóa thì coi như khóa đã lộ: tạo khóa mới ngay, rồi mới dọn lịch sử.
 - Cấu hình bảo vệ nhánh `main` trên GitHub: bắt buộc PR, bắt buộc CI xanh, cấm force push.
 
-## 5. Phiên bản và phát hành
+## 5. Phiên bản, changelog và phát hành
 
-- Đánh số theo SemVer, đang ở `0.x`: `0.MINOR.PATCH`.
-- **Đánh phiên bản sau mỗi lần merge** (chủ dự án quyết định 2026-12-18): mọi PR gộp vào `main` đều ra một phiên bản mới.
-  - Trước khi hết giai đoạn 1: mỗi PR tăng PATCH (`0.0.1`, `0.0.2`, …). PR cuối giai đoạn 1 là `0.1.0`.
-  - Sau `0.1.0`: PR có `feat` hoặc thay đổi phá vỡ (BREAKING) tăng MINOR; còn lại (`fix`, `docs`, `ci`, `build`, …) tăng PATCH.
-  - Cách làm: ngay trong PR, Claude tăng `version` trong `package.json` và `package-lock.json`, đổi mục `[Chưa phát hành]` thành `[x.y.z] - <ngày>` trong cả `CHANGELOG.md` và `RELEASE_NOTES.md` (để lại mục `[Chưa phát hành]` trống ở trên). Tiêu đề PR giữ kiểu Conventional Commits.
-  - Gộp xong, Claude gắn tag `vx.y.z` lên commit squash trên `main` và tạo GitHub Release cùng tên, nội dung là mục phiên bản đó trong `RELEASE_NOTES.md`, kèm link tới `CHANGELOG.md`.
-- Phát hành bản cài (cuối mỗi giai đoạn): cập nhật `CHANGELOG.md` và `RELEASE_NOTES.md` (mục 6) và `version` trong `package.json` trong cùng một PR `chore(release): v0.1.0`; gộp xong gắn tag `v0.1.0` trên `main`; tạo GitHub Release đính file `.exe`, nội dung lấy từ `RELEASE_NOTES.md` (kèm link tới `CHANGELOG.md`).
+Theo **`docs/conventions/release-conventions.md`** (áp dụng từ 2026-12-18, thay mọi quy định cũ về changelog và phiên bản). Tóm tắt:
 
-## 6. Changelog (cho dev) và ghi chú phát hành (cho người dùng)
-
-Từ 2026-12-18 có hai file riêng, cả hai theo kiểu [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), tiếng Việt, mục `[Chưa phát hành]` luôn ở trên cùng.
-
-### 6a. `CHANGELOG.md` — cho lập trình viên
-
-- Ghi thay đổi kỹ thuật: module, file chính, kiến trúc, phụ thuộc, schema DB, IPC, cấu hình build/CI, test, quy trình. Được dùng tên file, tên hàm, thuật ngữ.
-- Các mục: **Thêm**, **Thay đổi**, **Sửa lỗi**, **Đã bỏ**, **Bảo mật**, **Hạ tầng** (build, CI, test, tài liệu, quy trình).
-- Mỗi dòng kết thúc bằng số PR, ví dụ `(#10)`. Thay đổi phá vỡ dữ liệu hoặc API ghi rõ **BREAKING** và cách chuyển đổi.
-- Ai soạn: **ChatGPT trên Chrome của chủ dự án**, theo prompt `docs/prompts/changelog-dev-chatgpt.md`. Đầu vào là tiêu đề và mục "Làm gì" của các PR (Claude có thể bổ sung tên file/module từ diff), không gửi code hay dữ liệu thật. Claude đối chiếu với diff (không bỏ sót, không bịa) rồi commit.
-
-### 6b. `RELEASE_NOTES.md` — cho người dùng
-
-- Viết điều người dùng thấy và làm được ("Mở được 10 tài khoản Facebook cùng lúc mà không bị đăng xuất nhau"), không viết tên hàm, tên file, hay việc nội bộ (refactor, test, CI).
-- Các mục: **Mới**, **Thay đổi**, **Sửa lỗi**, **Đã bỏ**, **Bảo mật**.
-- Ai soạn: **ChatGPT trên Chrome của chủ dự án**, theo prompt cố định `docs/prompts/release-notes-chatgpt.md`. Đầu vào chỉ gồm tiêu đề PR và mục "Ghi chú cho người dùng", không gửi code hay dữ liệu thật. Claude đối chiếu bản nháp với danh sách PR (không bỏ sót, không bịa) rồi commit.
-
-### Khi nào
-
-Cả hai file cập nhật trong cùng PR của mỗi đợt (mục Chưa phát hành) và khi phát hành (đổi thành số phiên bản + ngày).
+- Mỗi PR vào `main` ra một phiên bản SemVer `X.Y.Z` mới. PR thêm một fragment `changes/<nhánh>.md` (`bump`, `## User`, `## Developer`), rồi chạy `npm run release` để script tăng version và ghi `CHANGELOG.md` (lập trình viên) và `RELEASE_NOTES.md` (người dùng). Không ai sửa tay ba thứ đó.
+- Commit `chore(release): <version>` là commit cuối của nhánh; CI chạy `npm run release:check`.
+- Sau khi merge, workflow `release.yml` tự gắn tag `v<version>`, build Windows và tạo GitHub Release (publish thẳng) với nội dung từ `RELEASE_NOTES.md`.
