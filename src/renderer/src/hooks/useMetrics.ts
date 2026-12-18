@@ -18,7 +18,8 @@ export function useMetrics(): MetricsSample | null {
     void window.api
       .getMetrics()
       .then((next) => {
-        if (!cancelled) setSample(next)
+        // Không ghi đè lần đo mới hơn đã đến qua onMetrics.
+        if (!cancelled) setSample((prev) => prev ?? next)
       })
       .catch(() => undefined)
 

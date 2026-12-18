@@ -159,6 +159,100 @@ body {
   font: inherit;
 }
 
+.metrics-toggle {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border: 1px solid #c4c4c4;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.metrics-panel {
+  flex: 1;
+  overflow: auto;
+  padding: 24px 32px;
+  color: #1a1a1a;
+}
+
+.metrics-panel h2 {
+  margin: 0 0 16px;
+}
+
+.metrics-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(140px, 220px));
+  gap: 4px 16px;
+  margin: 0 0 20px;
+}
+
+.metrics-summary dt {
+  grid-row: 1;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.metrics-summary dd {
+  grid-row: 2;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.metrics-panel table {
+  border-collapse: collapse;
+  min-width: 360px;
+  margin-bottom: 20px;
+}
+
+.metrics-panel th,
+.metrics-panel td {
+  padding: 4px 12px;
+  border-bottom: 1px solid #e2e2e2;
+  text-align: left;
+}
+
+.metrics-panel td:last-child,
+.metrics-panel th:last-child {
+  text-align: right;
+}
+
+.metrics-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.metrics-actions input {
+  width: 70px;
+  padding: 5px 8px;
+  border: 1px solid #c4c4c4;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.metrics-actions button {
+  padding: 6px 14px;
+  border: 1px solid #2f6fdb;
+  border-radius: 4px;
+  background: #2f6fdb;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.metrics-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.metrics-note {
+  color: #666;
+  font-size: 0.85rem;
+}
+
 .tab-area {
   flex: 1;
   min-height: 0;

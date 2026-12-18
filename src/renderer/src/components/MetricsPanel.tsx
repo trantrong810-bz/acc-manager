@@ -98,7 +98,7 @@ export function MetricsPanel({ sample, onOpenTestTabs, onExport }: MetricsPanelP
           onChange={(event) => setCountText(event.target.value)}
         />
         <button type="button" disabled={!countValid} onClick={() => void openTest()}>
-          {t('metrics.openTest', { n: parsed })}
+          {t('metrics.openTest', { n: countValid ? parsed : '…' })}
         </button>
         <button type="button" onClick={() => void handleExport()}>
           {t('metrics.export')}
