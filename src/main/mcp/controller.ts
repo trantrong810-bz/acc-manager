@@ -34,6 +34,8 @@ export interface McpControllerDeps {
   settings: Settings
   /** Chạy server ở cổng cho trước; token đọc qua getToken mỗi request. */
   start(port: number, getToken: () => string): Promise<Server>
+  /** Lệnh chạy cầu nối stdio (`AccManager.exe --mcp-stdio`) cho Claude Desktop. */
+  bridge: { command: string; args: string[] }
 }
 
 export class McpController {
@@ -67,6 +69,7 @@ export class McpController {
       url: `http://${MCP_HOST}:${this.port}${MCP_PATH}`,
       token: this.token(),
       error: this.error,
+      bridge: this.deps.bridge,
     }
   }
 

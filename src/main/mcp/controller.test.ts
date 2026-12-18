@@ -5,13 +5,15 @@ import { DEFAULT_MCP_PORT, McpController, Settings } from './controller'
 
 const fakeServer = (): Server => createServer()
 
+const BRIDGE = { command: 'C:\\A\\AccManager.exe', args: ['--mcp-stdio'] }
+
 function setup(
   start = vi.fn<(port: number, getToken: () => string) => Promise<Server>>(() =>
     Promise.resolve(fakeServer()),
   ),
 ) {
   const settings = new Settings(openDatabase(':memory:'))
-  return { settings, start, ctl: new McpController({ settings, start }) }
+  return { settings, start, ctl: new McpController({ settings, start, bridge: BRIDGE }) }
 }
 
 describe('McpController', () => {
@@ -22,6 +24,7 @@ describe('McpController', () => {
     expect(s.url).toBe(`http://127.0.0.1:${DEFAULT_MCP_PORT}/mcp`)
     expect(s.token).toMatch(/^[A-Za-z0-9_-]{43}$/)
     expect(ctl.status().token).toBe(s.token)
+    expect(s.bridge).toEqual(BRIDGE)
     expect(start).not.toHaveBeenCalled()
   })
 
@@ -29,7 +32,7 @@ describe('McpController', () => {
     const { ctl, settings, start } = setup()
     expect((await ctl.setEnabled(true)).running).toBe(true)
     expect(start).toHaveBeenCalledWith(DEFAULT_MCP_PORT, expect.any(Function))
-    const again = new McpController({ settings, start })
+    const again = new McpController({ settings, start, bridge: BRIDGE })
     expect((await again.init()).running).toBe(true)
     expect((await ctl.setEnabled(false)).running).toBe(false)
   })

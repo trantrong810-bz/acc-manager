@@ -18,6 +18,8 @@ import { AuditLog } from './mcp/audit'
 import { McpController, Settings } from './mcp/controller'
 import { startMcpHttp } from './mcp/server'
 import { registerTools, type ToolDeps } from './mcp/tools'
+import { isStdioBridge } from './mcp/stdio-bridge'
+import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
 import { createMainWindowOptions, createTabWebPreferences } from './window-options'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
@@ -51,7 +53,12 @@ function createWindow(): BrowserWindow {
   return win
 }
 
+// `AccManager.exe --mcp-stdio`: chỉ làm cầu nối cho Claude Desktop, không mở cửa sổ.
+const STDIO_BRIDGE = isStdioBridge(process.argv)
+if (STDIO_BRIDGE) startStdioBridge()
+
 void app.whenReady().then(() => {
+  if (STDIO_BRIDGE) return
   mkdirSync(app.getPath('userData'), { recursive: true })
   const dbPath = join(app.getPath('userData'), 'data.db')
   const freshInstall = !existsSync(dbPath)
@@ -157,6 +164,7 @@ void app.whenReady().then(() => {
   }
   const mcp = new McpController({
     settings: new Settings(db),
+    bridge: bridgeCommand(),
     start: (port, getToken) =>
       startMcpHttp({
         port,
