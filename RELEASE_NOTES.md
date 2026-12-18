@@ -1,5 +1,24 @@
 # Ghi chú phát hành
 
+## 0.5.0 — 2026-12-18
+
+- Lần đầu mở app sau khi cập nhật, bạn cần tạo mật khẩu chính tối thiểu 8 ký tự.
+- Mỗi lần mở app, bạn phải nhập mật khẩu chính để truy cập.
+- Nếu quên mật khẩu chính, bạn không thể khôi phục mật khẩu và mã 2FA đã lưu.
+- Sau 5 lần nhập sai mật khẩu chính liên tiếp, bạn phải chờ 30 giây mới được thử lại.
+- Thông tin tài khoản có thêm các trường ghi chú, nhãn, mật khẩu và khóa 2FA.
+- Khóa 2FA hỗ trợ nhập bằng chuỗi mã hoặc liên kết xác thực.
+- Mật khẩu và khóa 2FA được mã hóa; app không hiển thị lại mật khẩu đã lưu.
+- Khi mở tab tài khoản, bạn có thể sao chép tên đăng nhập, mật khẩu và mã 2FA gồm 6 số đang có hiệu lực.
+- Mã 2FA hiển thị thời gian còn hiệu lực và có nút sao chép riêng.
+- Thông tin đã sao chép sẽ tự động bị xóa khỏi clipboard sau 30 giây.
+- Có thêm nút Khóa app trên thanh bên để khóa ứng dụng ngay lập tức.
+- App tự khóa khi Windows bị khóa, máy chuyển sang chế độ ngủ hoặc không có hoạt động trong 15 phút.
+- Khi app bị khóa, các tab vẫn chạy để nhận tin nhắn nhưng nội dung bị che và AI agent không thể điều khiển app.
+- Có thêm màn hình Bảo mật để đổi mật khẩu chính và điều chỉnh thời gian tự khóa; đặt 0 để tắt tính năng này.
+- Mã truy cập dành cho AI agent được bảo vệ an toàn hơn mà không cần cấu hình lại kết nối hiện có.
+- Claude Desktop chỉ có thể điều khiển app khi app đang mở và đã được mở khóa.
+
 ## 0.4.1 — 2026-12-18
 
 - Ngăn mở nhiều cửa sổ AccManager cùng lúc trên cùng dữ liệu, tránh nguy cơ làm hỏng phiên đăng nhập. Nếu mở app lần nữa, cửa sổ đang chạy sẽ được đưa lên trước.
