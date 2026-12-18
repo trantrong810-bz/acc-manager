@@ -73,9 +73,24 @@ ANTHROPIC_MODEL=deepseek-v4-pro ANTHROPIC_SMALL_FAST_MODEL=deepseek-flash \
 claude -p "Dùng superpowers:subagent-driven-development thực hiện docs/plans/gd1-dot-N.md" --permission-mode bypassPermissions --strict-mcp-config
 ```
 
-- Model (theo `GET /models` ngày 2026-12-18): `deepseek-v4-pro` cho viết code, `deepseek-flash` cho việc nhẹ. Kiểm tra lại khi bắt đầu mỗi giai đoạn.
+- Model (theo `GET /models` ngày 2026-12-18): **`deepseek-flash` mặc định** cho mọi task (xem mục 5a); `deepseek-v4-pro` chỉ khi Flash hỏng một task 2 lần. Kiểm tra lại danh sách model khi bắt đầu mỗi giai đoạn.
 - Không in khóa ra log hay ghi vào file nào khác.
 - Hết số dư DeepSeek thì lệnh dừng với `402 Insufficient Balance`; Claude làm tiếp phần còn lại và ghi vào báo cáo.
+
+## 5a. Chạy DeepSeek Flash tiết kiệm mà giữ chất lượng (áp dụng từ đợt 3)
+
+Bài học đợt 2: chạy V4-Pro, kiểu "mỗi task một subagent + subagent review", vào giờ cao điểm, làm tiêu hết số dư khi mới xong 4/7 task. Từ đợt 3:
+
+**Chất lượng do Claude khóa trước, không trông vào model rẻ:**
+1. Claude viết sẵn **test cho từng task** (file `*.test.ts(x)` commit trước, đang đỏ) và **chữ ký hàm/props/kiểu**. DeepSeek chỉ việc viết phần thân cho tới khi test xanh. Test là hợp đồng chất lượng.
+2. Kế hoạch ghi rõ file nào được sửa trong mỗi task; script kiểm tra tự động: lint + typecheck + test + build xanh, và **không file ngoài danh sách bị sửa** (kể cả file test Claude viết sẵn).
+3. Claude review diff một lần cuối đợt; phần bảo mật Claude tự viết như cũ.
+
+**Token ít đi:**
+4. **Mỗi task một lần gọi `claude -p` riêng**, ngữ cảnh ngắn: prompt chỉ gồm mô tả task + đường dẫn các file liên quan; không nạp Superpowers (quy trình TDD đã nằm sẵn trong kế hoạch), không subagent, không review bằng agent. Giới hạn `--max-turns 40`.
+5. Model `deepseek-flash`. Task hỏng (kiểm tra đỏ) → chạy lại 1 lần với lỗi đính kèm → vẫn hỏng thì `deepseek-v4-pro` → vẫn hỏng thì Claude làm.
+6. Chạy **ngoài giờ cao điểm** của DeepSeek khi được (giờ cao điểm giá gấp đôi: 8h–11h và 13h–17h thứ 2–6, giờ Việt Nam, theo trang giá DeepSeek ngày 2026-12-18).
+7. Ghi số dư trước và sau mỗi đợt (`GET https://api.deepseek.com/user/balance`) và chi phí từng task (`--output-format json` trả `total_cost_usd`/usage) vào báo cáo đợt, để chủ dự án thấy chi phí thật.
 
 ## 6. Git và changelog
 
