@@ -1,5 +1,8 @@
 {
-  "app": { "title": "Account Manager", "tagline": "Use many web accounts side by side, each in its own session." },
+  "app": {
+    "title": "Account Manager",
+    "tagline": "Use many web accounts side by side, each in its own session."
+  },
   "language": { "label": "Language", "vi": "Tiếng Việt", "en": "English" },
   "sidebar": { "empty": "No account types yet." },
   "main": { "placeholder": "Pick an account in the sidebar to open it." }

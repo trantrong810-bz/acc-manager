@@ -13,7 +13,7 @@ describe('LanguageSwitcher', () => {
         <LanguageSwitcher />
       </I18nextProvider>,
     )
-    const select = screen.getByLabelText('Ngôn ngữ') as HTMLSelectElement
+    const select = screen.getByLabelText<HTMLSelectElement>('Ngôn ngữ')
     expect(select.options).toHaveLength(2)
   })
 
@@ -25,7 +25,7 @@ describe('LanguageSwitcher', () => {
         <LanguageSwitcher />
       </I18nextProvider>,
     )
-    const select = screen.getByLabelText('Ngôn ngữ') as HTMLSelectElement
+    const select = screen.getByLabelText<HTMLSelectElement>('Ngôn ngữ')
     await user.selectOptions(select, 'en')
     await waitFor(() => {
       expect(screen.getByLabelText('Language')).toBeTruthy()
