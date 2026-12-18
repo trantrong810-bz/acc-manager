@@ -33,7 +33,10 @@ async function setup() {
       <McpScreen types={[fb]} accounts={[]} onDataChanged={onDataChanged} />
     </I18nextProvider>,
   )
-  return { onDataChanged, user: userEvent.setup() }
+  const user = userEvent.setup()
+  // user-event cài clipboard giả của nó trong setup(); thay bằng bản theo dõi được.
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  return { onDataChanged, user }
 }
 
 const writeText = vi.fn()
@@ -57,10 +60,6 @@ describe('McpScreen', () => {
             result: 'ok',
           },
         ]),
-    })
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
     })
   })
 

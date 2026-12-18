@@ -198,6 +198,8 @@ describe('App', () => {
   })
 
   it('opens the MCP screen and goes back to tabs', async () => {
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([])
     vi.mocked(window.api.listTabs).mockResolvedValue({
       tabs: [
         {
