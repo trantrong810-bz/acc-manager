@@ -15,7 +15,7 @@ files:
 electronLanguages:
   - vi
   - en-US
-# Nén mạnh nhất cho cả .nsis.7z và .msi (đóng gói chậm hơn, file nhỏ hơn).
+# Nén mạnh nhất cho cả .exe và .msi (đóng gói chậm hơn, file nhỏ hơn).
 compression: maximum
 extraResources:
   # Màn "Có gì mới" (đợt R3) đọc mục của app.getVersion() từ file này.
@@ -24,17 +24,17 @@ extraResources:
 asar: true
 win:
   target:
-    # Bộ cài web: file .exe nhỏ, khi cài mới tải gói .nsis.7z từ GitHub Releases.
-    # Tự cập nhật (electron-updater) vẫn dùng gói .nsis.7z này.
-    - target: nsis-web
+    # Bộ cài .exe đầy đủ, cài offline (chủ dự án không muốn bộ cài web tải thêm).
+    # Tự cập nhật chỉ tải các khối đã đổi nhờ .exe.blockmap.
+    - target: nsis
       arch: [x64]
     # Bản MSI: cài tay, không tự cập nhật (app chỉ báo có bản mới và mở link tải .msi).
     - target: msi
       arch: [x64]
-  artifactName: ${productName}-Web-Setup-${version}.${ext}
-nsisWeb:
-  # Đặt riêng cho từng bộ cài: khi có cả msi, tên chung ở `win` không áp cho nsis-web.
-  artifactName: ${productName}-Web-Setup-${version}.${ext}
+  artifactName: ${productName}-Setup-${version}.${ext}
+nsis:
+  # Đặt riêng cho từng bộ cài: khi có cả msi, tên chung ở `win` không áp cho nsis.
+  artifactName: ${productName}-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

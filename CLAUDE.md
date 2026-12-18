@@ -27,7 +27,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 7. `docs/conventions/release-conventions.md` — version, changelog, release note, phát hành. Bắt buộc theo; prompt ChatGPT cho mục `## User` của fragment ở `docs/prompts/fragment-user-chatgpt.md`.
 
 ## Tóm tắt kỹ thuật đã chốt
-- **Electron** (React + Node.js), đóng gói `.exe` bằng electron-builder, tự cập nhật.
+- **Electron** (React + Node.js), đóng gói `.exe` và `.msi` bằng electron-builder, tự cập nhật. Thư viện chạy lúc runtime khai báo ở `devDependencies` (được gói vào `out/`), không thêm vào `dependencies`.
 - Mỗi tài khoản = một `WebContentsView` với partition riêng `persist:<accountId>`; popup/OAuth ép mở trong cùng partition.
 - SQLite (`node:sqlite` có sẵn trong Electron) cho dữ liệu quản lý; mật khẩu/2FA mã hóa AES-256-GCM, khóa từ mật khẩu chính bằng Argon2id.
 - Tab ngủ sau X phút (mặc định 20, tối đa 3 tháng), đóng sau Y phút (mặc định 60, luôn > X) hoặc khi vượt trần RAM; chế độ luân phiên trên máy 8 GB.

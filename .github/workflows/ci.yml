@@ -37,14 +37,13 @@ jobs:
       - name: Build
         run: npm run build
       - name: Package installers (no publish)
-        # Bắt lỗi đóng gói (bộ cài web nsis-web và .msi) ngay ở PR, trước khi merge và phát hành.
+        # Bắt lỗi đóng gói (bộ cài .exe NSIS và .msi) ngay ở PR, trước khi merge và phát hành.
         shell: bash
         run: |
           npx electron-builder --win --x64 --publish never
           version="$(node -p "require('./package.json').version")"
-          find release -maxdepth 2 -type f \( -name '*.exe' -o -name '*.7z' -o -name '*.msi' -o -name '*.yml' -o -name '*.blockmap' \) -exec ls -l {} +
-          test -f "release/nsis-web/Tabby-Web-Setup-$version.exe"
-          test -f "release/nsis-web/tabby-$version-x64.nsis.7z"
+          ls -l release/*.exe release/*.blockmap release/*.msi release/latest.yml
+          test -f "release/Tabby-Setup-$version.exe" && test -f "release/Tabby-Setup-$version.exe.blockmap"
           test -f "release/Tabby-$version-x64.msi"
       - name: Release check
         if: github.event_name == 'pull_request'
