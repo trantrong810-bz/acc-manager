@@ -13,6 +13,7 @@ const status: McpStatus = {
   url: 'http://127.0.0.1:47821/mcp',
   token: 'SECRET-TOKEN',
   error: null,
+  bridge: { command: 'C:\\AccManager\\AccManager.exe', args: ['--mcp-stdio'] },
 }
 const type = (id: number, name: string, mcpEnabled: boolean): AccountType => ({
   id,
@@ -104,7 +105,9 @@ describe('McpSettings', () => {
         name: 'Sao chép: Claude Desktop (thêm vào claude_desktop_config.json)',
       }),
     )
-    expect(String(onCopy.mock.calls[1]![0])).toContain('Bearer SECRET-TOKEN')
+    // Claude Desktop chạy cầu nối có sẵn; cầu nối tự đọc token nên đoạn cấu hình không chứa token.
+    expect(String(onCopy.mock.calls[1]![0])).toContain('--mcp-stdio')
+    expect(String(onCopy.mock.calls[1]![0])).not.toContain('SECRET-TOKEN')
     await user.click(screen.getByRole('button', { name: 'Hiện mã' }))
     expect(document.body.textContent).toContain('SECRET-TOKEN')
     expect(screen.getByRole('button', { name: 'Ẩn mã' })).toBeTruthy()

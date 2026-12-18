@@ -94,6 +94,8 @@ export interface McpStatus {
   /** Mã truy cập; agent gửi trong header `Authorization: Bearer <token>`. */
   token: string
   error: string | null
+  /** Lệnh cầu nối stdio cho Claude Desktop (không chứa token: cầu nối tự đọc trên máy). */
+  bridge: { command: string; args: string[] }
 }
 
 /** Một dòng nhật ký MCP (tham số đã che bí mật). */

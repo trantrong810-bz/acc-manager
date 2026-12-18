@@ -140,7 +140,7 @@ App chạy kèm một MCP server ngay trên máy anh. Claude Desktop, Claude Cod
 
 - MCP server chạy kiểu Streamable HTTP, chỉ nghe ở `127.0.0.1` (máy khác trong mạng không kết nối được), cổng chỉnh trong Cài đặt.
 - Mỗi lần kết nối cần mã truy cập (token) do app tạo, hiện trong Cài đặt, có nút tạo lại để vô hiệu mã cũ.
-- Cho agent chỉ chạy MCP kiểu stdio (vd Claude Desktop với cấu hình `command`), app có lệnh cầu nối `AccManager.exe --mcp-stdio`, chuyển tiếp sang app đang chạy.
+- Cho agent chỉ chạy MCP kiểu stdio (vd Claude Desktop với cấu hình `command`), app có lệnh cầu nối `AccManager.exe --mcp-stdio`, chuyển tiếp sang app đang chạy. Cầu nối không mở cửa sổ, tự đọc cổng và token trong `data.db` trên máy (chỉ đọc), không in token ra đâu; app chưa mở, MCP đang tắt hay token sai thì trả lỗi JSON-RPC nói rõ cần làm gì. Đoạn cấu hình Claude Desktop trên màn "MCP cho AI" vì thế không chứa token. Kiểm tra: `scripts/e2e/gd1-dot8-stdio.mjs`.
 - Màn hình Cài đặt MCP có sẵn đoạn cấu hình để sao chép cho Claude Desktop và Claude Code.
 
 ### Tool trong giai đoạn 1

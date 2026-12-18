@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 — 2026-12-18
+
+### Developer
+
+- Add the `--mcp-stdio` bridge (src/main/mcp/stdio-bridge.ts, stdio-main.ts): no window, Chromium session data in a temp dir, stdio JSON-RPC proxied to the running app's Streamable HTTP server on 127.0.0.1
+- The bridge reads mcp.enabled, mcp.port and mcp.token read-only from data.db on each connect, follows a regenerated token, and never writes the token to stdout, stderr or logs
+- Clear JSON-RPC errors (-32000) when there is no data yet, MCP is off, the app is not running, or the token is rejected; notifications get no reply
+- On Windows the Electron main process sees stdin as ended, so the bridge reads fd 0 directly and exits when it closes; Electron's leading blank stdout line is skipped by MCP SDK clients
+- McpStatus gains `bridge` ({ command, args }: the running exe, the app path in dev, --user-data-dir when set); the Claude Desktop snippet uses it instead of npx mcp-remote and no longer contains the token
+- Add scripts/e2e/gd1-dot8-stdio.mjs (dev build or `--exe` packaged build): MCP off error, list and open a tab through the bridge, token regeneration, app closed error, no token in output
+
+### Commits
+
+#### Features
+
+- 7276fd4 feat(mcp): add the --mcp-stdio bridge for Claude Desktop
+- f6cf4e5 feat(ui): point the Claude Desktop snippet at the built-in bridge
+
 ## 0.3.0 — 2026-12-18
 
 ### Developer

@@ -44,8 +44,8 @@ export function McpSettings(props: McpSettingsProps) {
   const portIsValid =
     parsedPort !== null && parsedPort >= 1024 && parsedPort <= 65535 && parsedPort !== status.port
   const shownToken = showToken ? status.token : MASKED_TOKEN
-  const shownSnippets = mcpSnippets(status.url, shownToken)
-  const realSnippets = mcpSnippets(status.url, status.token)
+  const shownSnippets = mcpSnippets(status.url, shownToken, status.bridge)
+  const realSnippets = mcpSnippets(status.url, status.token, status.bridge)
 
   const stateText = status.running
     ? t('mcp.running', { url: status.url })
