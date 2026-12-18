@@ -34,6 +34,7 @@ import { registerTools, type ToolDeps } from './mcp/tools'
 import { isStdioBridge } from './mcp/stdio-bridge'
 import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
 import { createMainWindowOptions, createTabWebPreferences } from './window-options'
+import { accountDisplayName } from '../shared/account-name'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
 const rendererFile = join(import.meta.dirname, '../renderer/index.html')
@@ -114,7 +115,7 @@ void app.whenReady().then(() => {
   })
   const recorder = new MetricsRecorder({
     collect: () => {
-      const labels = new Map(repo.listAccounts().map((a) => [a.id, a.label]))
+      const labels = new Map(repo.listAccounts().map((a) => [a.id, accountDisplayName(a)]))
       return buildSample({
         now: new Date(),
         processes: app.getAppMetrics(),

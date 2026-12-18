@@ -13,6 +13,7 @@ import {
 } from '../../shared/validation'
 import type { ApprovalResult } from './approval'
 import type { AuditRecord } from './audit'
+import { accountDisplayName } from '../../shared/account-name'
 
 export const MAX_PAGE_TEXT = 20_000
 
@@ -58,6 +59,7 @@ const publicType = (t: AccountType) => ({
 const publicAccount = (a: Account) => ({
   id: a.id,
   type_id: a.typeId,
+  name: accountDisplayName(a),
   label: a.label,
   username: a.username,
 })
@@ -138,7 +140,11 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'create_account',
     description: 'Create an account in a visible type. Never send passwords.',
-    input: { type_id: id, label: z.string().max(100), username: z.string().max(200).optional() },
+    input: {
+      type_id: id,
+      label: z.string().max(100).optional(),
+      username: z.string().max(200).optional(),
+    },
     run: (a, d) => {
       visibleType(d.repo, a.type_id as number)
       const input = validateNewAccount({ typeId: a.type_id, label: a.label, username: a.username })
@@ -169,7 +175,7 @@ export const TOOLS: ToolDef[] = [
     input: { account_id: id },
     run: async (a, d) => {
       const acc = visibleAccount(d.repo, a.account_id as number)
-      const answer = await d.approve(`Agent muốn xóa tài khoản "${acc.label}".`)
+      const answer = await d.approve(`Agent muốn xóa tài khoản "${accountDisplayName(acc)}".`)
       if (answer !== 'allowed')
         throw new DeniedError(`user ${answer === 'timeout' ? 'did not answer' : 'denied'}`)
       d.repo.removeAccount(acc.id)

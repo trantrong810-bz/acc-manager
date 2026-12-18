@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountType, McpStatus } from '../../../shared/types'
 import { MASKED_TOKEN, mcpSnippets } from '../mcp-snippets'
+import { accountDisplayName } from '../../../shared/account-name'
 
 export interface McpSettingsProps {
   status: McpStatus
@@ -157,7 +158,7 @@ export function McpSettings(props: McpSettingsProps) {
                         disabled={!type.mcpEnabled}
                         onChange={(event) => onSetAccountMcp(account.id, event.target.checked)}
                       />
-                      <span>{account.label}</span>
+                      <span>{accountDisplayName(account)}</span>
                     </label>
                   ))}
               </div>

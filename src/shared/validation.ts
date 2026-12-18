@@ -56,6 +56,11 @@ function text(v: unknown, field: string, max: number): string {
   return s
 }
 
+/** Tên hiển thị của tài khoản: không bắt buộc, cắt khoảng trắng, tối đa 100 ký tự; không có → ''. */
+function optionalLabel(v: unknown): string {
+  return optionalText(v, 'label', MAX_NAME) ?? ''
+}
+
 function optionalText(v: unknown, field: string, max: number): string | null {
   if (v === undefined || v === null) return null
   if (typeof v !== 'string') throw new ValidationError(field, 'must be a string')
@@ -114,7 +119,7 @@ export function validateNewAccount(v: unknown): Required<NewAccount> {
   onlyKeys(v, ['typeId', 'label', 'username', 'notes', 'tags'], 'account')
   return {
     typeId: validateId(v['typeId'], 'typeId'),
-    label: text(v['label'], 'label', MAX_NAME),
+    label: optionalLabel(v['label']),
     username: optionalText(v['username'], 'username', MAX_USERNAME),
     notes: v['notes'] === undefined ? '' : validateNotes(v['notes']),
     tags: v['tags'] === undefined ? [] : validateTags(v['tags']),
@@ -125,7 +130,7 @@ export function validateAccountPatch(v: unknown): AccountPatch {
   if (!isRecord(v)) throw new ValidationError('patch', 'must be an object')
   onlyKeys(v, ['label', 'username', 'notes', 'tags'], 'patch')
   const out: AccountPatch = {}
-  if ('label' in v) out.label = text(v['label'], 'label', MAX_NAME)
+  if ('label' in v) out.label = optionalLabel(v['label'])
   if ('username' in v) out.username = optionalText(v['username'], 'username', MAX_USERNAME)
   if ('notes' in v) out.notes = validateNotes(v['notes'])
   if ('tags' in v) out.tags = validateTags(v['tags'])

@@ -102,6 +102,64 @@ describe('migration 2', () => {
     }
   })
 
+  it('never reuses an account ID, even after the newest account is hard-deleted', () => {
+    const db = openDatabase(':memory:')
+    try {
+      db.exec(
+        "INSERT INTO account_types (name, home_url, updated_at) VALUES ('T', 'https://x/', 'n')",
+      )
+      const add = (uid: string): number =>
+        Number(
+          db.prepare("INSERT INTO accounts (type_id, uid, updated_at) VALUES (1, ?, 'n')").run(uid)
+            .lastInsertRowid,
+        )
+      expect(add('a')).toBe(1)
+      const second = add('b')
+      db.prepare('DELETE FROM accounts WHERE id = ?').run(second)
+      expect(add('c')).toBe(second + 1)
+      // Tên hiển thị không bắt buộc: mặc định ''.
+      expect(db.prepare('SELECT label FROM accounts WHERE id = 1').get()?.label).toBe('')
+    } finally {
+      db.close()
+    }
+  })
+
+  it('keeps existing account IDs and data when moving to never-reused IDs (migration 4)', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      db.exec('PRAGMA foreign_keys = ON')
+      for (const m of MIGRATIONS.slice(0, 3)) db.exec(m)
+      db.exec(
+        "INSERT INTO account_types (name, home_url, updated_at) VALUES ('T', 'https://x/', 'n')",
+      )
+      db.exec(
+        "INSERT INTO accounts (id, type_id, uid, label, username, notes, tags, password_enc, updated_at) VALUES (7, 1, 'u7', 'A', 'a@x', 'ghi', '[\"x\"]', 'v1.abc', 'n')",
+      )
+      db.exec('PRAGMA user_version = 3')
+      migrate(db)
+      const row = db.prepare('SELECT * FROM accounts').get()!
+      expect(row).toMatchObject({
+        id: 7,
+        uid: 'u7',
+        label: 'A',
+        username: 'a@x',
+        notes: 'ghi',
+        tags: '["x"]',
+        password_enc: 'v1.abc',
+      })
+      db.exec('DELETE FROM accounts')
+      const next = db
+        .prepare("INSERT INTO accounts (type_id, uid, updated_at) VALUES (1, 'n', 'n')")
+        .run().lastInsertRowid
+      expect(Number(next)).toBe(8)
+      expect(indexNames(db, 'accounts')).toEqual(
+        expect.arrayContaining(['idx_accounts_type_id', 'idx_accounts_deleted_at']),
+      )
+    } finally {
+      db.close()
+    }
+  })
+
   it('overwrites deleted data (secure_delete) so removed secrets do not stay on disk', () => {
     const db = openDatabase(':memory:')
     expect(db.prepare('PRAGMA secure_delete').get()).toEqual({ secure_delete: 1 })

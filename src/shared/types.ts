@@ -15,6 +15,7 @@ export interface Account {
   typeId: number
   /** Mã ngẫu nhiên, dùng làm tên partition `persist:acc-<uid>` và khi đồng bộ. Không bao giờ đổi. */
   uid: string
+  /** Tên hiển thị, '' nếu không đặt. Hiện bằng `accountDisplayName`. */
   label: string
   username: string | null
   /** Ghi chú, chữ thường (không mã hóa, để tìm kiếm được). */
@@ -40,7 +41,8 @@ export type AccountTypePatch = Partial<NewAccountType>
 
 export interface NewAccount {
   typeId: number
-  label: string
+  /** Tên hiển thị, không bắt buộc ('' = không có). */
+  label?: string
   username?: string | null
   notes?: string
   tags?: string[]

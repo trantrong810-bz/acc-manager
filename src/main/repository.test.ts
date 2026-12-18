@@ -227,6 +227,14 @@ describe('createRepository', () => {
       expect(repo.searchAccounts('DŨNG').map((a) => a.id)).toEqual([dung.id])
     })
 
+    it('creates accounts without a display name and finds them by ID', () => {
+      const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
+      const a = repo.createAccount({ typeId: type.id, username: 'x@y.vn' })
+      repo.createAccount({ typeId: type.id, label: 'Khác' })
+      expect(a.label).toBe('')
+      expect(repo.searchAccounts(String(a.id)).map((r) => r.id)).toEqual([a.id])
+    })
+
     it('searches by username and excludes soft-deleted accounts', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
       const byUsername = repo.createAccount({
