@@ -1,6 +1,10 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { isAppUrl } from './app-url'
+import { openDatabase } from './db'
+import { registerIpc } from './ipc'
+import { createRepository } from './repository'
 import { createMainWindowOptions } from './window-options'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
@@ -31,6 +35,12 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  mkdirSync(app.getPath('userData'), { recursive: true })
+  const db = openDatabase(join(app.getPath('userData'), 'data.db'))
+  registerIpc(ipcMain, createRepository(db), (url) => isAppUrl(url, rendererUrl, rendererFile))
+
+  app.on('will-quit', () => db.close())
+
   createWindow()
 
   app.on('activate', () => {
