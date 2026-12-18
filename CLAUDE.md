@@ -40,6 +40,7 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để 
 
 ## Quy ước làm việc
 - Trao đổi với chủ dự án bằng **tiếng Việt**.
+- **Trước khi bắt đầu mỗi đợt (khoảng 1 ngày việc)**: báo chủ dự án ngắn gọn sẽ làm gì, chờ chủ dự án xác nhận rồi mới làm. Trong đợt thì tự làm, không bắt chủ dự án thao tác.
 - Ghi mọi quyết định mới vào `docs/quyet-dinh.md` (kèm ngày) và cập nhật `docs/ke-hoach.md` cho khớp, rồi commit.
 - Thư mục làm việc trên máy chủ dự án: `D:\dev\acc-manager`.
 - **Mọi tài liệu phải nằm trong repo này** (đồng bộ với `D:\dev\acc-manager`), để chủ dự án tiếp tục được bằng bất kỳ tài khoản Claude nào. Không để tài liệu chỉ ở nơi khác.
