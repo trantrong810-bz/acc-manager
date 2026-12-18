@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.2.0 — 2026-12-18
+
+- Có file cài đặt AccManager (.exe) dành cho Windows, có thể tải về và cài đặt trực tiếp từ trang Releases trên GitHub.
+- Mỗi phiên bản mới được tự động đăng tải lên GitHub kèm ghi chú phát hành.
+- Khi cài đặt, Windows SmartScreen có thể cảnh báo ứng dụng chưa được nhận diện do chưa có chữ ký số. Chọn More info → Run anyway để tiếp tục cài đặt.
+
 ## 0.1.0 — 2026-12-18
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
