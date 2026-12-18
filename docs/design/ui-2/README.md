@@ -8,6 +8,9 @@ Bản mẫu tĩnh (dữ liệu giả, tiếng Việt, 1280×860; hộp thoại 5
 
 **Đã chọn (2026-12-19): hướng B "Than chì" (tab dọc) + tìm nhanh Ctrl+K của hướng C.** Ghi ở `docs/quyet-dinh.md`; tiếp theo đợt UI-3 dựng design system mới và cập nhật skill `tabby-ui`. Bản tiếng Anh và cỡ 900×600 sẽ kiểm tra trên giao diện thật ở UI-4/UI-5 (chữ lấy từ i18n).
 
+## Bản chốt
+`mockups/Chot-Main.html` (màn chính) và `mockups/Chot-CtrlK.html` (bảng tìm nhanh khi bấm Ctrl+K), chủ dự án xác nhận bằng ảnh 2026-12-19. Bảng Ctrl+K tìm tài khoản (`ID (tên) - tên đăng nhập`), lệnh và mục cài đặt; Enter mở, Esc đóng. Phím Ctrl N/Ctrl L trong bảng chỉ là đề xuất, chốt ở UI-3.
+
 ## A · Fluent sáng
 Giống app Windows 11. Nền xám rất nhạt `#F3F3F3`, nội dung trắng, màu nhấn xanh `#0F6CBD`. Chữ Segoe UI Variable 14 px.
 - Thanh bên trái: tìm (Ctrl F), nhóm theo loại (gập được, có số lượng), chấm trạng thái đang chạy/ngủ.
