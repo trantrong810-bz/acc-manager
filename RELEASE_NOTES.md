@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.11.1 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.11.0 — 2026-12-19
 
 - Màn "Có gì mới" giờ hiện đủ thay đổi của mọi bản bạn chưa xem, không chỉ bản mới nhất.

@@ -129,7 +129,7 @@ Tổng ~6–7 tuần (ước lượng). Mỗi giai đoạn kết thúc bằng m�
 | Giai đoạn | Thời gian | Nội dung | Kiểm tra cuối |
 |---|---|---|---|
 | 1. Bản mẫu | ~2 tuần | Thêm loại, tài khoản; tab, cách ly profile; đo RAM máy 8 GB; MCP cho Claude/AI agent (quản lý, tab, đọc trang); quy trình phiên bản, file cài `.exe` tự đăng lên GitHub Releases, tự cập nhật và màn "Có gì mới" (đợt R1–R3). Chi tiết: `giai-doan-1.md` | Thử 10 tài khoản Facebook + điều khiển qua Claude |
-| 2. Bản dùng được | ~2 tuần | Mã hóa mật khẩu; ngủ tab, trần RAM; lưới, tìm kiếm, song ngữ; Thùng rác, chọn nhiều, khóa PIN. Chi tiết và 7 đợt: `giai-doan-2.md` (đang làm) | Dùng thật 1 tuần |
+| 2. Bản dùng được | ~2 tuần + ~4,5 ngày làm mới giao diện | Mã hóa mật khẩu; ngủ tab, trần RAM; lưới, tìm kiếm, song ngữ; Thùng rác, chọn nhiều, khóa PIN. Làm mới giao diện (đợt UI-1…UI-5, `docs/plans/ui-ux-ke-hoach.md`) chen trước đợt 3. Chi tiết và 7 đợt: `giai-doan-2.md` (đang làm) | Dùng thật 1 tuần |
 | 3. Đồng bộ | ~1–2 tuần | Thư mục Google Drive; xuất/nhập cookie; khóa theo máy | Thử trên 2 máy |
 | 4. Hoàn thiện | ~1 tuần | Sao lưu, nhập Excel; trạng thái tài khoản; ký số file cài | — |
 
