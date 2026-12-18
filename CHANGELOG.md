@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2 — 2026-12-19
+
+### Developer
+
+- Add docs/plans/ui-ux-ke-hoach.md: plan to apply the owner's UI/UX guidelines (skill status, quick audit, waves UI-1..UI-4, done criteria, open questions)
+
 ## 0.10.0 — 2026-12-19
 
 ### Developer
