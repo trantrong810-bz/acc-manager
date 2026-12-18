@@ -106,6 +106,8 @@ export class TabManager {
     if (!view) return
     this.tabs.delete(accountId)
     this.deps.host.removeView(view)
+    // Ghi cookie xuống đĩa ngay để mở lại (hoặc tắt app) vẫn còn đăng nhập.
+    view.webContents.session.cookies.flushStore().catch(() => undefined)
     view.webContents.close()
     if (this.activeId === accountId) this.activeId = [...this.tabs.keys()].at(-1) ?? null
     this.layout()

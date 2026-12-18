@@ -68,7 +68,8 @@ void app.whenReady().then(() => {
   })
   registerIpc(ipcMain, repo, (url) => isAppUrl(url, rendererUrl, rendererFile), tabs)
 
-  win.on('closed', () => tabs.closeAll())
+  // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
+  win.on('close', () => tabs.closeAll())
   app.on('will-quit', () => db.close())
 })
 

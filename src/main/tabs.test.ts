@@ -15,6 +15,7 @@ class FakeWebContents extends EventEmitter {
   })
   close = vi.fn()
   reload = vi.fn()
+  session = { cookies: { flushStore: vi.fn(() => Promise.resolve()) } }
   navigationHistory = {
     canGoBack: vi.fn(() => true),
     canGoForward: vi.fn(() => false),
@@ -103,6 +104,7 @@ describe('TabManager', () => {
     tabs.close(2)
     expect(host.removeView).toHaveBeenCalledWith(views[1])
     expect(views[1]!.webContents.close).toHaveBeenCalled()
+    expect(views[1]!.webContents.session.cookies.flushStore).toHaveBeenCalled()
     expect(tabs.snapshot()).toMatchObject({ activeId: 1, tabs: [{ id: 1 }] })
     tabs.close(1)
     expect(tabs.snapshot()).toEqual({ tabs: [], activeId: null })
