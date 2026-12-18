@@ -174,6 +174,7 @@ export function createRepository(db: DatabaseSync): Repository {
         .map(mapAccount)
         .filter(
           (account) =>
+            String(account.id) === q ||
             normalizeText(account.label).includes(q) ||
             (account.username !== null && normalizeText(account.username).includes(q)),
         )
@@ -197,7 +198,7 @@ export function createRepository(db: DatabaseSync): Repository {
           'INSERT INTO accounts (label, username, notes, tags, type_id, uid, sort_order, mcp_enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)',
         )
         .run(
-          input.label,
+          input.label ?? '',
           input.username ?? null,
           input.notes ?? '',
           JSON.stringify(input.tags ?? []),

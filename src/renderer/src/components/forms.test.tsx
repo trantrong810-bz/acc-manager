@@ -79,12 +79,12 @@ describe('account forms', () => {
   it('edits an account', async () => {
     const user = userEvent.setup()
     await renderApp()
-    const row = screen.getByText('Tài khoản 1').closest('li')!
+    const row = screen.getByText('10 (Tài khoản 1)').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
     await user.click(within(row).getByRole('button', { name: 'Sửa' }))
     const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
     expect(within(dialog).queryByLabelText('Loại')).toBeNull()
-    const label = within(dialog).getByLabelText('Tên hiển thị')
+    const label = within(dialog).getByLabelText('Tên hiển thị (không bắt buộc)')
     await user.clear(label)
     await user.type(label, 'Tài khoản chính')
     await user.type(within(dialog).getByLabelText('Tên đăng nhập (không bắt buộc)'), 'me@x.vn')
@@ -99,13 +99,31 @@ describe('account forms', () => {
     expect(window.api.setAccountSecrets).not.toHaveBeenCalled()
   })
 
+  it('adds an account without a display name', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
+    const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
+    expect(d.getByLabelText('Tên hiển thị (không bắt buộc)').hasAttribute('required')).toBe(false)
+    await user.type(d.getByLabelText('Tên đăng nhập (không bắt buộc)'), 'a@x.vn')
+    await user.click(d.getByRole('button', { name: 'Lưu' }))
+    expect(window.api.createAccount).toHaveBeenCalledWith({
+      typeId: 1,
+      label: '',
+      username: 'a@x.vn',
+      notes: '',
+      tags: [],
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('adds an account with notes, tags, password and 2FA key', async () => {
     const user = userEvent.setup()
     await renderApp()
     await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
     const dialog = screen.getByRole('dialog', { name: 'Thêm tài khoản' })
     const d = within(dialog)
-    await user.type(d.getByLabelText('Tên hiển thị'), 'FB mới')
+    await user.type(d.getByLabelText('Tên hiển thị (không bắt buộc)'), 'FB mới')
     await user.type(d.getByLabelText('Ghi chú'), 'mua tháng 12')
     await user.type(d.getByLabelText('Nhãn (cách nhau bằng dấu phẩy)'), 'vip, shop ,, ')
     const pw = d.getByLabelText('Mật khẩu')
@@ -135,7 +153,7 @@ describe('account forms', () => {
     await renderApp()
     await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
     const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
-    await user.type(d.getByLabelText('Tên hiển thị'), 'FB mới')
+    await user.type(d.getByLabelText('Tên hiển thị (không bắt buộc)'), 'FB mới')
     await user.type(d.getByLabelText('Khóa 2FA (base32 hoặc link otpauth://)'), '123')
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect((await d.findByRole('alert')).textContent).toMatch(/^Khóa 2FA phải là chuỗi base32/)
@@ -152,7 +170,7 @@ describe('account forms', () => {
     })
     const user = userEvent.setup()
     await renderApp()
-    const row = screen.getByText('Tài khoản 1').closest('li')!
+    const row = screen.getByText('10 (Tài khoản 1)').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
     await user.click(within(row).getByRole('button', { name: 'Sửa' }))
     const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))

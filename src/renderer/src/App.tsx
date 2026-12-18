@@ -21,6 +21,7 @@ import { useAccountData } from './hooks/useAccountData'
 import { useMetrics } from './hooks/useMetrics'
 import { useTabs } from './hooks/useTabs'
 import { useUpdateState } from './hooks/useUpdateState'
+import { accountDisplayName } from '../../shared/account-name'
 
 type Modal =
   | { kind: 'type'; type?: AccountType }
@@ -97,7 +98,13 @@ function UnlockedApp({
     ? (accounts.find((account) => account.id === activeTab.id) ?? null)
     : null
   const labelFor = (accountId: number): string =>
-    accounts.find((account) => account.id === accountId)?.label ?? String(accountId)
+    accountDisplayName(
+      accounts.find((account) => account.id === accountId) ?? {
+        id: accountId,
+        label: '',
+        username: null,
+      },
+    )
 
   const close = (): void => setModal(null)
   const done = (): void => {
@@ -237,7 +244,7 @@ function UnlockedApp({
       {modal?.kind === 'deleteAccount' && (
         <ConfirmDialog
           title={t('confirm.deleteAccountTitle')}
-          message={t('confirm.deleteAccount', { name: modal.account.label })}
+          message={t('confirm.deleteAccount', { name: accountDisplayName(modal.account) })}
           onConfirm={async () => {
             await window.api.removeAccount(modal.account.id)
             done()

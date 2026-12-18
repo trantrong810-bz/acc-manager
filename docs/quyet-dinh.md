@@ -58,6 +58,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | **Token MCP lưu mã hóa**; server MCP chỉ chạy sau lần mở khóa đầu. Cầu nối `--mcp-stdio` đọc bản chữ thường chỉ có khi app đang chạy và đã mở khóa (xóa khi thoát; SQLite bật `secure_delete` để không sót trên đĩa). |
 | 2026-12-18 | **Khóa tạm bằng PIN** (GĐ 2 đợt 2): có PIN thì nút "Khóa app", tự khóa, khóa màn hình Windows và máy ngủ chỉ khóa tạm: khóa dữ liệu vẫn trong bộ nhớ, tab vẫn chạy và nhận tin, nhưng giao diện, IPC dữ liệu và MCP bị chặn như khóa hẳn. Không có PIN thì khóa hẳn như đợt 1. Mở lại app luôn cần mật khẩu chính. |
 | 2026-12-18 | Mở khóa tạm bằng PIN 6 số, bằng **3 tên đăng nhập khác nhau** đang có trong app (không phân biệt hoa thường, bỏ khoảng trắng hai đầu; chỉ khi bật và app có ít nhất 3 tên; mặc định bật, tắt ở màn Bảo mật), hoặc bằng mật khẩu chính. Sai PIN/3 tên cộng dồn **5 lần** → khóa hẳn, đòi mật khẩu chính. Đặt/đổi/bỏ PIN phải nhập mật khẩu chính; PIN lưu mã hóa bằng khóa dữ liệu. |
+| 2026-12-18 | Chủ dự án: **tên hiển thị không bắt buộc**. Tài khoản được gọi bằng **ID** (số tự nhiên app tự cấp, tăng dần, xóa rồi cũng không cấp lại; SQLite `AUTOINCREMENT`, tài khoản cũ giữ ID). Tên hiện ở thanh bên, tab, hộp thoại, MCP (`name`): `ID (tên hiển thị) - tên đăng nhập`, bỏ phần trống (vd `12 - a@x.vn`, `12 (Shop A)`, `12`). Tìm kiếm gõ đúng ID cũng ra. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.

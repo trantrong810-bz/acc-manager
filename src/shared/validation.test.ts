@@ -86,10 +86,20 @@ describe('validateNewAccount', () => {
   })
   it.each([
     { typeId: 0, label: 'a' },
-    { typeId: 1, label: ' ' },
+    { typeId: 1, label: 'x'.repeat(101) },
+    { typeId: 1, label: 5 },
     { typeId: 1, label: 'a', username: 'x'.repeat(201) },
     { typeId: 1, label: 'a', uid: 'forged' },
   ])('rejects %j', (v) => expect(() => validateNewAccount(v)).toThrow(ValidationError))
+})
+
+describe('optional display name', () => {
+  it('accepts a missing or blank display name as empty', () => {
+    expect(validateNewAccount({ typeId: 1 }).label).toBe('')
+    expect(validateNewAccount({ typeId: 1, label: '  ' }).label).toBe('')
+    expect(validateNewAccount({ typeId: 1, label: ' Shop ' }).label).toBe('Shop')
+    expect(validateAccountPatch({ label: '' })).toEqual({ label: '' })
+  })
 })
 
 describe('validateAccountPatch', () => {

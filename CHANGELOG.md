@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0 — 2026-12-18
+
+### Developer
+
+- DB migration 4: rebuild `accounts` with `INTEGER PRIMARY KEY AUTOINCREMENT` (IDs kept, `label` default '') so IDs are never reused after hard delete (needed for trash in batch 3).
+- `label` optional in `NewAccount`, validation (`optionalLabel`), AccountForm and MCP `create_account`.
+- `src/shared/account-name.ts` `accountDisplayName()` used in sidebar, tab bar, delete dialog, MCP settings, RAM CSV, MCP delete approval; MCP account results gain `name`.
+- `searchAccounts` matches an exact account ID; e2e `gd1-dot3-isolation` close-tab selector updated.
+
+### Commits
+
+#### Features
+
+- c90e78a feat(db): optional display name, accounts shown by never-reused ID
+
 ## 0.6.0 — 2026-12-18
 
 ### Developer

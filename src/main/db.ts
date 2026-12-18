@@ -54,6 +54,33 @@ ALTER TABLE accounts ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
 ALTER TABLE accounts ADD COLUMN password_enc TEXT;
 ALTER TABLE accounts ADD COLUMN totp_enc TEXT;
 `,
+  // 4: ID tài khoản không bao giờ cấp lại (AUTOINCREMENT), kể cả khi xóa hẳn tài khoản mới nhất.
+  // SQLite không đổi được khóa chính tại chỗ nên dựng lại bảng; giữ nguyên ID cũ.
+  `
+CREATE TABLE accounts_new (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  type_id      INTEGER NOT NULL REFERENCES account_types(id),
+  uid          TEXT NOT NULL UNIQUE,
+  label        TEXT NOT NULL DEFAULT '',
+  username     TEXT,
+  sort_order   INTEGER NOT NULL DEFAULT 0,
+  deleted_at   TEXT,
+  mcp_enabled  INTEGER NOT NULL DEFAULT 0,
+  updated_at   TEXT NOT NULL,
+  notes        TEXT NOT NULL DEFAULT '',
+  tags         TEXT NOT NULL DEFAULT '[]',
+  password_enc TEXT,
+  totp_enc     TEXT
+);
+INSERT INTO accounts_new (id, type_id, uid, label, username, sort_order, deleted_at, mcp_enabled,
+  updated_at, notes, tags, password_enc, totp_enc)
+  SELECT id, type_id, uid, label, username, sort_order, deleted_at, mcp_enabled,
+  updated_at, notes, tags, password_enc, totp_enc FROM accounts;
+DROP TABLE accounts;
+ALTER TABLE accounts_new RENAME TO accounts;
+CREATE INDEX idx_accounts_type_id ON accounts(type_id);
+CREATE INDEX idx_accounts_deleted_at ON accounts(deleted_at);
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {

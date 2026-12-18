@@ -83,12 +83,7 @@ export function AccountForm({ types, typeId, account, onDone, onCancel }: Accoun
       <form className="form" onSubmit={(e) => void submit(e)} noValidate>
         <label>
           {t('form.label')}
-          <input
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            required
-            maxLength={100}
-          />
+          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={100} />
         </label>
         {fieldError('label')}
         <label>

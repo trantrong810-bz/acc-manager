@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountType } from '../../../shared/types'
+import { accountDisplayName } from '../../../shared/account-name'
 
 interface SidebarProps {
   types: AccountType[]
@@ -72,8 +73,7 @@ export function Sidebar(props: SidebarProps) {
 
   const renderAccountRow = (account: Account) => (
     <button type="button" className="account-row" onClick={() => onSelectAccount(account)}>
-      <span className="account-label">{account.label}</span>
-      {account.username !== null && <span className="account-username">{account.username}</span>}
+      <span className="account-label">{accountDisplayName(account)}</span>
     </button>
   )
 

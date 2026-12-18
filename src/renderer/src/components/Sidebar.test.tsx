@@ -93,7 +93,7 @@ describe('Sidebar', () => {
     await renderSidebar({ types: [type], accounts: [account] })
 
     expect(screen.getByText('Facebook')).toBeTruthy()
-    expect(screen.getByText('acc1')).toBeTruthy()
+    expect(screen.getByText('10 (acc1) - u1')).toBeTruthy()
   })
 
   it('debounces search, shows flat results, and clearing returns to the tree', async () => {
@@ -104,7 +104,7 @@ describe('Sidebar', () => {
     window.api.searchAccounts = searchAccounts
 
     await renderSidebar({ types: [type], accounts: [treeAccount] })
-    expect(screen.getByText('tree-acc')).toBeTruthy()
+    expect(screen.getByText('10 (tree-acc)')).toBeTruthy()
 
     vi.useFakeTimers()
     const input = screen.getByLabelText('Tìm theo tên')
@@ -114,16 +114,16 @@ describe('Sidebar', () => {
     })
 
     expect(searchAccounts).toHaveBeenCalledWith('search')
-    expect(screen.getByText('search-acc')).toBeTruthy()
-    expect(screen.queryByText('tree-acc')).toBeNull()
+    expect(screen.getByText('99 (search-acc)')).toBeTruthy()
+    expect(screen.queryByText('10 (tree-acc)')).toBeNull()
 
     fireEvent.change(input, { target: { value: '' } })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200)
     })
 
-    expect(screen.getByText('tree-acc')).toBeTruthy()
-    expect(screen.queryByText('search-acc')).toBeNull()
+    expect(screen.getByText('10 (tree-acc)')).toBeTruthy()
+    expect(screen.queryByText('99 (search-acc)')).toBeNull()
   })
 
   it('collapses and expands a type to hide and show its accounts', async () => {
@@ -132,17 +132,17 @@ describe('Sidebar', () => {
     const user = userEvent.setup()
 
     await renderSidebar({ types: [type], accounts: [account] })
-    expect(screen.getByText('acc1')).toBeTruthy()
+    expect(screen.getByText('10 (acc1) - user1')).toBeTruthy()
 
     const collapse = screen.getByRole('button', { name: 'Thu gọn' })
     expect(collapse.getAttribute('aria-expanded')).toBe('true')
     await user.click(collapse)
-    expect(screen.queryByText('acc1')).toBeNull()
+    expect(screen.queryByText('10 (acc1) - user1')).toBeNull()
 
     const expand = screen.getByRole('button', { name: 'Mở rộng' })
     expect(expand.getAttribute('aria-expanded')).toBe('false')
     await user.click(expand)
-    expect(screen.getByText('acc1')).toBeTruthy()
+    expect(screen.getByText('10 (acc1) - user1')).toBeTruthy()
   })
 
   it('calls onSelectAccount when an account is clicked', async () => {
@@ -152,7 +152,7 @@ describe('Sidebar', () => {
     const user = userEvent.setup()
 
     await renderSidebar({ types: [type], accounts: [account], onSelectAccount })
-    await user.click(screen.getByText('acc1'))
+    await user.click(screen.getByText('10 (acc1) - user1'))
 
     expect(onSelectAccount).toHaveBeenCalledWith(account)
   })

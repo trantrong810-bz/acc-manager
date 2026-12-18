@@ -87,7 +87,7 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    await user.click(await screen.findByText('acc1'))
+    await user.click(await screen.findByText('10 (acc1) - u1'))
     expect(window.api.openTab).toHaveBeenCalledWith(10)
   })
 
@@ -117,7 +117,7 @@ describe('App', () => {
       </I18nextProvider>,
     )
     const main = await screen.findByRole('main')
-    expect(await within(main).findByRole('tab', { name: 'acc1' })).toBeTruthy()
+    expect(await within(main).findByRole('tab', { name: '10 (acc1) - u1' })).toBeTruthy()
     expect(screen.queryByText('Chọn một tài khoản ở thanh bên để mở.')).toBeNull()
     expect(within(main).getByTestId('tab-area')).toBeTruthy()
 
@@ -129,7 +129,7 @@ describe('App', () => {
     await user.clear(input)
     await user.type(input, 'muse.ai{Enter}')
     expect(window.api.navigateTab).toHaveBeenCalledWith(10, 'muse.ai')
-    await user.click(within(main).getByRole('button', { name: 'Đóng tab acc1' }))
+    await user.click(within(main).getByRole('button', { name: 'Đóng tab 10 (acc1) - u1' }))
     expect(window.api.closeTab).toHaveBeenCalledWith(10)
   })
 

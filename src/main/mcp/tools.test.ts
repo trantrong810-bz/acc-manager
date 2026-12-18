@@ -112,7 +112,15 @@ describe('MCP tools', () => {
   it('list only visible accounts, without uid, cookies or internal flags', async () => {
     const { run, a1 } = setup()
     const { json } = await run('list_accounts')
-    expect(json()).toEqual([{ id: a1.id, type_id: a1.typeId, label: 'FB 1', username: 'a@x.vn' }])
+    expect(json()).toEqual([
+      {
+        id: a1.id,
+        type_id: a1.typeId,
+        name: `${a1.id} (FB 1) - a@x.vn`,
+        label: 'FB 1',
+        username: 'a@x.vn',
+      },
+    ])
     const types = (await run('list_account_types')).json()
     expect(JSON.stringify(types)).not.toMatch(/uid|mcp|cookie/i)
   })
