@@ -1,0 +1,229 @@
+import { randomUUID } from 'node:crypto'
+import { DatabaseSync } from 'node:sqlite'
+import { NotFoundError, type Repository } from '../shared/ipc-contract'
+import type {
+  Account,
+  AccountPatch,
+  AccountType,
+  AccountTypePatch,
+  NewAccount,
+  NewAccountType,
+} from '../shared/types'
+import { normalizeText } from './text'
+
+const ACCOUNT_TYPE_COLUMNS = 'id, name, home_url, color, sort_order, mcp_enabled, updated_at'
+const ACCOUNT_COLUMNS = 'id, type_id, uid, label, username, sort_order, mcp_enabled, updated_at'
+
+function mapAccountType(row: Record<string, unknown>): AccountType {
+  return {
+    id: Number(row.id),
+    name: row.name as string,
+    homeUrl: row.home_url as string,
+    color: (row.color as string | null) ?? null,
+    sortOrder: Number(row.sort_order),
+    mcpEnabled: Number(row.mcp_enabled) === 1,
+    updatedAt: row.updated_at as string,
+  }
+}
+
+function mapAccount(row: Record<string, unknown>): Account {
+  return {
+    id: Number(row.id),
+    typeId: Number(row.type_id),
+    uid: row.uid as string,
+    label: row.label as string,
+    username: (row.username as string | null) ?? null,
+    sortOrder: Number(row.sort_order),
+    mcpEnabled: Number(row.mcp_enabled) === 1,
+    updatedAt: row.updated_at as string,
+  }
+}
+
+export function createRepository(db: DatabaseSync): Repository {
+  function getAccountTypeById(id: number): AccountType | undefined {
+    const row = db.prepare(`SELECT ${ACCOUNT_TYPE_COLUMNS} FROM account_types WHERE id = ?`).get(id)
+    return row ? mapAccountType(row) : undefined
+  }
+
+  function getAccountById(id: number): Account | undefined {
+    const row = db.prepare(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE id = ?`).get(id)
+    return row ? mapAccount(row) : undefined
+  }
+
+  return {
+    listAccountTypes(): AccountType[] {
+      const rows = db
+        .prepare(
+          `SELECT ${ACCOUNT_TYPE_COLUMNS} FROM account_types WHERE deleted_at IS NULL ORDER BY sort_order, id`,
+        )
+        .all()
+      return rows.map(mapAccountType)
+    },
+
+    createAccountType(input: NewAccountType): AccountType {
+      const now = new Date().toISOString()
+      const maxRow = db
+        .prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM account_types')
+        .get()
+      const sortOrder = Number(maxRow?.max_order ?? 0) + 1
+
+      const result = db
+        .prepare(
+          'INSERT INTO account_types (name, home_url, color, sort_order, updated_at) VALUES (?, ?, ?, ?, ?)',
+        )
+        .run(input.name, input.homeUrl, input.color ?? null, sortOrder, now)
+
+      return getAccountTypeById(Number(result.lastInsertRowid))!
+    },
+
+    updateAccountType(id: number, patch: AccountTypePatch): AccountType {
+      const now = new Date().toISOString()
+      const columnByKey: ReadonlyArray<{
+        key: keyof AccountTypePatch
+        column: string
+      }> = [
+        { key: 'name', column: 'name' },
+        { key: 'homeUrl', column: 'home_url' },
+        { key: 'color', column: 'color' },
+      ]
+
+      const setParts: string[] = []
+      const values: Array<string | null> = []
+      for (const { key, column } of columnByKey) {
+        if (key in patch) {
+          setParts.push(`${column} = ?`)
+          values.push(patch[key] ?? null)
+        }
+      }
+      setParts.push('updated_at = ?')
+      values.push(now)
+
+      const result = db
+        .prepare(
+          `UPDATE account_types SET ${setParts.join(', ')} WHERE id = ? AND deleted_at IS NULL`,
+        )
+        .run(...values, id)
+
+      if (result.changes === 0) throw new NotFoundError()
+
+      return getAccountTypeById(id)!
+    },
+
+    removeAccountType(id: number): void {
+      const now = new Date().toISOString()
+      db.exec('BEGIN')
+      try {
+        const typeResult = db
+          .prepare(
+            'UPDATE account_types SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+          )
+          .run(now, now, id)
+
+        if (typeResult.changes === 0) throw new NotFoundError()
+
+        db.prepare(
+          'UPDATE accounts SET deleted_at = ?, updated_at = ? WHERE type_id = ? AND deleted_at IS NULL',
+        ).run(now, now, id)
+
+        db.exec('COMMIT')
+      } catch (err) {
+        db.exec('ROLLBACK')
+        throw err
+      }
+    },
+
+    listAccounts(typeId?: number): Account[] {
+      const sql =
+        typeId === undefined
+          ? `SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE deleted_at IS NULL ORDER BY sort_order, id`
+          : `SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE deleted_at IS NULL AND type_id = ? ORDER BY sort_order, id`
+      const rows = typeId === undefined ? db.prepare(sql).all() : db.prepare(sql).all(typeId)
+      return rows.map(mapAccount)
+    },
+
+    searchAccounts(query: string): Account[] {
+      const q = normalizeText(query)
+      if (q === '') return []
+
+      const rows = db
+        .prepare(
+          `SELECT a.id, a.type_id, a.uid, a.label, a.username, a.sort_order, a.mcp_enabled, a.updated_at
+           FROM accounts a
+           JOIN account_types t ON t.id = a.type_id
+           WHERE a.deleted_at IS NULL AND t.deleted_at IS NULL`,
+        )
+        .all()
+
+      return rows
+        .map(mapAccount)
+        .filter(
+          (account) =>
+            normalizeText(account.label).includes(q) ||
+            (account.username !== null && normalizeText(account.username).includes(q)),
+        )
+    },
+
+    createAccount(input: NewAccount): Account {
+      const typeExists = db
+        .prepare('SELECT 1 FROM account_types WHERE id = ? AND deleted_at IS NULL')
+        .get(input.typeId)
+      if (!typeExists) throw new NotFoundError()
+
+      const now = new Date().toISOString()
+      const uid = randomUUID()
+      const maxRow = db
+        .prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM accounts WHERE type_id = ?')
+        .get(input.typeId)
+      const sortOrder = Number(maxRow?.max_order ?? 0) + 1
+
+      const result = db
+        .prepare(
+          'INSERT INTO accounts (label, username, type_id, uid, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run(input.label, input.username ?? null, input.typeId, uid, sortOrder, now)
+
+      return getAccountById(Number(result.lastInsertRowid))!
+    },
+
+    updateAccount(id: number, patch: AccountPatch): Account {
+      const now = new Date().toISOString()
+      const columnByKey: ReadonlyArray<{
+        key: keyof AccountPatch
+        column: string
+      }> = [
+        { key: 'label', column: 'label' },
+        { key: 'username', column: 'username' },
+      ]
+
+      const setParts: string[] = []
+      const values: Array<string | null> = []
+      for (const { key, column } of columnByKey) {
+        if (key in patch) {
+          setParts.push(`${column} = ?`)
+          values.push(patch[key] ?? null)
+        }
+      }
+      setParts.push('updated_at = ?')
+      values.push(now)
+
+      const result = db
+        .prepare(`UPDATE accounts SET ${setParts.join(', ')} WHERE id = ? AND deleted_at IS NULL`)
+        .run(...values, id)
+
+      if (result.changes === 0) throw new NotFoundError()
+
+      return getAccountById(id)!
+    },
+
+    removeAccount(id: number): void {
+      const now = new Date().toISOString()
+      const result = db
+        .prepare(
+          'UPDATE accounts SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+        )
+        .run(now, now, id)
+
+      if (result.changes === 0) throw new NotFoundError()
+    },
+  }
+}

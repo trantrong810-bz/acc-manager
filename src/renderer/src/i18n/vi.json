@@ -3,7 +3,61 @@
     "title": "Quản lý tài khoản",
     "tagline": "Dùng nhiều tài khoản web song song, mỗi tài khoản một phiên riêng."
   },
-  "language": { "label": "Ngôn ngữ", "vi": "Tiếng Việt", "en": "English" },
-  "sidebar": { "empty": "Chưa có loại tài khoản nào." },
-  "main": { "placeholder": "Chọn một tài khoản ở thanh bên để mở." }
+  "language": {
+    "label": "Ngôn ngữ",
+    "vi": "Tiếng Việt",
+    "en": "English"
+  },
+  "sidebar": {
+    "empty": "Chưa có loại tài khoản nào.",
+    "addType": "Thêm loại tài khoản",
+    "addAccount": "Thêm tài khoản vào loại",
+    "moreActions": "Thao tác khác",
+    "collapse": "Thu gọn",
+    "expand": "Mở rộng"
+  },
+  "main": {
+    "placeholder": "Chọn một tài khoản ở thanh bên để mở.",
+    "tabsComingSoon": "Mở tài khoản thành tab sẽ có ở đợt 3."
+  },
+  "search": {
+    "placeholder": "Tìm theo tên"
+  },
+  "common": {
+    "edit": "Sửa",
+    "delete": "Xóa",
+    "cancel": "Hủy",
+    "save": "Lưu"
+  },
+  "type": {
+    "addTitle": "Thêm loại tài khoản",
+    "editTitle": "Sửa loại tài khoản"
+  },
+  "account": {
+    "addTitle": "Thêm tài khoản",
+    "editTitle": "Sửa tài khoản"
+  },
+  "form": {
+    "typeName": "Tên loại",
+    "homeUrl": "Trang chủ",
+    "useColor": "Dùng màu",
+    "color": "Màu",
+    "label": "Tên hiển thị",
+    "username": "Tên đăng nhập (không bắt buộc)",
+    "type": "Loại",
+    "errorGeneric": "Không lưu được. Vui lòng thử lại.",
+    "errors": {
+      "name": "Tên không được để trống và tối đa 100 ký tự.",
+      "homeUrl": "Trang chủ phải là địa chỉ http:// hoặc https:// hợp lệ.",
+      "color": "Màu không hợp lệ.",
+      "label": "Tên hiển thị không được để trống và tối đa 100 ký tự.",
+      "username": "Tên đăng nhập tối đa 200 ký tự."
+    }
+  },
+  "confirm": {
+    "deleteTypeTitle": "Xóa loại tài khoản",
+    "deleteType": "Xóa loại \"{{name}}\" và cả {{count}} tài khoản trong loại?",
+    "deleteAccountTitle": "Xóa tài khoản",
+    "deleteAccount": "Xóa tài khoản \"{{name}}\"?"
+  }
 }

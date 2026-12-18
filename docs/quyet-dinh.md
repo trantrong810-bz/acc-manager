@@ -29,6 +29,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | **Ưu tiên làm trên máy chủ dự án** (Remote Control trong `D:\dev\acc-manager`), cloud là dự phòng; yêu cầu: điều khiển được từ điện thoại và đổi tài khoản Claude bất cứ lúc nào. |
 | 2026-12-18 | Trước mỗi đợt (~1 ngày việc) Claude báo sẽ làm gì và chờ chủ dự án xác nhận. |
 | 2026-12-18 | Chiến lược chia việc trong `docs/chien-luoc-ai.md` được áp dụng từ giai đoạn 1 (DeepSeek viết code, Claude kế hoạch/bảo mật/review). |
+| 2026-12-18 | Dùng **`node:sqlite`** (có sẵn trong Electron 45) thay cho better-sqlite3: không phải build module native cho Windows, test chạy thẳng bằng Node. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.

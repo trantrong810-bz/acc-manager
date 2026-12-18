@@ -51,7 +51,7 @@ Lý do chưa lưu mật khẩu ở giai đoạn 1: bản mẫu chưa có mã hó
 | Electron | 45.x | Khung app, Chromium nhúng |
 | electron-vite | 6.x | Build main, preload, renderer |
 | React + TypeScript | 19.x / 7.x | Giao diện |
-| better-sqlite3 | 13.x | Lưu loại và tài khoản |
+| `node:sqlite` (có sẵn trong Electron) | — | Lưu loại và tài khoản (thay better-sqlite3, quyết định 2026-12-18) |
 | i18next | 27.x | Song ngữ |
 | electron-builder | 26.x | Đóng gói NSIS `.exe` |
 | @modelcontextprotocol/sdk | 1.x | MCP server trong app |
@@ -202,7 +202,7 @@ App chạy kèm một MCP server ngay trên máy anh. Claude Desktop, Claude Cod
 | Facebook hoặc Google chặn đăng nhập trong app nhúng | Báo "trình duyệt không được hỗ trợ" hoặc chặn OAuth | Kiểm tra sớm vào ngày 3–4; nếu bị chặn thì báo chủ dự án trước khi làm tiếp |
 | RAM cao hơn ước lượng | 40 tab vượt RAM máy 16 GB | Chỉnh mục tiêu giai đoạn 2: luân phiên sớm hơn, giảm số tab chạy nền mặc định |
 | Facebook yêu cầu xác minh khi nhiều tài khoản đăng nhập từ cùng máy | Hỏi mã, khóa tạm tài khoản | Đây là chính sách của nền tảng, app không lách. Nên thử bằng tài khoản ít quan trọng trước |
-| better-sqlite3 cần build lại theo Electron | Lỗi khi mở app đã đóng gói | Dùng `electron-builder install-app-deps`; kiểm tra bản `.exe` ngay ngày 6 |
+| `node:sqlite` còn gắn nhãn thử nghiệm | API đổi ở bản Electron mới | Khóa phiên bản Electron; chỉ dùng `DatabaseSync` cơ bản, gói trong `db.ts` |
 | MCP mở ra cửa cho phần mềm lạ trên máy điều khiển app | Lệnh lạ trong nhật ký | Chỉ nghe 127.0.0.1, cần token, tắt mặc định, duyệt khi xóa; tạo lại token nếu nghi ngờ |
 | Trang web chứa câu lệnh lừa AI (prompt injection) | Agent làm việc anh không yêu cầu | Chưa có tool thao tác trên trang; hành động xóa phải duyệt; chữ trang trả về có ghi nguồn |
 | Chưa ký số file `.exe` | Windows SmartScreen cảnh báo | Bấm "More info → Run anyway" khi thử; ký số tính ở giai đoạn 4 |

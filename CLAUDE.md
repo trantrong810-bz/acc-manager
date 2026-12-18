@@ -13,7 +13,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 
 ## File chỉ Claude được sửa
 DeepSeek hay agent khác **không được sửa** các file này; cần thay đổi thì ghi vào báo cáo để Claude làm:
-`src/main/window-options.ts`, `src/preload/index.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`.
+`src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`.
 
 ## Đọc gì
 1. `docs/quyet-dinh.md` — quyết định đã chốt. Đây là nguồn đúng nhất; nếu khác với ke-hoach.md thì theo file này.
@@ -27,7 +27,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 ## Tóm tắt kỹ thuật đã chốt
 - **Electron** (React + Node.js), đóng gói `.exe` bằng electron-builder, tự cập nhật.
 - Mỗi tài khoản = một `WebContentsView` với partition riêng `persist:<accountId>`; popup/OAuth ép mở trong cùng partition.
-- SQLite (better-sqlite3) cho dữ liệu quản lý; mật khẩu/2FA mã hóa AES-256-GCM, khóa từ mật khẩu chính bằng Argon2id.
+- SQLite (`node:sqlite` có sẵn trong Electron) cho dữ liệu quản lý; mật khẩu/2FA mã hóa AES-256-GCM, khóa từ mật khẩu chính bằng Argon2id.
 - Tab ngủ sau X phút (mặc định 20, tối đa 3 tháng), đóng sau Y phút (mặc định 60, luôn > X) hoặc khi vượt trần RAM; chế độ luân phiên trên máy 8 GB.
 - Đồng bộ qua **shared folder Google Drive** (dán link + đăng nhập Google một lần, scope `drive.file`, không cần Drive for desktop), mã hóa trước khi rời máy; mỗi tài khoản chỉ mở trên một máy tại một thời điểm.
 - Thùng rác có khôi phục; chọn nhiều để xóa/khôi phục hàng loạt.

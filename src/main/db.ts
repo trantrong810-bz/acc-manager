@@ -1,0 +1,68 @@
+import { DatabaseSync } from 'node:sqlite'
+
+export const MIGRATIONS: string[] = [
+  `
+CREATE TABLE account_types (
+  id          INTEGER PRIMARY KEY,
+  name        TEXT NOT NULL,
+  home_url    TEXT NOT NULL,
+  color       TEXT,
+  sort_order  INTEGER NOT NULL DEFAULT 0,
+  deleted_at  TEXT,
+  mcp_enabled INTEGER NOT NULL DEFAULT 0,
+  updated_at  TEXT NOT NULL
+);
+
+CREATE TABLE accounts (
+  id          INTEGER PRIMARY KEY,
+  type_id     INTEGER NOT NULL REFERENCES account_types(id),
+  uid         TEXT NOT NULL UNIQUE,
+  label       TEXT NOT NULL,
+  username    TEXT,
+  sort_order  INTEGER NOT NULL DEFAULT 0,
+  deleted_at  TEXT,
+  mcp_enabled INTEGER NOT NULL DEFAULT 0,
+  updated_at  TEXT NOT NULL
+);
+
+CREATE INDEX idx_accounts_type_id ON accounts(type_id);
+CREATE INDEX idx_accounts_deleted_at ON accounts(deleted_at);
+
+CREATE TABLE mcp_audit (
+  id          INTEGER PRIMARY KEY,
+  at          TEXT NOT NULL,
+  client      TEXT,
+  tool        TEXT NOT NULL,
+  args_json   TEXT NOT NULL,
+  result      TEXT NOT NULL
+);
+`,
+]
+
+export function migrate(db: DatabaseSync): void {
+  const row = db.prepare('PRAGMA user_version').get()
+  const current = Number(row?.user_version ?? 0)
+
+  for (let i = current; i < MIGRATIONS.length; i++) {
+    const migration = MIGRATIONS[i]!
+    db.exec('BEGIN')
+    try {
+      db.exec(migration)
+      db.exec(`PRAGMA user_version = ${i + 1}`)
+      db.exec('COMMIT')
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+  }
+}
+
+export function openDatabase(file: string): DatabaseSync {
+  const db = new DatabaseSync(file)
+  db.exec('PRAGMA foreign_keys = ON')
+  if (file !== ':memory:') {
+    db.exec('PRAGMA journal_mode = WAL')
+  }
+  migrate(db)
+  return db
+}

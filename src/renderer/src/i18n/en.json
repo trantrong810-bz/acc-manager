@@ -3,7 +3,61 @@
     "title": "Account Manager",
     "tagline": "Use many web accounts side by side, each in its own session."
   },
-  "language": { "label": "Language", "vi": "Tiếng Việt", "en": "English" },
-  "sidebar": { "empty": "No account types yet." },
-  "main": { "placeholder": "Pick an account in the sidebar to open it." }
+  "language": {
+    "label": "Language",
+    "vi": "Tiếng Việt",
+    "en": "English"
+  },
+  "sidebar": {
+    "empty": "No account types yet.",
+    "addType": "Add account type",
+    "addAccount": "Add account to type",
+    "moreActions": "More actions",
+    "collapse": "Collapse",
+    "expand": "Expand"
+  },
+  "main": {
+    "placeholder": "Pick an account in the sidebar to open it.",
+    "tabsComingSoon": "Opening accounts as tabs comes in batch 3."
+  },
+  "search": {
+    "placeholder": "Search by name"
+  },
+  "common": {
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "type": {
+    "addTitle": "Add account type",
+    "editTitle": "Edit account type"
+  },
+  "account": {
+    "addTitle": "Add account",
+    "editTitle": "Edit account"
+  },
+  "form": {
+    "typeName": "Type name",
+    "homeUrl": "Home page",
+    "useColor": "Use a color",
+    "color": "Color",
+    "label": "Display name",
+    "username": "Username (optional)",
+    "type": "Type",
+    "errorGeneric": "Could not save. Please try again.",
+    "errors": {
+      "name": "Name is required, up to 100 characters.",
+      "homeUrl": "Home page must be a valid http:// or https:// address.",
+      "color": "Invalid color.",
+      "label": "Display name is required, up to 100 characters.",
+      "username": "Username can be up to 200 characters."
+    }
+  },
+  "confirm": {
+    "deleteTypeTitle": "Delete account type",
+    "deleteType": "Delete \"{{name}}\" and all {{count}} accounts in it?",
+    "deleteAccountTitle": "Delete account",
+    "deleteAccount": "Delete account \"{{name}}\"?"
+  }
 }

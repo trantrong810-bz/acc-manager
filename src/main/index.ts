@@ -1,21 +1,14 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isAppUrl } from './app-url'
+import { openDatabase } from './db'
+import { registerIpc } from './ipc'
+import { createRepository } from './repository'
 import { createMainWindowOptions } from './window-options'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
 const rendererFile = join(import.meta.dirname, '../renderer/index.html')
-
-// Chỉ cho cửa sổ chính ở lại trang của app: so khớp đúng origin (dev) hoặc đúng file (bản build).
-function isAppUrl(url: string): boolean {
-  try {
-    const target = new URL(url)
-    if (rendererUrl) return target.origin === new URL(rendererUrl).origin
-    return target.protocol === 'file:' && target.pathname === pathToFileURL(rendererFile).pathname
-  } catch {
-    return false
-  }
-}
 
 function createWindow(): void {
   const win = new BrowserWindow(
@@ -29,7 +22,7 @@ function createWindow(): void {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   win.webContents.on('will-navigate', (event, url) => {
-    if (!isAppUrl(url)) {
+    if (!isAppUrl(url, rendererUrl, rendererFile)) {
       event.preventDefault()
     }
   })
@@ -42,6 +35,12 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  mkdirSync(app.getPath('userData'), { recursive: true })
+  const db = openDatabase(join(app.getPath('userData'), 'data.db'))
+  registerIpc(ipcMain, createRepository(db), (url) => isAppUrl(url, rendererUrl, rendererFile))
+
+  app.on('will-quit', () => db.close())
+
   createWindow()
 
   app.on('activate', () => {

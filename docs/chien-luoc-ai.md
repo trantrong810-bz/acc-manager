@@ -58,6 +58,8 @@ Lệnh giao việc cho DeepSeek (chạy nền, Claude Code trỏ sang cổng tư
 
 Trên Windows (PowerShell, trong `D:\dev\acc-manager`):
 ```powershell
+# Chạy từ trong app Claude desktop: bỏ biến đăng nhập Claude của phiên cha, không thì DeepSeek báo 401
+Get-ChildItem env: | Where-Object { $_.Name -match '^(CLAUDE|ANTHROPIC)' } | ForEach-Object { Remove-Item "env:$($_.Name)" }
 $k = ((Get-Content .env | Where-Object { $_ -match '^DEEPSEEK_API_KEY=' }) -replace '^DEEPSEEK_API_KEY=', '').Trim('"')
 $env:ANTHROPIC_BASE_URL = 'https://api.deepseek.com/anthropic'; $env:ANTHROPIC_AUTH_TOKEN = $k; $env:ANTHROPIC_API_KEY = ''
 $env:ANTHROPIC_MODEL = 'deepseek-v4-pro'; $env:ANTHROPIC_SMALL_FAST_MODEL = 'deepseek-flash'
@@ -73,6 +75,7 @@ claude -p "Dùng superpowers:subagent-driven-development thực hiện docs/plan
 
 - Model (theo `GET /models` ngày 2026-12-18): `deepseek-v4-pro` cho viết code, `deepseek-flash` cho việc nhẹ. Kiểm tra lại khi bắt đầu mỗi giai đoạn.
 - Không in khóa ra log hay ghi vào file nào khác.
+- Hết số dư DeepSeek thì lệnh dừng với `402 Insufficient Balance`; Claude làm tiếp phần còn lại và ghi vào báo cáo.
 
 ## 6. Git và changelog
 
