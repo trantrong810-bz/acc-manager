@@ -38,7 +38,7 @@ Không có trong tiêu chí: mã hóa, PIN, đồng bộ, thùng rác (giao di�
 | Màn hình đo RAM + xuất CSV | |
 | Khung i18next với 2 file `vi.json`, `en.json` | Dịch đầy đủ mọi màn hình (làm dần mỗi giai đoạn) |
 | Lưu tên đăng nhập dạng chữ thường (chưa có mật khẩu) | Mật khẩu chính, mã hóa mật khẩu/2FA, khóa PIN (GĐ 2) |
-| File cài `.exe` (NSIS), chưa ký số, tự đăng lên GitHub Releases sau mỗi lần merge (đợt R2); tự cập nhật ở đợt R3 | Tự cập nhật, đồng bộ Google Drive (GĐ 3–4) |
+| File cài `.exe` (NSIS), chưa ký số, tự đăng lên GitHub Releases sau mỗi lần merge (đợt R2); báo bản cập nhật, tải khi người dùng đồng ý, cài khi khởi động lại; màn "Có gì mới" (đợt R3) | Đồng bộ Google Drive (GĐ 3), ký số (GĐ 4) |
 | MCP: quản lý loại/tài khoản, mở/đóng/chuyển tab, đọc chữ và ảnh chụp trang, đọc số đo RAM | MCP thao tác trên trang (bấm, gõ, gửi), đếm tin chưa đọc, cho tab ngủ (khi có tính năng ngủ tab ở GĐ 2) |
 | Chốt an toàn MCP: tắt mặc định, bật theo loại/tài khoản, duyệt hành động xóa, nhật ký | Khóa MCP khi app khóa PIN (GĐ 2, khi có PIN) |
 

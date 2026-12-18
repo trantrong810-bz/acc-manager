@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountType } from '../../shared/types'
+import type { Account, AccountType, WhatsNew } from '../../shared/types'
 import { AccountForm } from './components/AccountForm'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { AddressBar } from './components/AddressBar'
@@ -11,9 +11,12 @@ import { MetricsPanel } from './components/MetricsPanel'
 import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
 import { TabBar } from './components/TabBar'
+import { UpdateDialog } from './components/UpdateDialog'
+import { WhatsNewDialog } from './components/WhatsNewDialog'
 import { useAccountData } from './hooks/useAccountData'
 import { useMetrics } from './hooks/useMetrics'
 import { useTabs } from './hooks/useTabs'
+import { useUpdateState } from './hooks/useUpdateState'
 
 type Modal =
   | { kind: 'type'; type?: AccountType }
@@ -29,6 +32,10 @@ export default function App() {
   const [modal, setModal] = useState<Modal | null>(null)
   // Vùng chính: tab, màn đo RAM hoặc màn MCP (hai màn sau ẩn trang web).
   const [view, setView] = useState<'tabs' | 'metrics' | 'mcp'>('tabs')
+  const update = useUpdateState()
+  // "Để sau" giấu hộp thoại cập nhật tới khi có bản khác hoặc tải xong.
+  const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(null)
+  const [whatsNew, setWhatsNew] = useState<WhatsNew | null>(null)
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
@@ -37,6 +44,20 @@ export default function App() {
   useEffect(() => {
     if (view !== 'tabs') void window.api.setTabArea(null)
   }, [view])
+
+  useEffect(() => {
+    void window.api
+      .getWhatsNew()
+      .then(setWhatsNew)
+      .catch(() => undefined)
+  }, [])
+
+  const updateKey =
+    update.status === 'idle'
+      ? null
+      : `${update.version}:${update.status === 'downloaded' ? 'ready' : 'offer'}`
+  const showUpdate =
+    update.status !== 'idle' && updateKey !== dismissedUpdate && modal === null && whatsNew === null
 
   const activeTab = snapshot.tabs.find((tab) => tab.id === snapshot.activeId) ?? null
   const labelFor = (accountId: number): string =>
@@ -127,7 +148,7 @@ export default function App() {
                 }}
               />
             )}
-            <TabArea hidden={modal !== null} />
+            <TabArea hidden={modal !== null || whatsNew !== null || showUpdate} />
           </>
         )}
       </main>
@@ -167,6 +188,27 @@ export default function App() {
             done()
           }}
           onCancel={close}
+        />
+      )}
+      {whatsNew && (
+        <WhatsNewDialog
+          whatsNew={whatsNew}
+          onClose={() => {
+            setWhatsNew(null)
+            void window.api.dismissWhatsNew()
+          }}
+        />
+      )}
+      {showUpdate && (
+        <UpdateDialog
+          state={update}
+          onDownload={() => {
+            void window.api.downloadUpdate()
+          }}
+          onInstall={() => {
+            void window.api.installUpdate()
+          }}
+          onDismiss={() => setDismissedUpdate(updateKey)}
         />
       )}
     </div>

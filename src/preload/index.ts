@@ -1,7 +1,7 @@
 // API an toàn cho giao diện. CHỈ CLAUDE sửa file này.
 // Chỉ expose các hàm gọi kênh cố định; không expose ipcRenderer hay bất cứ API Node nào.
 import { contextBridge, ipcRenderer } from 'electron'
-import type { MetricsSample, TabsSnapshot } from '../shared/types'
+import type { MetricsSample, TabsSnapshot, UpdateState } from '../shared/types'
 import { IPC, IPC_EVENTS, type AppApi } from '../shared/ipc-contract'
 
 const api: AppApi = {
@@ -53,6 +53,18 @@ const api: AppApi = {
   },
   exportMetricsCsv: () => ipcRenderer.invoke(IPC.metricsExportCsv),
   openTestTabs: (n) => ipcRenderer.invoke(IPC.tabsOpenTest, n),
+  getUpdateState: () => ipcRenderer.invoke(IPC.updatesState),
+  onUpdateState: (listener) => {
+    const wrapped = (_event: unknown, state: UpdateState): void => listener(state)
+    ipcRenderer.on(IPC_EVENTS.updatesChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.updatesChanged, wrapped)
+    }
+  },
+  downloadUpdate: () => ipcRenderer.invoke(IPC.updatesDownload),
+  installUpdate: () => ipcRenderer.invoke(IPC.updatesInstall),
+  getWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewGet),
+  dismissWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewDismiss),
 }
 
 contextBridge.exposeInMainWorld('api', api)

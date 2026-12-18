@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, session, WebContentsView } from 'electron'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import electronUpdater from 'electron-updater'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { freemem, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { isAppUrl } from './app-url'
@@ -11,6 +12,7 @@ import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import { cleanUserAgent, setupAccountSession } from './partitions'
 import { createRepository } from './repository'
 import { TabManager } from './tabs'
+import { UpdateController, WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
 import { AuditLog } from './mcp/audit'
 import { McpController, Settings } from './mcp/controller'
@@ -20,6 +22,9 @@ import { createMainWindowOptions, createTabWebPreferences } from './window-optio
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
 const rendererFile = join(import.meta.dirname, '../renderer/index.html')
+/** Kiểm tra bản mới lúc mở app (sau 10 giây) và mỗi 6 giờ. */
+const UPDATE_FIRST_CHECK_MS = 10_000
+const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow(
@@ -48,7 +53,9 @@ function createWindow(): BrowserWindow {
 
 void app.whenReady().then(() => {
   mkdirSync(app.getPath('userData'), { recursive: true })
-  const db = openDatabase(join(app.getPath('userData'), 'data.db'))
+  const dbPath = join(app.getPath('userData'), 'data.db')
+  const freshInstall = !existsSync(dbPath)
+  const db = openDatabase(dbPath)
   const repo = createRepository(db)
   const appName = app.getName()
   // Mặc định cho mọi trang (kể cả popup): không có "Electron/x" trong user agent.
@@ -168,6 +175,19 @@ void app.whenReady().then(() => {
     regenerateToken: () => mcp.regenerateToken(),
     audit: (limit: number) => audit.list(limit),
   }
+  const updates = setupUpdates(win)
+  const whatsNew = new WhatsNewStore({
+    current: app.getVersion(),
+    freshInstall,
+    // Bản cài: file đi kèm (extraResources). Chạy dev: file trong repo.
+    readNotes: () => {
+      const file = app.isPackaged
+        ? join(process.resourcesPath, 'RELEASE_NOTES.md')
+        : join(app.getAppPath(), 'RELEASE_NOTES.md')
+      return existsSync(file) ? readFileSync(file, 'utf8') : null
+    },
+    settings: new Settings(db),
+  })
   registerIpc(
     ipcMain,
     repo,
@@ -175,6 +195,13 @@ void app.whenReady().then(() => {
     tabs,
     metrics,
     mcpSettings,
+    {
+      state: () => updates.state(),
+      download: () => updates.download(),
+      install: () => updates.install(),
+      whatsNew: () => whatsNew.pending(),
+      dismissWhatsNew: () => whatsNew.dismiss(),
+    },
   )
   void mcp.init()
   win.webContents.once('did-finish-load', () => recorder.start())
@@ -189,6 +216,50 @@ void app.whenReady().then(() => {
     db.close()
   })
 })
+
+/**
+ * Nối UpdateController với electron-updater. Chỉ bản cài mới kiểm tra (chạy dev không có app-update.yml).
+ * Không tự tải; tải xong thì cài khi thoát app, hoặc ngay nếu người dùng bấm "Khởi động lại".
+ */
+function setupUpdates(win: BrowserWindow): UpdateController {
+  const log = (message: string, error?: unknown): void => {
+    console.error(`[updates] ${message}`, error ?? '')
+  }
+  if (!app.isPackaged) {
+    return new UpdateController({
+      check: () => Promise.resolve(null),
+      download: () => Promise.resolve(null),
+      quitAndInstall: () => undefined,
+      publish: () => undefined,
+      log,
+    })
+  }
+  const { autoUpdater } = electronUpdater
+  autoUpdater.autoDownload = false
+  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.logger = {
+    info: () => undefined,
+    warn: (m: unknown) => log(String(m)),
+    error: (m: unknown) => log(String(m)),
+  }
+  const updates = new UpdateController({
+    check: () => autoUpdater.checkForUpdates(),
+    download: () => autoUpdater.downloadUpdate(),
+    // Đóng tab trước (như khi đóng cửa sổ) rồi mới thoát để cài.
+    quitAndInstall: () => setImmediate(() => autoUpdater.quitAndInstall(false, true)),
+    publish: (state) => {
+      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.updatesChanged, state)
+    },
+    log,
+  })
+  autoUpdater.on('update-available', (info) => updates.onAvailable(info))
+  autoUpdater.on('download-progress', (p) => updates.onProgress(p.percent))
+  autoUpdater.on('update-downloaded', (info) => updates.onDownloaded(info))
+  autoUpdater.on('error', (error) => updates.onError(error))
+  setTimeout(() => void updates.check(), UPDATE_FIRST_CHECK_MS)
+  setInterval(() => void updates.check(), UPDATE_INTERVAL_MS).unref()
+  return updates
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

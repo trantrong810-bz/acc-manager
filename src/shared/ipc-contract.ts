@@ -11,6 +11,8 @@ import type {
   MetricsSample,
   Rect,
   TabsSnapshot,
+  UpdateState,
+  WhatsNew,
 } from './types'
 
 export const IPC = {
@@ -42,6 +44,11 @@ export const IPC = {
   mcpRegenerateToken: 'mcp:regenerateToken',
   mcpAudit: 'mcp:audit',
   metricsExportCsv: 'metrics:exportCsv',
+  updatesState: 'updates:state',
+  updatesDownload: 'updates:download',
+  updatesInstall: 'updates:install',
+  whatsNewGet: 'whatsNew:get',
+  whatsNewDismiss: 'whatsNew:dismiss',
 } as const
 
 /** Kênh main → renderer (không phải invoke). */
@@ -50,6 +57,7 @@ export const IPC_EVENTS = {
   metricsSample: 'metrics:sample',
   /** Dữ liệu loại/tài khoản bị đổi từ ngoài giao diện (MCP): renderer tải lại danh sách. */
   dataChanged: 'data:changed',
+  updatesChanged: 'updates:changed',
 } as const
 
 /**
@@ -129,8 +137,23 @@ export interface McpApi {
   onDataChanged: (listener: () => void) => () => void
 }
 
+/** Cập nhật app và màn "Có gì mới". */
+export interface UpdatesApi {
+  getUpdateState: () => Promise<UpdateState>
+  /** Trả hàm hủy đăng ký. */
+  onUpdateState: (listener: (state: UpdateState) => void) => () => void
+  /** Người dùng bấm "Cập nhật": tải bản mới (chỉ khi đang `available` hoặc `error`). */
+  downloadUpdate: () => Promise<void>
+  /** Khởi động lại và cài ngay (chỉ khi `downloaded`). Không gọi thì bản mới cài khi thoát app. */
+  installUpdate: () => Promise<void>
+  /** Mục "Có gì mới" cần hiện cho version đang chạy, hoặc null (đã xem, cài mới, hay không có mục). */
+  getWhatsNew: () => Promise<WhatsNew | null>
+  /** Ghi nhận đã xem "Có gì mới" của version đang chạy. */
+  dismissWhatsNew: () => Promise<void>
+}
+
 /** Toàn bộ `window.api`. */
-export type AppApi = AccApi & TabsApi & MetricsApi & McpApi
+export type AppApi = AccApi & TabsApi & MetricsApi & McpApi & UpdatesApi
 
 export class NotFoundError extends Error {
   override name = 'NotFoundError'

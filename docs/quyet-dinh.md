@@ -48,6 +48,8 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-18 | Phát hành: GitHub Releases của `trantrong810-bz/acc-manager`, **chỉ build Windows**, **publish thẳng** (không draft), electron-builder (NSIS) + electron-updater; chưa có chứng chỉ thì build bản chưa ký. Đóng gói `.exe` chuyển từ đợt 9 lên đợt R2; đợt 8 (`--mcp-stdio`) làm sau R1–R3. |
 | 2026-12-18 | Đóng gói (đợt R2): `appId` `vn.trantrong.accmanager`, tên `AccManager`, NSIS x64 cho phép chọn thư mục cài, cài theo người dùng (không cần quyền admin), gỡ cài không xoá dữ liệu. File cài `AccManager-Setup-<version>.exe`. `RELEASE_NOTES.md` đi kèm app (extraResources) cho màn "Có gì mới" ở R3. |
 | 2026-12-18 | Workflow phát hành chạy lại được mà không tăng version: tag đã trỏ đúng commit mà release thiếu file thì build và đăng lại. Chưa có chứng chỉ ký số nên bản cài chưa ký, SmartScreen sẽ cảnh báo (More info → Run anyway). |
+| 2026-12-18 | Tự cập nhật (đợt R3): electron-updater đọc GitHub Releases; kiểm tra lúc mở app và mỗi 6 giờ, **chỉ tải khi người dùng bấm "Cập nhật"**, cài khi khởi động lại; ghi chú hiện như chữ thường (bỏ HTML). Màn "Có gì mới" hiện một lần cho mỗi version, đọc `RELEASE_NOTES.md` đi kèm app; cài mới thì không hiện. |
+| 2026-12-18 | Repo `trantrong810-bz/acc-manager` **chuyển sang public** (chủ dự án chọn) để electron-updater đọc được GitHub Releases mà không cần token. Không nhét token vào app (ai có file cài cũng lấy được). |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.
