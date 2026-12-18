@@ -8,7 +8,7 @@ import { DEFAULT_AUTO_LOCK_MINUTES, Security } from './security'
 import { Vault } from './vault'
 
 /** Khóa thử của RFC 6238 (base32 của "12345678901234567890"), không phải bí mật thật. */
-const RFC_6238_KEY = 'GEZDGNBVGY3TQOJQ'.repeat(2)
+const RFC_6238_SEED = 'GEZDGNBVGY3TQOJQ'.repeat(2)
 
 function setup() {
   const db = openDatabase(':memory:')
@@ -87,7 +87,7 @@ describe('Security', () => {
     await expect(security.copy(account.id, 'password')).rejects.toThrow(/no password/)
     const updated = security.setSecrets(account.id, {
       password: 'p@ss',
-      totpSecret: RFC_6238_KEY,
+      totpSecret: RFC_6238_SEED,
     })
     expect(updated).toMatchObject({ hasPassword: true, hasTotp: true })
     await security.copy(account.id, 'username')
