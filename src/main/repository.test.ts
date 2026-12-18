@@ -104,4 +104,153 @@ describe('createRepository', () => {
 
     expect(repo.listAccountTypes().map((t) => t.id)).toEqual([kept.id])
   })
+
+  describe('accounts', () => {
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+    it('creates an account with a UUID uid, sort_order 1, and mapped fields', () => {
+      const type = repo.createAccountType({ name: 'Facebook', homeUrl: 'https://facebook.com' })
+
+      const created = repo.createAccount({
+        typeId: type.id,
+        label: 'Tài Khoản 1',
+        username: 'user@example.com',
+      })
+
+      expect(created.id).toBeGreaterThan(0)
+      expect(created.typeId).toBe(type.id)
+      expect(created.uid).toMatch(UUID_RE)
+      expect(created.label).toBe('Tài Khoản 1')
+      expect(created.username).toBe('user@example.com')
+      expect(created.sortOrder).toBe(1)
+      expect(created.mcpEnabled).toBe(false)
+      expect(created.updatedAt).toBe(new Date(created.updatedAt).toISOString())
+    })
+
+    it('assigns increasing sort_order and distinct uids within a type', () => {
+      const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
+
+      const first = repo.createAccount({ typeId: type.id, label: 'First' })
+      const second = repo.createAccount({ typeId: type.id, label: 'Second' })
+
+      expect(first.sortOrder).toBe(1)
+      expect(second.sortOrder).toBe(2)
+      expect(first.uid).not.toBe(second.uid)
+      expect(first.uid).toMatch(UUID_RE)
+      expect(second.uid).toMatch(UUID_RE)
+    })
+
+    it('throws NotFoundError when creating for a missing or soft-deleted type', () => {
+      expect(() => repo.createAccount({ typeId: 999, label: 'X' })).toThrow(NotFoundError)
+
+      const type = repo.createAccountType({ name: 'ToDelete', homeUrl: 'https://d.example' })
+      repo.removeAccountType(type.id)
+      expect(() => repo.createAccount({ typeId: type.id, label: 'X' })).toThrow(NotFoundError)
+    })
+
+    it('lists all non-deleted accounts and filters by typeId', () => {
+      const typeA = repo.createAccountType({ name: 'A', homeUrl: 'https://a.example' })
+      const typeB = repo.createAccountType({ name: 'B', homeUrl: 'https://b.example' })
+
+      const accA = repo.createAccount({ typeId: typeA.id, label: 'A1' })
+      const accB = repo.createAccount({ typeId: typeB.id, label: 'B1' })
+
+      const allIds = repo.listAccounts().map((a) => a.id)
+      expect(allIds).toEqual([accA.id, accB.id])
+
+      expect(repo.listAccounts(typeA.id).map((a) => a.id)).toEqual([accA.id])
+      expect(repo.listAccounts(typeB.id).map((a) => a.id)).toEqual([accB.id])
+    })
+
+    it('excludes soft-deleted accounts from listAccounts', () => {
+      const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
+      const kept = repo.createAccount({ typeId: type.id, label: 'Kept' })
+      const removed = repo.createAccount({ typeId: type.id, label: 'Removed' })
+
+      repo.removeAccount(removed.id)
+
+      expect(repo.listAccounts().map((a) => a.id)).toEqual([kept.id])
+    })
+
+    it('updates only provided fields and bumps updated_at', () => {
+      const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
+      const created = repo.createAccount({
+        typeId: type.id,
+        label: 'Old',
+        username: 'old@example.com',
+      })
+
+      db.prepare('UPDATE accounts SET updated_at = ? WHERE id = ?').run(
+        '2020-01-01T00:00:00.000Z',
+        created.id,
+      )
+
+      const updated = repo.updateAccount(created.id, { label: 'New' })
+      expect(updated.label).toBe('New')
+      expect(updated.username).toBe('old@example.com')
+      expect(updated.updatedAt).not.toBe('2020-01-01T00:00:00.000Z')
+
+      const cleared = repo.updateAccount(created.id, { username: null })
+      expect(cleared.username).toBeNull()
+      expect(cleared.label).toBe('New')
+
+      expect(() => repo.updateAccount(999, { label: 'X' })).toThrow(NotFoundError)
+    })
+
+    it('soft-deletes an account; missing id throws NotFoundError', () => {
+      const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
+      const created = repo.createAccount({ typeId: type.id, label: 'ToDelete' })
+
+      repo.removeAccount(created.id)
+
+      const row = db.prepare('SELECT deleted_at FROM accounts WHERE id = ?').get(created.id)
+      expect(row?.deleted_at).not.toBeNull()
+      expect(repo.listAccounts().map((a) => a.id)).not.toContain(created.id)
+
+      expect(() => repo.removeAccount(999)).toThrow(NotFoundError)
+    })
+
+    it('returns [] for an empty search query', () => {
+      const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
+      repo.createAccount({ typeId: type.id, label: 'Tài Khoản 1' })
+
+      expect(repo.searchAccounts('')).toEqual([])
+    })
+
+    it('searches labels ignoring case and Vietnamese diacritics', () => {
+      const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
+      const taiKhoan = repo.createAccount({ typeId: type.id, label: 'Tài Khoản 1' })
+      const dung = repo.createAccount({ typeId: type.id, label: 'Dũng' })
+
+      expect(repo.searchAccounts('tai khoan').map((a) => a.id)).toEqual([taiKhoan.id])
+      expect(repo.searchAccounts('dung').map((a) => a.id)).toEqual([dung.id])
+      expect(repo.searchAccounts('DŨNG').map((a) => a.id)).toEqual([dung.id])
+    })
+
+    it('searches by username and excludes soft-deleted accounts', () => {
+      const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
+      const byUsername = repo.createAccount({
+        typeId: type.id,
+        label: 'Some Label',
+        username: 'user@example.com',
+      })
+      const removed = repo.createAccount({
+        typeId: type.id,
+        label: 'Removed',
+        username: 'gone@example.com',
+      })
+      repo.removeAccount(removed.id)
+
+      expect(repo.searchAccounts('user@example').map((a) => a.id)).toEqual([byUsername.id])
+      expect(repo.searchAccounts('gone@example')).toEqual([])
+    })
+
+    it('excludes accounts whose type is soft-deleted', () => {
+      const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
+      repo.createAccount({ typeId: type.id, label: 'In Deleted Type' })
+      repo.removeAccountType(type.id)
+
+      expect(repo.searchAccounts('deleted type')).toEqual([])
+    })
+  })
 })
