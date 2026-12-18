@@ -14,7 +14,7 @@ export interface SecurityScreenProps {
  * - <section className="security-screen">, <h2>{t('security.title')}</h2>.
  * - Form 1 (<form aria-label={t('security.changeTitle')}>, <h3> cùng chữ): ba ô type="password"
  *   nhãn t('security.oldPassword'), t('security.newPassword'), t('security.confirmPassword');
- *   nút submit t('security.change'). Mới < 8 ký tự → t('lock.tooShort'); hai ô mới khác nhau →
+ *   nút submit t('security.change'). Mới không đúng 6 chữ số → t('lock.tooShort'); hai ô mới khác nhau →
  *   t('lock.mismatch') (không gọi API). Gọi window.api.changeMasterPassword(cũ, mới): true → xóa
  *   ba ô, hiện t('security.changed') trong <p role="status">; false → t('security.wrongOld') trong
  *   <p role="alert" className="field-error">.
@@ -56,7 +56,7 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
 
   async function changePassword() {
     setChanged(false)
-    if (newPassword.length < 8) {
+    if (!/^\d{6}$/.test(newPassword)) {
       setChangeError(t('lock.tooShort'))
       return
     }
@@ -190,6 +190,8 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
           {t('security.newPassword')}
           <input
             type="password"
+            inputMode="numeric"
+            maxLength={6}
             autoComplete="new-password"
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
@@ -199,6 +201,8 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
           {t('security.confirmPassword')}
           <input
             type="password"
+            inputMode="numeric"
+            maxLength={6}
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}

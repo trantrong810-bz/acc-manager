@@ -28,7 +28,7 @@ Song ngữ vi/en đã có từ giai đoạn 1; mọi chữ mới thêm cả hai 
 
 - **Khóa:** mật khẩu chính → Argon2id (thư viện `hash-wasm`, 64 MiB, 3 lượt, muối 16 byte; Electron dùng BoringSSL nên không có `crypto.argon2`) → khóa bọc → mở khóa dữ liệu ngẫu nhiên 32 byte (AES-256-GCM). Đổi mật khẩu chính chỉ bọc lại khóa dữ liệu. Không lưu mật khẩu chính hay bản băm của nó.
 - **Bản mã:** `v1.` + base64url(iv 12 | tag 16 | dữ liệu), "associated data" ghi chủ của bí mật (`account:<uid>:password`, `account:<uid>:totp`, `mcp:token`), nên chép bản mã sang tài khoản khác không giải được.
-- **Sai mật khẩu:** từ lần sai thứ 5 liên tiếp, mỗi lần phải chờ 30 giây.
+- **Mật khẩu chính:** đúng 6 chữ số (từ 2026-12-19). **Sai mật khẩu:** sai 5 lần liên tiếp chờ 1 phút, thêm 5 lần sai chờ 5 phút, sau đó mỗi 5 lần sai chờ 5 phút; bộ đếm lưu đĩa nên tắt/mở app không xóa được.
 - **Khóa app:** lúc mở app, khi bấm "Khóa app", khi Windows khóa màn hình hoặc ngủ, và khi máy không dùng quá N phút (mặc định 15, 0 = tắt). Khi khóa: xóa khóa khỏi bộ nhớ, ẩn trang web (tab vẫn chạy để nhận tin), mọi kênh IPC dữ liệu và mọi tool MCP trả lỗi "đang khóa", xóa clipboard nếu còn bí mật vừa chép.
 - **Giao diện không bao giờ nhận mật khẩu hay khóa 2FA:** chỉ nhận cờ `hasPassword`/`hasTotp`; nút chép do main ghi clipboard; mã 2FA (6 số, đổi mỗi 30 giây) được hiện.
 - **Ghi chú, nhãn** lưu chữ thường để tìm kiếm được (đợt 3). Không nên ghi bí mật vào ghi chú.

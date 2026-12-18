@@ -59,23 +59,29 @@ describe('LockScreen', () => {
     expect(pw.getAttribute('type')).toBe('password')
     expect(confirm.getAttribute('type')).toBe('password')
 
-    await user.type(pw, 'ngan')
-    await user.type(confirm, 'ngan')
-    await user.click(screen.getByRole('button', { name: 'Tạo và mở app' }))
-    expect(screen.getByRole('alert').textContent).toBe('Mật khẩu chính cần ít nhất 8 ký tự.')
+    expect(pw.getAttribute('inputmode')).toBe('numeric')
+    expect(pw.getAttribute('maxlength')).toBe('6')
+    for (const bad of ['12345', '12a456']) {
+      await user.clear(pw)
+      await user.clear(confirm)
+      await user.type(pw, bad)
+      await user.type(confirm, bad)
+      await user.click(screen.getByRole('button', { name: 'Tạo và mở app' }))
+      expect(screen.getByRole('alert').textContent).toBe('Mật khẩu chính phải gồm đúng 6 chữ số.')
+    }
 
     await user.clear(pw)
     await user.clear(confirm)
-    await user.type(pw, 'mat-khau-dai')
-    await user.type(confirm, 'mat-khau-khac')
+    await user.type(pw, '123456')
+    await user.type(confirm, '654321')
     await user.click(screen.getByRole('button', { name: 'Tạo và mở app' }))
     expect(screen.getByRole('alert').textContent).toBe('Hai lần nhập không khớp.')
     expect(onSetup).not.toHaveBeenCalled()
 
     await user.clear(confirm)
-    await user.type(confirm, 'mat-khau-dai')
+    await user.type(confirm, '123456')
     await user.click(screen.getByRole('button', { name: 'Tạo và mở app' }))
-    expect(onSetup).toHaveBeenCalledWith('mat-khau-dai')
+    expect(onSetup).toHaveBeenCalledWith('123456')
   })
 
   it('unlock: wrong password shows an error and clears the field', async () => {
