@@ -25,7 +25,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang áp dụng).
 6. `docs/quy-dinh-git.md` — quy định nhánh, commit, PR. Bắt buộc theo.
 7. `docs/to-do.md` — việc chờ làm theo ưu tiên (đọc trước khi chọn việc tiếp theo).
-8. `.claude/skills/tabby-ui/SKILL.md` — skill giao diện: đọc trước khi sửa `src/renderer/` (token, mẫu component, chữ, trợ năng, tự chụp ảnh kiểm tra).
+8. `.claude/skills/tabby-ui/SKILL.md` và `DESIGN.md` — skill giao diện và design system "Than chì": đọc trước khi sửa `src/renderer/` (token, mẫu component, chữ, trợ năng, tự chụp ảnh kiểm tra).
 9. `docs/conventions/release-conventions.md` — version, changelog, release note, phát hành. Bắt buộc theo; prompt ChatGPT cho mục `## User` của fragment ở `docs/prompts/fragment-user-chatgpt.md`.
 
 ## Tóm tắt kỹ thuật đã chốt

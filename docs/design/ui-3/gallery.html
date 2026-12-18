@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tabby: design system Than chì</title>
+<link rel="stylesheet" href="../../../src/renderer/src/styles.css">
+<style>
+/* Chỉ cho trang mẫu này */
+body { margin: 0; }
+.g-page { display: flex; min-height: 100vh; }
+.g-main { flex: 1; padding: var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-5); }
+.g-main h1 { margin: 0; font-size: var(--font-size-2xl); }
+.g-main h2 { margin: 0 0 var(--space-3); font-size: var(--font-size-lg); }
+.g-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2); }
+.g-label { width: 96px; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.g-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+.g-swatch { display: grid; grid-template-columns: 28px 1fr; column-gap: var(--space-2); align-items: center; }
+.g-swatch span { grid-row: span 2; width: 28px; height: 28px; border-radius: var(--radius-sm); border: var(--border-width) solid var(--color-border); }
+.g-swatch code { font-family: var(--font-mono); font-size: var(--font-size-xs); }
+.g-swatch small { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.g-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); align-items: start; }
+.g-side { width: 264px; flex-shrink: 0; display: flex; flex-direction: column; padding: var(--space-3) var(--space-2); gap: var(--space-1); }
+.g-side-foot { margin-top: auto; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-1) 0; border-top: var(--border-width) solid var(--color-border); }
+.g-dialog { position: static; display: block; margin: 0; }
+</style>
+</head>
+<body>
+<div class="g-page">
+  <aside class="g-side theme-sidebar" aria-label="Thanh bên mẫu">
+    <div class="g-row" style="padding:0 var(--space-1)"><strong style="flex:1;font-size:var(--font-size-md)">Tabby</strong><button class="btn btn-icon btn-sm" aria-label="Thêm tài khoản" title="Thêm tài khoản"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+    <button class="btn" style="justify-content:flex-start;color:var(--color-text-muted);font-weight:400"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span style="flex:1;text-align:left">Tìm tài khoản, lệnh…</span><kbd class="kbd">Ctrl K</kbd></button>
+    <p class="nav-heading">Đang mở · 4</p>
+    <button class="nav-row" aria-current="true"><span class="type-mark" style="background:#4c8df6"></span><span class="nav-row-label">Shop Hoa Mai</span></button>
+    <button class="nav-row" data-force="hover"><span class="type-mark" style="background:#4c8df6"></span><span class="nav-row-label">Nhà hàng Bến Nghé — chi nhánh Quận 1</span></button>
+    <button class="nav-row" data-force="focus-visible"><span class="type-mark" style="background:#a77bf3"></span><span class="nav-row-label">Muse 01 · video</span></button>
+    <button class="nav-row sleeping"><span class="type-mark" style="border:1.5px solid #4c8df6"></span><span class="nav-row-label">Trang cá nhân</span><span class="nav-row-meta">ngủ</span></button>
+    <p class="nav-heading">Tất cả tài khoản</p>
+    <button class="nav-row"><span class="nav-row-label"><strong>Facebook</strong></span><span class="nav-row-meta">3</span></button>
+    <button class="nav-row"><span class="nav-row-label">12 (Shop Hoa Mai) - hoamai</span><span class="status-dot" role="img" aria-label="Đang chạy"></span></button>
+    <button class="nav-row"><span class="nav-row-label"><strong>Muse</strong></span><span class="nav-row-meta">48</span></button>
+    <div class="g-side-foot"><span class="nav-row-meta" style="flex:1">RAM 1,4 GB</span><button class="btn btn-icon" aria-label="Khóa app" title="Khóa app"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><button class="btn btn-icon" aria-label="Cài đặt" title="Cài đặt"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>
+  </aside>
+  <main class="g-main">
+    <h1>Design system Than chì</h1>
+    <section><h2>Màu</h2><div class="g-grid"><div class="g-swatch"><span style="background:var(--color-bg)"></span><code>--color-bg</code><small>Nền nội dung</small></div><div class="g-swatch"><span style="background:var(--color-surface)"></span><code>--color-surface</code><small>Bề mặt</small></div><div class="g-swatch"><span style="background:var(--color-surface-hover)"></span><code>--color-surface-hover</code><small>Di chuột</small></div><div class="g-swatch"><span style="background:var(--color-text)"></span><code>--color-text</code><small>Chữ</small></div><div class="g-swatch"><span style="background:var(--color-text-muted)"></span><code>--color-text-muted</code><small>Chữ phụ</small></div><div class="g-swatch"><span style="background:var(--color-border)"></span><code>--color-border</code><small>Viền</small></div><div class="g-swatch"><span style="background:var(--color-accent)"></span><code>--color-accent</code><small>Nhấn</small></div><div class="g-swatch"><span style="background:var(--color-accent-soft)"></span><code>--color-accent-soft</code><small>Nhấn nhạt</small></div><div class="g-swatch"><span style="background:var(--color-danger)"></span><code>--color-danger</code><small>Lỗi</small></div><div class="g-swatch"><span style="background:var(--color-success)"></span><code>--color-success</code><small>Thành công</small></div><div class="g-swatch"><span style="background:var(--color-warning)"></span><code>--color-warning</code><small>Cảnh báo</small></div><div class="g-swatch"><span style="background:var(--color-running)"></span><code>--color-running</code><small>Đang chạy</small></div><div class="g-swatch"><span style="background:var(--sidebar-bg)"></span><code>--sidebar-bg</code><small>Thanh bên</small></div><div class="g-swatch"><span style="background:var(--sidebar-raised)"></span><code>--sidebar-raised</code><small>Thanh bên nổi</small></div><div class="g-swatch"><span style="background:var(--sidebar-text)"></span><code>--sidebar-text</code><small>Chữ thanh bên</small></div><div class="g-swatch"><span style="background:var(--sidebar-text-muted)"></span><code>--sidebar-text-muted</code><small>Chữ phụ thanh bên</small></div></div></section>
+    <section><h2>Chữ</h2>
+      <div class="g-row"><span class="g-label">2xl 22</span><span style="font-size:var(--font-size-2xl);font-weight:600">Tài khoản Facebook</span></div>
+      <div class="g-row"><span class="g-label">xl 18</span><span style="font-size:var(--font-size-xl);font-weight:600">Thêm tài khoản</span></div>
+      <div class="g-row"><span class="g-label">lg 15</span><span style="font-size:var(--font-size-lg);font-weight:600">Tab và bộ nhớ</span></div>
+      <div class="g-row"><span class="g-label">md 13</span><span>Chữ thường: tài khoản đang mở sẽ ngủ sau 20 phút không dùng.</span></div>
+      <div class="g-row"><span class="g-label">sm 12</span><span style="font-size:var(--font-size-sm);color:var(--color-text-muted)">Chú thích, số đếm, phím tắt</span></div>
+    </section>
+    <section><h2>Nút</h2><div class="g-row"><span class="g-label">Chính</span>
+<button class="btn btn-primary">Mặc định</button><button class="btn btn-primary" data-force="hover">Di chuột</button><button class="btn btn-primary" data-force="active">Đang bấm</button><button class="btn btn-primary" data-force="focus-visible">Focus</button><button class="btn btn-primary" disabled>Tắt</button><button class="btn btn-primary" aria-busy="true">Đang lưu</button></div><div class="g-row"><span class="g-label">Phụ</span>
+<button class="btn ">Mặc định</button><button class="btn " data-force="hover">Di chuột</button><button class="btn " data-force="active">Đang bấm</button><button class="btn " data-force="focus-visible">Focus</button><button class="btn " disabled>Tắt</button><button class="btn " aria-busy="true">Đang lưu</button></div><div class="g-row"><span class="g-label">Nguy hiểm</span>
+<button class="btn btn-danger">Mặc định</button><button class="btn btn-danger" data-force="hover">Di chuột</button><button class="btn btn-danger" data-force="active">Đang bấm</button><button class="btn btn-danger" data-force="focus-visible">Focus</button><button class="btn btn-danger" disabled>Tắt</button><button class="btn btn-danger" aria-busy="true">Đang lưu</button></div>
+      <div class="g-row"><span class="g-label">Biểu tượng</span><button class="btn btn-icon" aria-label="Khóa app" title="Khóa app"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><button class="btn btn-icon" data-force="hover" aria-label="Cài đặt" title="Cài đặt"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><button class="btn btn-sm">Nhỏ</button><button class="btn btn-ghost">Không viền</button></div>
+    </section>
+    <div class="g-cols">
+      <section><h2>Ô nhập</h2>
+        <div class="field" style="margin-bottom:var(--space-3)"><label class="field-label" for="g1">Tên đăng nhập</label><input class="input" id="g1" placeholder="vd. hoamai@gmail.com"></div>
+        <div class="field" style="margin-bottom:var(--space-3)"><label class="field-label" for="g2">Tên hiển thị <span class="optional">(không bắt buộc)</span></label><input class="input" id="g2" value="Shop Hoa Mai" data-force="focus"></div>
+        <div class="field" style="margin-bottom:var(--space-3)"><label class="field-label" for="g3">Mật khẩu chính</label><input class="input" id="g3" value="12345" aria-invalid="true" aria-describedby="g3e"><p class="field-error" id="g3e" role="alert">Mật khẩu chính phải gồm đúng 6 chữ số.</p></div>
+        <div class="field" style="margin-bottom:var(--space-3)"><label class="field-label" for="g4">Loại tài khoản</label><select class="input" id="g4"><option>Facebook</option></select></div>
+        <div class="field"><label class="field-label" for="g5">Địa chỉ</label><input class="input" id="g5" value="https://muse.ai/" disabled><p class="field-hint">Loại có sẵn, không sửa được địa chỉ.</p></div>
+      </section>
+      <section><h2>Ô tích, menu</h2>
+        <div class="g-row"><label class="check"><input type="checkbox" checked> Cho phép mở bằng 3 tên đăng nhập</label></div>
+        <div class="g-row"><label class="check"><input type="checkbox"> Bật MCP cho loại này</label></div>
+        <div class="g-row" style="margin-bottom:var(--space-4)"><label class="check"><input type="checkbox" disabled> Đang tắt</label></div>
+        <div class="menu-list" role="menu" aria-label="Thao tác tài khoản">
+          <button class="menu-item" role="menuitem">Mở trong tab mới</button>
+          <button class="menu-item" role="menuitem" data-force="hover">Sửa</button>
+          <button class="menu-item" role="menuitem">Chép tên đăng nhập</button>
+          <div class="menu-separator" role="separator"></div>
+          <button class="menu-item menu-item-danger" role="menuitem">Chuyển vào thùng rác</button>
+        </div>
+      </section>
+      <section><h2>Thông báo, trống, đang tải</h2>
+        <div class="notice notice-success" role="status" style="margin-bottom:var(--space-2)">Đã chép tên đăng nhập.</div>
+        <div class="notice notice-error" role="alert" style="margin-bottom:var(--space-2)">Không mở được trang. Kiểm tra mạng rồi thử lại.</div>
+        <div class="notice notice-warning" style="margin-bottom:var(--space-2)">RAM gần đầy: 3 tab sẽ ngủ sớm.</div>
+        <div class="notice" style="margin-bottom:var(--space-2)">Có bản mới 0.12.0.</div>
+        <div class="empty-state"><p class="empty-state-title">Chưa có tài khoản</p><p style="margin:0">Thêm tài khoản đầu tiên để bắt đầu.</p><button class="btn btn-primary">Thêm tài khoản</button></div>
+        <div class="g-row"><span class="spinner" role="status" aria-label="Đang tải"></span><span style="color:var(--color-text-muted)">Đang tải danh sách…</span></div>
+      </section>
+    </div>
+    <div class="g-cols" style="grid-template-columns: 1.2fr 1fr">
+      <section><h2>Bảng</h2>
+        <table class="table"><thead><tr><th>Tài khoản</th><th>Trạng thái</th><th class="num">RAM (MB)</th></tr></thead>
+        <tbody><tr><td>12 (Shop Hoa Mai)</td><td>Đang chạy</td><td class="num">142</td></tr><tr data-force-row><td>31 - hoaphuong.page</td><td>Ngủ</td><td class="num">0</td></tr><tr><td>57 (Hoa giấy)</td><td>Đang chạy</td><td class="num">1 208</td></tr></tbody></table>
+      </section>
+      <section><h2>Hộp thoại</h2>
+        <div class="dialog g-dialog" role="dialog" aria-labelledby="gd"><h2 class="dialog-title" id="gd">Xóa vĩnh viễn 3 tài khoản?</h2><p style="margin:0 0 var(--space-4)">Dữ liệu đăng nhập của 3 tài khoản này sẽ mất và không khôi phục được.</p><div class="g-row" style="justify-content:flex-end;margin:0"><button class="btn">Hủy</button><button class="btn btn-danger">Xóa vĩnh viễn</button></div></div>
+      </section>
+    </div>
+    <section><h2>Tìm nhanh Ctrl+K</h2>
+      <div class="palette theme-sidebar" role="dialog" aria-label="Tìm nhanh">
+        <div class="palette-search"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input aria-label="Tìm nhanh" value="hoa"><kbd class="kbd">Esc</kbd></div>
+        <ul class="palette-results" role="listbox" aria-label="Kết quả">
+          <li class="nav-heading" role="presentation">Tài khoản</li>
+          <li><button class="nav-row" role="option" aria-selected="true"><span class="type-mark" style="background:#4c8df6"></span><span class="nav-row-label">12 (Shop Hoa Mai) - hoamai@gmail.com</span><span class="nav-row-meta">Facebook · đang mở</span></button></li>
+          <li><button class="nav-row" role="option"><span class="type-mark" style="background:#a77bf3"></span><span class="nav-row-label">57 (Hoa giấy) - hoagiay.muse</span><span class="nav-row-meta">Muse · ngủ</span></button></li>
+          <li class="nav-heading" role="presentation">Lệnh</li>
+          <li><button class="nav-row" role="option"><span class="nav-row-label">Thêm tài khoản</span><kbd class="kbd">Ctrl N</kbd></button></li>
+        </ul>
+        <div class="palette-footer"><span>↑↓ chọn</span><span>Enter mở</span><span>Esc đóng</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

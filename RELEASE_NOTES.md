@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.11.3 — 2026-12-19
+
+- Giao diện đổi sang bảng màu mới "Than chì" (xanh mòng két), chữ gọn hơn. Bố cục các màn giữ nguyên; các màn sẽ được làm lại lần lượt ở bản sau.
+
 ## 0.11.2 — 2026-12-19
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.

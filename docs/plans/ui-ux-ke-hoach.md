@@ -63,6 +63,7 @@ Mỗi đợt là một nhánh, một PR, một phiên bản (theo `docs/quy-dinh
 - Viết `DESIGN.md` và cập nhật token trong `styles.css` + bảng token trong `tabby-ui` theo bản đã chọn: màu, chữ (thang cỡ, độ đậm, chiều cao dòng), khoảng cách, bo góc, viền, bóng, icon.
 - Component dùng chung: nút (chính/phụ/nguy hiểm/icon), ô nhập, ô tích, select, menu, hộp thoại, bảng, thông báo; đủ trạng thái default/hover/focus/active/disabled/loading/error/empty.
 - Test nhỏ kiểm `styles.css` không còn mã màu ngoài `:root`.
+- Kết quả (2026-12-19): `DESIGN.md`, token "Than chì" + class dùng chung trong `styles.css`, `.theme-sidebar` cho vùng tối, test `scripts/checks/styles.test.ts`, trang mẫu `docs/design/ui-3/gallery.html`. Màn cũ chỉ đổi sang màu mới, bố cục giữ nguyên tới UI-4.
 
 ### Đợt UI-4: Làm lại từng màn (≈ 2 ngày, có thể 2 PR)
 - Thứ tự theo tần suất dùng: sidebar + danh sách → thanh tab + địa chỉ → hộp thoại/form → màn khóa → trang Cài đặt (Bảo mật, MCP, Đo RAM, ngôn ngữ).
