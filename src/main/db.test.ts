@@ -165,3 +165,29 @@ describe('migration 2', () => {
     expect(db.prepare('PRAGMA secure_delete').get()).toEqual({ secure_delete: 1 })
   })
 })
+
+describe('migration 5 (built-in types)', () => {
+  it('adds Facebook and Muse after existing types, skipping a name already in use', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      db.exec('PRAGMA foreign_keys = ON')
+      for (const m of MIGRATIONS.slice(0, 4)) db.exec(m)
+      db.exec('PRAGMA user_version = 4')
+      db.exec(
+        "INSERT INTO account_types (name, home_url, sort_order, updated_at) VALUES ('FACEBOOK', 'https://fb/', 1, 'n'), ('Zalo', 'https://z/', 2, 'n')",
+      )
+      migrate(db)
+      const rows = db
+        .prepare('SELECT name, sort_order FROM account_types ORDER BY sort_order, id')
+        .all()
+        .map((r) => [String(r.name), Number(r.sort_order)])
+      expect(rows).toEqual([
+        ['FACEBOOK', 1],
+        ['Zalo', 2],
+        ['Muse', 3],
+      ])
+    } finally {
+      db.close()
+    }
+  })
+})

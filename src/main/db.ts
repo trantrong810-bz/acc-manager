@@ -81,6 +81,20 @@ ALTER TABLE accounts_new RENAME TO accounts;
 CREATE INDEX idx_accounts_type_id ON accounts(type_id);
 CREATE INDEX idx_accounts_deleted_at ON accounts(deleted_at);
 `,
+  // 5: có sẵn 2 loại tài khoản Facebook và Muse (muse.ai) (chủ dự án, 2026-12-19).
+  // Chỉ thêm khi chưa có loại cùng tên (không phân biệt hoa thường) đang dùng.
+  `
+INSERT INTO account_types (name, home_url, color, sort_order, updated_at)
+  SELECT 'Facebook', 'https://www.facebook.com/', '#1877F2',
+    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM account_types), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'facebook');
+INSERT INTO account_types (name, home_url, color, sort_order, updated_at)
+  SELECT 'Muse', 'https://muse.ai/', '#7C3AED',
+    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM account_types), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'muse');
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {

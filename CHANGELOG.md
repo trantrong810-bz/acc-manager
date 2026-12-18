@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 — 2026-12-19
+
+### Developer
+
+- Migration 5 seeds account types Facebook (`https://www.facebook.com/`, `#1877F2`) and Muse (`https://muse.ai/`, `#7C3AED`) after existing types, skipping a non-deleted type with the same name (case-insensitive).
+- Repository/db tests and the isolation e2e use the built-in Facebook type.
+- Docs: decisions for built-in types and the 6-digit master password (retry delay 1 min after 5 wrong, then 5 min per 5 wrong, persisted); `docs/to-do.md` updated.
+
+### Commits
+
+#### Features
+
+- 24cd3bd feat(db): ship built-in Facebook and Muse account types
+
 ## 0.8.3 — 2026-12-19
 
 ### Developer

@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.9.0 — 2026-12-19
+
+- Tự động có sẵn hai loại tài khoản Facebook và Muse khi mở app lần đầu, không cần tạo thủ công.
+- Không tạo thêm loại tài khoản trùng tên nếu đã tồn tại.
+- Có thể chỉnh sửa hoặc xóa hai loại tài khoản này như bình thường.
+
 ## 0.8.3 — 2026-12-19
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
