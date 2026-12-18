@@ -27,6 +27,8 @@ win:
       arch: [x64]
   artifactName: ${productName}-Setup-${version}.${ext}
 nsis:
+  # Đặt riêng cho từng bộ cài: khi có cả msi, tên chung ở `win` không áp cho nsis.
+  artifactName: ${productName}-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
