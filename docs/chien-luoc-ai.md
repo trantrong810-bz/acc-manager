@@ -49,11 +49,11 @@ Code-graph: dựng lần đầu cuối đợt 2 (lúc đã có khung thật), c�
 
 ## 5. Chạy DeepSeek trên máy anh
 
-DeepSeek có cổng tương thích API Anthropic, nên Claude Code + Superpowers chạy nguyên vẹn chỉ bằng biến môi trường. Script `D:\dev\deepseek-claude.ps1` (không nằm trong repo):
+DeepSeek có cổng tương thích API Anthropic, nên Claude Code + Superpowers chạy nguyên vẹn chỉ bằng biến môi trường. Script `D:\dev\deepseek-claude.ps1` (đặt ngoài repo):
 
 ```powershell
-# Đọc DEEPSEEK_API_KEY từ D:\dev\.env, mở Claude Code chạy bằng DeepSeek
-$line = Get-Content D:\dev\.env | Where-Object { $_ -match '^DEEPSEEK_API_KEY=' }
+# Đọc DEEPSEEK_API_KEY từ D:\dev\acc-manager\.env, mở Claude Code chạy bằng DeepSeek
+$line = Get-Content D:\dev\acc-manager\.env | Where-Object { $_ -match '^DEEPSEEK_API_KEY=' }
 $env:ANTHROPIC_AUTH_TOKEN = $line -replace '^DEEPSEEK_API_KEY=', ''
 $env:ANTHROPIC_BASE_URL  = 'https://api.deepseek.com/anthropic'
 $env:ANTHROPIC_MODEL     = '<model DeepSeek mạnh nhất, theo tài liệu DeepSeek>'

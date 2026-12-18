@@ -38,4 +38,4 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để 
 - Thư mục làm việc trên máy chủ dự án: `D:\dev\acc-manager`.
 - **Mọi tài liệu phải nằm trong repo này** (đồng bộ với `D:\dev\acc-manager`), để chủ dự án tiếp tục được bằng bất kỳ tài khoản Claude nào. Không để tài liệu chỉ ở nơi khác.
 - Git theo `docs/quy-dinh-git.md`. Changelog (`CHANGELOG.md`) luôn soạn bằng ChatGPT theo prompt trong `docs/prompts/`.
-- Không bao giờ commit `.env` hay khóa API (`DEEPSEEK_API_KEY` nằm ở `D:\dev\.env`, ngoài repo).
+- Không bao giờ commit `.env` hay khóa API (`DEEPSEEK_API_KEY` nằm trong `D:\dev\acc-manager\.env`, đã có trong `.gitignore`).

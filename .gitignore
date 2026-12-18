@@ -15,3 +15,6 @@ dist/
 release/
 coverage/
 *.log
+
+# Cache của code-graph (dựng lại được)
+.codegraph/
