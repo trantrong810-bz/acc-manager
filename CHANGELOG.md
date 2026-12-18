@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.1 — 2026-12-19
+
+### Developer
+
+- Replace placeholder `build/icon.ico`/`icon.png` with the owner's swirl icon (transparent background, 16-256 px).
+
+### Commits
+
+#### Features
+
+- 5e7e092 feat(build): use the owner's swirl icon for the app
+
 ## 0.8.0 — 2026-12-19
 
 ### Developer
