@@ -127,7 +127,7 @@ let { app, page } = await launch()
 await addType(page, 'Trang thử', base)
 await addAccount(page, 'Trang thử', 'Tài khoản A')
 await addAccount(page, 'Trang thử', 'Tài khoản B')
-await addType(page, 'Facebook', 'https://www.facebook.com')
+// Loại Facebook có sẵn từ lần mở đầu (migration 5).
 await addAccount(page, 'Facebook', 'Facebook 1')
 
 // Tab A: đặt cookie

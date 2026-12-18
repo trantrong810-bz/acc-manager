@@ -17,14 +17,21 @@ describe('createRepository', () => {
     db.close()
   })
 
-  it('creates an account type with mapped fields, sort_order 1, mcp_enabled false', () => {
-    const created = repo.createAccountType({ name: 'Facebook', homeUrl: 'https://facebook.com' })
+  it('starts with the built-in Facebook and Muse types', () => {
+    expect(repo.listAccountTypes().map((t) => [t.name, t.homeUrl, t.sortOrder])).toEqual([
+      ['Facebook', 'https://www.facebook.com/', 1],
+      ['Muse', 'https://muse.ai/', 2],
+    ])
+  })
+
+  it('creates an account type with mapped fields, next sort_order, mcp_enabled false', () => {
+    const created = repo.createAccountType({ name: 'Zalo', homeUrl: 'https://chat.zalo.me' })
 
     expect(created.id).toBeGreaterThan(0)
-    expect(created.name).toBe('Facebook')
-    expect(created.homeUrl).toBe('https://facebook.com')
+    expect(created.name).toBe('Zalo')
+    expect(created.homeUrl).toBe('https://chat.zalo.me')
     expect(created.color).toBeNull()
-    expect(created.sortOrder).toBe(1)
+    expect(created.sortOrder).toBe(3)
     expect(created.mcpEnabled).toBe(false)
     expect(created.updatedAt).toBe(new Date(created.updatedAt).toISOString())
   })
@@ -34,8 +41,8 @@ describe('createRepository', () => {
     repo.createAccountType({ name: 'Second', homeUrl: 'https://second.example', color: '#abcdef' })
 
     const list = repo.listAccountTypes()
-    expect(list.map((t) => t.name)).toEqual(['First', 'Second'])
-    expect(list.map((t) => t.sortOrder)).toEqual([1, 2])
+    expect(list.map((t) => t.name)).toEqual(['Facebook', 'Muse', 'First', 'Second'])
+    expect(list.map((t) => t.sortOrder)).toEqual([1, 2, 3, 4])
   })
 
   it('maps mcp_enabled 0/1 to boolean', () => {
@@ -102,7 +109,8 @@ describe('createRepository', () => {
 
     repo.removeAccountType(removed.id)
 
-    expect(repo.listAccountTypes().map((t) => t.id)).toEqual([kept.id])
+    expect(repo.listAccountTypes().map((t) => t.id)).not.toContain(removed.id)
+    expect(repo.listAccountTypes().map((t) => t.id)).toContain(kept.id)
   })
 
   describe('accounts', () => {
