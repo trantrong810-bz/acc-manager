@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>B Than chì: Cài đặt</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,input,select{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:860px;display:flex;font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:13px;color:#E8EAED;background:#1E2126;overflow:hidden">
+  <nav aria-label="Cài đặt" style="width:264px;flex-shrink:0;display:flex;flex-direction:column;gap:1px;padding:12px 6px">
+    <a href="B-Main.dc.html" style="display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;color:#C9CDD3;text-decoration:none">
+      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="#C9CDD3" stroke-width="1.6"/></svg>Quay lại tab
+    </a>
+    <div style="padding:14px 8px 6px;font-size:11px;font-weight:600;letter-spacing:0.06em;color:#9AA0AA">CÀI ĐẶT</div>
+    <div style="display:flex;align-items:center;height:30px;padding:0 8px;border-radius:6px;color:#C9CDD3">Bảo mật</div>
+    <div style="display:flex;align-items:center;height:30px;padding:0 8px;border-radius:6px;color:#C9CDD3">Tab và bộ nhớ</div>
+    <div style="display:flex;align-items:center;height:30px;padding:0 8px;border-radius:6px;background:#2F6F69;color:#fff">MCP cho AI</div>
+    <div style="display:flex;align-items:center;height:30px;padding:0 8px;border-radius:6px;color:#C9CDD3">Ngôn ngữ</div>
+    <div style="display:flex;align-items:center;height:30px;padding:0 8px;border-radius:6px;color:#C9CDD3">Cập nhật</div>
+  </nav>
+  <main style="flex:1;min-width:0;background:#fff;color:#1F2328;border-radius:8px 0 0 0;padding:28px 40px;display:flex;flex-direction:column;gap:20px;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:12px">
+      <h1 style="margin:0;font-size:22px;font-weight:600;flex:1">MCP cho AI</h1>
+      <label style="display:flex;align-items:center;gap:8px">Bật MCP server
+        <span style="width:36px;height:20px;border-radius:10px;background:#2F6F69;position:relative;display:inline-block"><span style="position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff"></span></span>
+      </label>
+    </div>
+    <p style="margin:0;color:#57606A;max-width:640px">Cho Claude và AI agent quản lý tài khoản, mở tab và đọc trang. Agent không bao giờ thấy cookie hay mật khẩu. Xóa luôn phải chờ bạn duyệt.</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:760px">
+      <label style="display:flex;flex-direction:column;gap:6px;font-weight:600">Cổng
+        <span style="display:flex;gap:8px"><input value="47821" style="width:100px;height:30px;padding:0 10px;border:1px solid #D0D7DE;border-radius:6px;font-family:Consolas,monospace"><button style="height:30px;padding:0 12px;border:1px solid #D0D7DE;border-radius:6px;background:#fff">Đổi cổng</button></span>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:6px;font-weight:600">Mã truy cập
+        <span style="display:flex;gap:8px"><input value="••••••••••••" readonly style="flex:1;height:30px;padding:0 10px;border:1px solid #D0D7DE;border-radius:6px;font-family:Consolas,monospace"><button style="height:30px;padding:0 12px;border:1px solid #D0D7DE;border-radius:6px;background:#fff">Hiện</button><button style="height:30px;padding:0 12px;border:1px solid #D0D7DE;border-radius:6px;background:#fff">Tạo mã mới</button></span>
+      </label>
+    </div>
+    <div style="max-width:760px;display:flex;flex-direction:column;gap:6px">
+      <div style="font-weight:600">Kết nối từ Claude Code</div>
+      <div style="display:flex;align-items:center;gap:8px;background:#F6F8FA;border:1px solid #E6E8EB;border-radius:6px;padding:8px 10px">
+        <code style="flex:1;font-family:Consolas,monospace;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">claude mcp add --transport http tabby http://127.0.0.1:47821/mcp --header "Authorization: Bearer ••••"</code>
+        <button style="height:28px;padding:0 10px;border:1px solid #D0D7DE;border-radius:6px;background:#fff">Sao chép</button>
+      </div>
+    </div>
+    <div style="max-width:760px">
+      <div style="font-weight:600;margin-bottom:8px">Tài khoản agent được thấy</div>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr style="text-align:left;color:#57606A;font-size:12px"><th style="padding:6px 8px;border-bottom:1px solid #E6E8EB;font-weight:600">Loại</th><th style="padding:6px 8px;border-bottom:1px solid #E6E8EB;font-weight:600">Tài khoản</th><th style="padding:6px 8px;border-bottom:1px solid #E6E8EB;font-weight:600;text-align:right">Cho phép</th></tr></thead>
+        <tbody>
+          <tr><td style="padding:8px;border-bottom:1px solid #F0F2F4">Facebook</td><td style="padding:8px;border-bottom:1px solid #F0F2F4;color:#57606A">3 / 3</td><td style="padding:8px;border-bottom:1px solid #F0F2F4;text-align:right"><input type="checkbox" checked aria-label="Cho phép Facebook"></td></tr>
+          <tr><td style="padding:8px;border-bottom:1px solid #F0F2F4">Muse</td><td style="padding:8px;border-bottom:1px solid #F0F2F4;color:#57606A">45 / 48</td><td style="padding:8px;border-bottom:1px solid #F0F2F4;text-align:right"><input type="checkbox" checked aria-label="Cho phép Muse"></td></tr>
+          <tr><td style="padding:8px">Hộp thư công việc</td><td style="padding:8px;color:#57606A">—</td><td style="padding:8px;text-align:right"><input type="checkbox" aria-label="Cho phép Hộp thư công việc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <a href="#" style="color:#0969DA">Xem nhật ký thao tác của agent</a>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

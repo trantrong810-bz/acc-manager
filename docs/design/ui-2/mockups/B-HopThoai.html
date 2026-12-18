@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>B Than chì: thêm tài khoản</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,input,select{font:inherit}
+</style>
+</helmet>
+<div style="width:520px;height:520px;box-sizing:border-box;padding:20px;background:rgba(22,24,28,0.55);font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:13px;color:#1F2328;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Thêm tài khoản" style="width:420px;background:#fff;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,0.3);padding:20px;display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0 0 4px;font-size:17px;font-weight:600">Thêm tài khoản</h2>
+    <div role="radiogroup" aria-label="Loại" style="display:flex;gap:6px">
+      <button aria-pressed="true" style="height:28px;padding:0 10px;border:1px solid #2F6F69;border-radius:14px;background:#E6F2F1;color:#1F4F4A;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:2px;background:#4C8DF6"></span>Facebook</button>
+      <button aria-pressed="false" style="height:28px;padding:0 10px;border:1px solid #D0D7DE;border-radius:14px;background:#fff;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:2px;background:#A77BF3"></span>Muse</button>
+      <button aria-pressed="false" style="height:28px;padding:0 10px;border:1px solid #D0D7DE;border-radius:14px;background:#fff">Hộp thư…</button>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:4px;font-weight:600">Tên hiển thị<input value="Shop Hoa Mai" style="height:30px;padding:0 10px;border:2px solid #2F6F69;border-radius:6px;font-weight:400"></label>
+    <label style="display:flex;flex-direction:column;gap:4px;font-weight:600">Tên đăng nhập<input value="hoamai.shop@" style="height:30px;padding:0 10px;border:1px solid #CF222E;border-radius:6px;font-weight:400"><span role="alert" style="color:#CF222E;font-weight:400;font-size:12px">Email chưa đúng định dạng, ví dụ ten@gmail.com.</span></label>
+    <label style="display:flex;flex-direction:column;gap:4px;font-weight:600"><span>Mật khẩu <span style="font-weight:400;color:#57606A">(không bắt buộc)</span></span><input type="password" style="height:30px;padding:0 10px;border:1px solid #D0D7DE;border-radius:6px"></label>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+      <span style="flex:1;color:#57606A;font-size:12px">Enter để thêm · Esc để đóng</span>
+      <button style="height:30px;padding:0 14px;border:1px solid #D0D7DE;border-radius:6px;background:#fff">Hủy</button>
+      <button style="height:30px;padding:0 14px;border:none;border-radius:6px;background:#2F6F69;color:#fff">Thêm tài khoản</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":520,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
