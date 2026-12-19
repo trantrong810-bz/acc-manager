@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.11.4 — 2026-12-19
+
+- Màn chính mới: thanh bên tối, các tài khoản đang mở xếp dọc ở mục "Đang mở" nên trang web cao hơn.
+- Bấm Ctrl+K (kể cả khi đang gõ trong trang web) để tìm nhanh tài khoản theo ID, tên hoặc tên đăng nhập, và chạy lệnh như Khóa app, Bảo mật.
+- Thanh trên cùng hiện tên tài khoản đang xem cạnh địa chỉ trang, kèm nút chép tên đăng nhập, mật khẩu, mã 2FA.
+- MCP, Đo RAM, Bảo mật và Ngôn ngữ nằm trong nút Cài đặt ở góc dưới thanh bên.
+
 ## 0.11.3 — 2026-12-19
 
 - Giao diện đổi sang bảng màu mới "Than chì" (xanh mòng két), chữ gọn hơn. Bố cục các màn giữ nguyên; các màn sẽ được làm lại lần lượt ở bản sau.
