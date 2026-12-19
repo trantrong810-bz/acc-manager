@@ -27,6 +27,9 @@ const acc = (id: number, label: string): Account => ({
   tags: [],
   hasPassword: false,
   hasTotp: false,
+  alwaysOn: false,
+  sleepAfterMinutes: null,
+  closeAfterMinutes: null,
   sortOrder: id,
   mcpEnabled: false,
   updatedAt: '2026-12-18T00:00:00.000Z',
@@ -211,5 +214,42 @@ describe('account forms', () => {
       'Trang chủ phải là địa chỉ http:// hoặc https:// hợp lệ.',
     )
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('pins an account and sets its own sleep and close minutes', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    const row = screen.getByText('10 (Tài khoản 1)').closest('li')!
+    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
+    await user.click(within(row).getByRole('button', { name: 'Sửa' }))
+    const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))
+    expect(
+      await d.findByText('Để trống để theo Cài đặt chung: ngủ sau 20 phút, đóng sau 60 phút.'),
+    ).toBeTruthy()
+    await user.click(d.getByLabelText(/Luôn chạy để nhận tin nhắn/))
+    await user.type(d.getByLabelText('Ngủ sau (phút không dùng)'), '30')
+    await user.type(d.getByLabelText('Đóng sau (phút không dùng)'), '30')
+    await user.click(d.getByRole('button', { name: 'Lưu' }))
+    expect(d.getByRole('alert').textContent).toMatch(/lớn hơn số phút ngủ/)
+    expect(window.api.updateAccount).not.toHaveBeenCalled()
+    const close = d.getByLabelText('Đóng sau (phút không dùng)')
+    await user.clear(close)
+    await user.type(close, '120')
+    await user.click(d.getByRole('button', { name: 'Lưu' }))
+    expect(window.api.setAccountLifecycle).toHaveBeenCalledWith(10, {
+      alwaysOn: true,
+      sleepAfterMinutes: 30,
+      closeAfterMinutes: 120,
+    })
+  })
+
+  it('does not touch tab settings when they are unchanged', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
+    const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
+    await user.click(d.getByRole('button', { name: 'Lưu' }))
+    expect(window.api.createAccount).toHaveBeenCalled()
+    expect(window.api.setAccountLifecycle).not.toHaveBeenCalled()
   })
 })

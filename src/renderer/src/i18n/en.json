@@ -66,7 +66,9 @@
       "notes": "Notes can be at most 5000 characters.",
       "tags": "At most 20 tags, each at most 40 characters.",
       "password": "The password can be at most 1000 characters.",
-      "totpSecret": "The 2FA key must be base32 (A–Z, 2–7), at least 16 characters, or an otpauth://totp link."
+      "totpSecret": "The 2FA key must be base32 (A–Z, 2–7), at least 16 characters, or an otpauth://totp link.",
+      "sleepAfterMinutes": "Sleep minutes must be a whole number from 1 to 129600 (3 months).",
+      "closeAfterMinutes": "Close minutes must be greater than sleep minutes, at most 129600 (3 months)."
     },
     "notes": "Notes",
     "tags": "Tags (comma separated)",
@@ -75,7 +77,12 @@
     "clearPassword": "Remove the saved password",
     "totpSecret": "2FA key (base32 or otpauth:// link)",
     "totpSaved": "A 2FA key is saved. Leave blank to keep it.",
-    "clearTotp": "Remove the saved 2FA key"
+    "clearTotp": "Remove the saved 2FA key",
+    "tabSection": "Account tab",
+    "alwaysOn": "Always on to receive messages (never sleeps, opens with the app)",
+    "sleepAfter": "Sleep after (idle minutes)",
+    "closeAfter": "Close after (idle minutes)",
+    "idleHint": "Leave empty to use the general settings: sleep after {{sleep}} minutes, close after {{close}} minutes."
   },
   "confirm": {
     "deleteTypeTitle": "Delete account type",
@@ -92,7 +99,11 @@
   "tabs": {
     "label": "Open tabs",
     "close": "Close tab {{name}}",
-    "heading": "Open · {{count}}"
+    "heading": "Open · {{count}}",
+    "sleeping": "asleep",
+    "unloaded": "closed",
+    "waiting": "waiting",
+    "alwaysOn": "Always on"
   },
   "address": {
     "label": "Page address",
@@ -116,7 +127,13 @@
     "opened": "Opened {{n}} more tabs.",
     "export": "Export CSV",
     "exported": "Saved: {{path}}",
-    "note": "Measured every 5 seconds; the CSV covers the last hour."
+    "note": "Measured every 5 seconds; the CSV covers the last hour.",
+    "ramCap": "RAM limit",
+    "byStatus": "Tabs by state",
+    "statusRunning": "Running",
+    "statusSleeping": "Asleep",
+    "statusUnloaded": "Closed, still signed in",
+    "rotating": "Rotating: always-on accounts are over the RAM limit, so they take turns receiving messages."
   },
   "mcp": {
     "open": "MCP for AI",
@@ -298,5 +315,28 @@
     "emptyConfirm_zero": "Permanently delete everything in the Trash? This cannot be undone.",
     "emptyConfirm_one": "Permanently delete everything in the Trash (1 account, including website sign-in data)? This cannot be undone.",
     "emptyConfirm_other": "Permanently delete everything in the Trash ({{count}} accounts, including website sign-in data)? This cannot be undone."
+  },
+  "tabSettings": {
+    "open": "Tabs and RAM",
+    "title": "Tabs and RAM",
+    "intro": "Tabs you have not used for a while go to sleep, then close to free RAM. “Always on” accounts never sleep or close for being idle.",
+    "sleepAfter": "Put tabs to sleep after (idle minutes)",
+    "sleepHint": "Sleeping tabs do not receive messages; click one to wake it right away.",
+    "closeAfter": "Close tabs after (idle minutes)",
+    "closeHint": "Closed tabs stay signed in; click one to load the page again. Must be greater than the sleep minutes, at most 129600 (3 months).",
+    "ramCap": "RAM limit (% of this PC’s RAM)",
+    "ramCapHint": "From 10 to 90. Above the limit, the least recently used tabs close first. This PC: {{mb}}.",
+    "rotation": "Rotate every (minutes)",
+    "rotationHint": "From 1 to 60. When always-on accounts alone go over the RAM limit, the app opens each waiting account in turn to receive messages, then closes the one that has run longest.",
+    "save": "Save",
+    "saved": "Tab settings saved.",
+    "loading": "Loading…",
+    "errors": {
+      "sleepAfterMinutes": "Sleep minutes must be a whole number from 1 to 129600.",
+      "closeAfterMinutes": "Close minutes must be greater than sleep minutes and at most 129600.",
+      "ramCapPercent": "The RAM limit must be a whole number from 10 to 90.",
+      "rotationMinutes": "Rotation minutes must be a whole number from 1 to 60.",
+      "generic": "Could not save. Please try again."
+    }
   }
 }

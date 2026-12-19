@@ -71,8 +71,9 @@ Giới hạn thật là RAM, không phải xung đột. Máy 8–16 GB chạy đ
 | Ngủ | Không dùng quá X phút (mặc định 20, tối đa 3 tháng) | Giảm mạnh, gần 0 CPU | Không |
 | Đóng | Không dùng quá Y phút (mặc định 60, luôn > X) hoặc vượt trần RAM | 0 MB | Không |
 
-- Bấm vào tài khoản đang ngủ/đã đóng: mở lại trong 1–3 giây, vẫn đăng nhập.
-- Trần RAM tự đặt theo máy (mặc định 50% RAM): khi vượt, đóng tab lâu không dùng nhất, trừ tab đã ghim.
+- Bấm vào tài khoản đang ngủ/đã đóng: mở lại trong 1–3 giây, vẫn đăng nhập. Tab đã đóng vẫn ở danh sách tab (chữ "đã đóng").
+- Ngủ = đóng băng trang (Page Lifecycle "frozen"). Tài khoản "luôn chạy" tự mở ở nền khi mở khóa app. Cài đặt ở Cài đặt > Tab và RAM; riêng từng tài khoản ở hộp Sửa tài khoản (GĐ 2 đợt 4).
+- Trần RAM tự đặt theo máy (mặc định 50% RAM, chỉnh 10–90%): khi vượt, đóng tab lâu không dùng nhất tới khi dưới 90% trần, trừ tab đã ghim.
 - Bảng điều khiển hiển thị số tab theo từng mức và RAM đang dùng.
 
 | Máy | RAM còn cho app | Tab "chạy nền" ước tính |
@@ -80,7 +81,7 @@ Giới hạn thật là RAM, không phải xung đột. Máy 8–16 GB chạy đ
 | 8 GB | ~4 GB | 15–20 |
 | 16 GB | ~11 GB | 35–40 |
 
-**Chế độ luân phiên (máy 8 GB):** tự đánh thức từng tài khoản vài phút một lần để kiểm tra tin mới rồi cho ngủ lại. Tin đến chậm vài phút (đã chấp nhận). Tự bật khi số tab chạy nền vượt trần RAM.
+**Chế độ luân phiên (máy 8 GB):** tự đánh thức từng tài khoản vài phút một lần để kiểm tra tin mới rồi cho ngủ lại. Tin đến chậm vài phút (đã chấp nhận). Tự bật khi riêng các tài khoản "luôn chạy" đã vượt trần RAM: mỗi N phút (mặc định 5) mở tài khoản chờ lâu nhất, đóng tài khoản đã chạy lâu nhất.
 
 ## 5. Bảo mật dữ liệu
 

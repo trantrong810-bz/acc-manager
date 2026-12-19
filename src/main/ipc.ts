@@ -23,7 +23,10 @@ import {
   validatePin,
   validateIdList,
   validateUsernameAttempt,
+  validateAccountLifecyclePatch,
+  validateTabLifecycleSettings,
 } from '../shared/validation'
+import type { Account, TabLifecycleSettings } from '../shared/types'
 import type { Security } from './security'
 import type { TabManager } from './tabs'
 
@@ -72,6 +75,14 @@ export interface PartitionCleaner {
   clear(uids: string[]): Promise<void>
 }
 
+/** Cài đặt ngủ/đóng tab (main/lifecycle.ts). */
+export interface LifecycleController {
+  get(): TabLifecycleSettings
+  set(settings: TabLifecycleSettings): TabLifecycleSettings
+  /** Tài khoản vừa đổi ghim/thời gian: ghim thì mở tab ở nền ngay. */
+  accountChanged(account: Account): void
+}
+
 /** Phần Security (main/security.ts) mà IPC dùng. */
 export type SecurityController = Pick<
   Security,
@@ -110,6 +121,7 @@ export function registerIpc(
   updates: UpdatesController,
   security: SecurityController,
   partitions: PartitionCleaner,
+  lifecycle: LifecycleController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -176,6 +188,13 @@ export function registerIpc(
   handle(IPC.tabsForward, (id) => tabs.goForward(validateId(id)))
   handle(IPC.tabsReload, (id) => tabs.reload(validateId(id)))
   handle(IPC.tabsSetArea, (rect) => tabs.setArea(validateRect(rect)))
+  handle(IPC.tabsLifecycleGet, () => lifecycle.get())
+  handle(IPC.tabsLifecycleSet, (settings) => lifecycle.set(validateTabLifecycleSettings(settings)))
+  handle(IPC.accountsSetLifecycle, (id, patch) => {
+    const account = repo.setAccountLifecycle(validateId(id), validateAccountLifecyclePatch(patch))
+    lifecycle.accountChanged(account)
+    return account
+  })
   handle(IPC.tabsOpenTest, (n) => {
     const count = validateTestTabCount(n)
     const typeOrder = new Map(repo.listAccountTypes().map((t, i) => [t.id, i]))

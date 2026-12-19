@@ -774,6 +774,21 @@ select.input {
   color: var(--color-accent-text);
 }
 
+.tab-pin {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.tab-pin svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tab-button[aria-selected='true'] .tab-pin {
+  color: inherit;
+}
+
 .spinner-sm {
   width: 10px;
   height: 10px;
@@ -1178,6 +1193,32 @@ h3 {
   font-size: var(--font-size-sm);
 }
 
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.form-section legend {
+  padding: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.form-section .field-error,
+.form-section .hint {
+  margin-top: calc(-1 * var(--space-2));
+}
+
 .color-field {
   display: flex;
   align-items: center;
@@ -1366,6 +1407,19 @@ h3 {
 .settings-general .language-switcher label {
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
+}
+
+/* Tab và RAM */
+.tab-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 460px;
+  margin-top: var(--space-4);
+}
+
+.tab-settings-form .input {
+  max-width: 160px;
 }
 
 /* Bảo mật */

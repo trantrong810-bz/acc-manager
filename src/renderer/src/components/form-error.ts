@@ -8,6 +8,8 @@ const FIELDS = [
   'tags',
   'password',
   'totpSecret',
+  'sleepAfterMinutes',
+  'closeAfterMinutes',
 ] as const
 export type FormField = (typeof FIELDS)[number]
 

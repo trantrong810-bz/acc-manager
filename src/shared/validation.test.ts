@@ -22,6 +22,9 @@ import {
   validateAutoLockMinutes,
   validatePin,
   validateUsernameAttempt,
+  validateTabLifecycleSettings,
+  validateAccountLifecyclePatch,
+  MAX_IDLE_MINUTES,
 } from './validation'
 
 describe('validateId', () => {
@@ -263,4 +266,50 @@ describe('validateIdList', () => {
     expect(() => validateIdList('1')).toThrow(/ids/)
     expect(() => validateIdList(Array.from({ length: 5001 }, (_, i) => i + 1))).toThrow(/5000/)
   })
+})
+
+describe('validateTabLifecycleSettings', () => {
+  const ok = { sleepAfterMinutes: 20, closeAfterMinutes: 60, ramCapPercent: 50, rotationMinutes: 5 }
+  it('accepts valid settings, up to 3 months', () => {
+    expect(validateTabLifecycleSettings(ok)).toEqual(ok)
+    expect(
+      validateTabLifecycleSettings({
+        ...ok,
+        sleepAfterMinutes: 1,
+        closeAfterMinutes: MAX_IDLE_MINUTES,
+      }),
+    ).toMatchObject({ closeAfterMinutes: 129_600 })
+  })
+  it.each([
+    { ...ok, closeAfterMinutes: 20 },
+    { ...ok, sleepAfterMinutes: 0 },
+    { ...ok, closeAfterMinutes: MAX_IDLE_MINUTES + 1 },
+    { ...ok, ramCapPercent: 5 },
+    { ...ok, ramCapPercent: 95 },
+    { ...ok, rotationMinutes: 0 },
+    { ...ok, rotationMinutes: 61 },
+    { ...ok, sleepAfterMinutes: 1.5 },
+    { ...ok, extra: 1 },
+    { sleepAfterMinutes: 20 },
+    null,
+  ])('rejects %o', (v) => expect(() => validateTabLifecycleSettings(v)).toThrow(ValidationError))
+})
+
+describe('validateAccountLifecyclePatch', () => {
+  it('accepts partial patches and null to reset', () => {
+    expect(validateAccountLifecyclePatch({})).toEqual({})
+    expect(validateAccountLifecyclePatch({ alwaysOn: true })).toEqual({ alwaysOn: true })
+    expect(
+      validateAccountLifecyclePatch({ sleepAfterMinutes: null, closeAfterMinutes: 30 }),
+    ).toEqual({ sleepAfterMinutes: null, closeAfterMinutes: 30 })
+  })
+  it.each([
+    { alwaysOn: 'yes' },
+    { sleepAfterMinutes: 0 },
+    { closeAfterMinutes: 1 },
+    { sleepAfterMinutes: 30, closeAfterMinutes: 30 },
+    { sleepAfterMinutes: MAX_IDLE_MINUTES + 1 },
+    { other: 1 },
+    [],
+  ])('rejects %o', (v) => expect(() => validateAccountLifecyclePatch(v)).toThrow(ValidationError))
 })

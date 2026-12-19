@@ -8,6 +8,7 @@ const tab = (id: number) => ({
   id,
   url: `https://site/${id}`,
   title: `T${id}`,
+  status: 'running' as const,
   loading: false,
   canGoBack: false,
   canGoForward: false,

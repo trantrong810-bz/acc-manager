@@ -1,3 +1,4 @@
+import type { TabStatus } from '../../../shared/types'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
@@ -5,8 +6,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { initI18n } from '../i18n'
 import { TabBar } from './TabBar'
 
-const tab = (id: number, title: string, loading = false) => ({
+const tab = (id: number, title: string, loading = false, status: TabStatus = 'running') => ({
   id,
+  status,
   url: `https://site/${id}`,
   title,
   loading,
@@ -59,5 +61,40 @@ describe('TabBar', () => {
   it('marks loading tabs', async () => {
     await setup()
     expect(screen.getByRole('tab', { name: 'Bán hàng' }).closest('.loading')).not.toBeNull()
+  })
+
+  it('shows asleep, closed, waiting and always-on tabs with words, not only colour', async () => {
+    const i18n = await initI18n()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TabBar
+          snapshot={{
+            tabs: [
+              tab(1, 'A', false, 'sleeping'),
+              tab(2, 'B', false, 'unloaded'),
+              tab(3, 'C', false, 'unloaded'),
+              tab(4, 'D', false, 'active'),
+            ],
+            activeId: 4,
+          }}
+          labelFor={(id) => `TK ${id}`}
+          alwaysOnFor={(id) => id === 3 || id === 4}
+          onActivate={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </I18nextProvider>,
+    )
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual([
+      'TK 1ngủ',
+      'TK 2đã đóng',
+      'TK 3chờ lượt',
+      'TK 4',
+    ])
+    expect(tabs[0]!.className).toContain('sleeping')
+    expect(tabs[3]!.className).not.toContain('sleeping')
+    expect(within(tabs[2]!).getByRole('img', { name: 'Luôn chạy' })).toBeTruthy()
+    expect(within(tabs[3]!).getByRole('img', { name: 'Luôn chạy' })).toBeTruthy()
+    expect(within(tabs[0]!).queryByRole('img')).toBeNull()
   })
 })

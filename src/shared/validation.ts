@@ -1,5 +1,6 @@
 // Kiểm tra dữ liệu từ renderer trước khi vào main. CHỈ CLAUDE sửa file này.
 import type {
+  AccountLifecyclePatch,
   AccountPatch,
   AccountSecretsPatch,
   AccountTypePatch,
@@ -7,6 +8,7 @@ import type {
   NewAccount,
   NewAccountType,
   Rect,
+  TabLifecycleSettings,
 } from './types'
 
 export class ValidationError extends Error {
@@ -32,6 +34,11 @@ const MASTER_PASSWORD_RE = /^\d{6}$/
 export const MAX_MASTER_PASSWORD = 1024
 export const MAX_ACCOUNT_PASSWORD = 1000
 export const MAX_AUTO_LOCK_MINUTES = 1440
+/** Ngủ/đóng tab tối đa sau 3 tháng (90 ngày) không dùng. */
+export const MAX_IDLE_MINUTES = 90 * 24 * 60
+export const MIN_RAM_CAP_PERCENT = 10
+export const MAX_RAM_CAP_PERCENT = 90
+export const MAX_ROTATION_MINUTES = 60
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -357,4 +364,59 @@ export function validateIdList(v: unknown, field = 'ids'): number[] {
   const ids = v.map((item) => validateId(item, field))
   if (new Set(ids).size !== ids.length) throw new ValidationError(field, 'must not repeat ids')
   return ids
+}
+
+function intInRange(v: unknown, field: string, min: number, max: number): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max)
+    throw new ValidationError(field, `must be an integer ${min}–${max}`)
+  return v
+}
+
+/** Cài đặt chung cho tab: đủ 4 trường, đóng sau phải lớn hơn ngủ sau. */
+export function validateTabLifecycleSettings(v: unknown): TabLifecycleSettings {
+  if (!isRecord(v)) throw new ValidationError('settings', 'must be an object')
+  onlyKeys(
+    v,
+    ['sleepAfterMinutes', 'closeAfterMinutes', 'ramCapPercent', 'rotationMinutes'],
+    'settings',
+  )
+  const out: TabLifecycleSettings = {
+    sleepAfterMinutes: intInRange(v.sleepAfterMinutes, 'sleepAfterMinutes', 1, MAX_IDLE_MINUTES),
+    closeAfterMinutes: intInRange(v.closeAfterMinutes, 'closeAfterMinutes', 2, MAX_IDLE_MINUTES),
+    ramCapPercent: intInRange(
+      v.ramCapPercent,
+      'ramCapPercent',
+      MIN_RAM_CAP_PERCENT,
+      MAX_RAM_CAP_PERCENT,
+    ),
+    rotationMinutes: intInRange(v.rotationMinutes, 'rotationMinutes', 1, MAX_ROTATION_MINUTES),
+  }
+  if (out.closeAfterMinutes <= out.sleepAfterMinutes)
+    throw new ValidationError('closeAfterMinutes', 'must be greater than sleepAfterMinutes')
+  return out
+}
+
+/** Ghim và thời gian ngủ/đóng riêng của một tài khoản; null = theo Cài đặt chung. */
+export function validateAccountLifecyclePatch(v: unknown): AccountLifecyclePatch {
+  if (!isRecord(v)) throw new ValidationError('lifecycle', 'must be an object')
+  onlyKeys(v, ['alwaysOn', 'sleepAfterMinutes', 'closeAfterMinutes'], 'lifecycle')
+  const out: AccountLifecyclePatch = {}
+  if (v.alwaysOn !== undefined) out.alwaysOn = validateBoolean(v.alwaysOn, 'alwaysOn')
+  if (v.sleepAfterMinutes !== undefined)
+    out.sleepAfterMinutes =
+      v.sleepAfterMinutes === null
+        ? null
+        : intInRange(v.sleepAfterMinutes, 'sleepAfterMinutes', 1, MAX_IDLE_MINUTES)
+  if (v.closeAfterMinutes !== undefined)
+    out.closeAfterMinutes =
+      v.closeAfterMinutes === null
+        ? null
+        : intInRange(v.closeAfterMinutes, 'closeAfterMinutes', 2, MAX_IDLE_MINUTES)
+  if (
+    typeof out.sleepAfterMinutes === 'number' &&
+    typeof out.closeAfterMinutes === 'number' &&
+    out.closeAfterMinutes <= out.sleepAfterMinutes
+  )
+    throw new ValidationError('closeAfterMinutes', 'must be greater than sleepAfterMinutes')
+  return out
 }

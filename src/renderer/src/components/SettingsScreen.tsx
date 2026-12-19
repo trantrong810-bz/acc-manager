@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { CloseIcon } from './icons'
 
-export type SettingsSection = 'general' | 'security' | 'mcp' | 'metrics'
+export type SettingsSection = 'general' | 'tabs' | 'security' | 'mcp' | 'metrics'
 
 export interface SettingsScreenProps {
   section: SettingsSection
@@ -11,6 +11,7 @@ export interface SettingsScreenProps {
   onClose: () => void
   onSection: (section: SettingsSection) => void
   /** Nội dung từng mục (trừ "Chung" do màn này tự vẽ). */
+  tabs: ReactNode
   security: ReactNode
   mcp: ReactNode
   metrics: ReactNode
@@ -18,13 +19,14 @@ export interface SettingsScreenProps {
 
 /**
  * Hộp Cài đặt (UI-5, modal `<dialog class="settings-dialog">`): menu mục bên trái, nội dung bên phải.
- * Mục: Chung (ngôn ngữ), Bảo mật, MCP cho AI, Đo RAM. Mục đang xem có `aria-current="page"`.
+ * Mục: Chung (ngôn ngữ), Tab và RAM, Bảo mật, MCP cho AI, Đo RAM. Mục đang xem có `aria-current="page"`.
  * Đóng bằng nút X, Esc hoặc bấm vào nền mờ bên ngoài hộp.
  */
 export function SettingsScreen({
   section,
   onClose,
   onSection,
+  tabs,
   security,
   mcp,
   metrics,
@@ -43,6 +45,7 @@ export function SettingsScreen({
 
   const items: { id: SettingsSection; label: string }[] = [
     { id: 'general', label: t('settings.general') },
+    { id: 'tabs', label: t('tabSettings.open') },
     { id: 'security', label: t('security.open') },
     { id: 'mcp', label: t('mcp.open') },
     { id: 'metrics', label: t('metrics.open') },
@@ -97,6 +100,7 @@ export function SettingsScreen({
               <LanguageSwitcher />
             </section>
           )}
+          {section === 'tabs' && tabs}
           {section === 'security' && security}
           {section === 'mcp' && mcp}
           {section === 'metrics' && metrics}

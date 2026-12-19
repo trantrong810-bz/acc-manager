@@ -17,7 +17,7 @@ Quy định chung như giai đoạn 1: trước mỗi đợt Claude báo tóm t�
 | 1 | Mật khẩu chính, kho mã hóa (Argon2id + AES-256-GCM); lưu mật khẩu, 2FA, ghi chú, nhãn; nút chép (clipboard tự xóa 30 giây); tự khóa; mã hóa token MCP | `docs/plans/gd2-dot-1.md` |
 | 2 | Khóa tạm PIN 6 số; mở bằng PIN hoặc 3 tên đăng nhập (có công tắc tắt); sai 5 lần → mật khẩu chính; MCP khóa theo | Tự khóa của đợt 1 chuyển sang PIN khi đã đặt PIN |
 | 3 | Thùng rác (khôi phục, xóa vĩnh viễn), chọn nhiều, kéo thả sắp xếp, tìm theo nhãn/ghi chú, danh sách 1000 tài khoản (ảo hóa) | Xong (0.12.0), `docs/plans/gd2-dot-3.md` |
-| 4 | Ngủ tab sau X phút, đóng sau Y phút, trần RAM, ghim "luôn chạy", chế độ luân phiên | Cần số đo RAM 10/20/40 tab của chủ dự án |
+| 4 | Ngủ tab sau X phút, đóng sau Y phút, trần RAM, ghim "luôn chạy", chế độ luân phiên | Xong (0.13.0), `docs/plans/gd2-dot-4.md`; mặc định chỉnh lại khi có số đo RAM 10/20/40 tab |
 | 5 | Chế độ lưới 4–9 ô | |
 | 6 | Thông báo Windows, số tin chưa đọc; hỏi quyền camera/micro/thông báo theo tài khoản; tải file (thư mục mặc định, danh sách tải) | Rủi ro "quyền" và "tải file" trong `docs/ra-soat-gd1.md` |
 | 7 | Nhật ký MCP giữ N ngày; hướng dẫn thử `docs/huong-dan-thu-gd2.md`; rà soát cuối giai đoạn | |

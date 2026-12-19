@@ -191,3 +191,25 @@ describe('migration 5 (built-in types)', () => {
     }
   })
 })
+
+describe('migration 6 (tab lifecycle)', () => {
+  it('adds pin and per-account limits with defaults for existing accounts', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      db.exec('PRAGMA foreign_keys = ON')
+      for (const m of MIGRATIONS.slice(0, 5)) db.exec(m)
+      db.exec('PRAGMA user_version = 5')
+      db.exec(
+        "INSERT INTO accounts (type_id, uid, label, updated_at) VALUES ((SELECT MIN(id) FROM account_types), 'u1', 'A', 'n')",
+      )
+      migrate(db)
+      expect(db.prepare('SELECT always_on, sleep_after, close_after FROM accounts').get()).toEqual({
+        always_on: 0,
+        sleep_after: null,
+        close_after: null,
+      })
+    } finally {
+      db.close()
+    }
+  })
+})

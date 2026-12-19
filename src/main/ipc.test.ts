@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { IPC } from '../shared/ipc-contract'
 import { registerIpc } from './ipc'
+import { ValidationError } from '../shared/validation'
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown
 
@@ -18,6 +19,7 @@ function setup() {
     removeAccount: vi.fn(),
     setAccountTypeMcp: vi.fn(),
     setAccountMcp: vi.fn(),
+    setAccountLifecycle: vi.fn((id: number) => ({ id, alwaysOn: true }) as never),
     removeAccounts: vi.fn(() => 2),
     listTrash: vi.fn(() => ({ types: [], accounts: [] })),
     restoreAccounts: vi.fn(() => 1),
@@ -75,6 +77,16 @@ function setup() {
     copy: vi.fn(() => Promise.resolve()),
     totp: vi.fn(() => ({ code: '123456', secondsLeft: 10 })),
   }
+  const lifecycle = {
+    get: vi.fn(() => ({
+      sleepAfterMinutes: 20,
+      closeAfterMinutes: 60,
+      ramCapPercent: 50,
+      rotationMinutes: 5,
+    })),
+    set: vi.fn((s: unknown) => s as never),
+    accountChanged: vi.fn(),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -85,10 +97,23 @@ function setup() {
     updates,
     security as never,
     partitions,
+    lifecycle,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
-  return { handlers, repo, tabs, metrics, mcp, updates, security, unlocked, partitions, call }
+  return {
+    handlers,
+    repo,
+    tabs,
+    metrics,
+    mcp,
+    updates,
+    security,
+    unlocked,
+    partitions,
+    lifecycle,
+    call,
+  }
 }
 
 describe('registerIpc', () => {
@@ -350,5 +375,30 @@ describe('update channels', () => {
     expect(() => call(IPC.trashList, 'app://ok')).toThrow(/locked/)
     expect(() => call(IPC.accountsPurge, 'app://ok', [1])).toThrow(/locked/)
     expect(repo.purgeAccounts).not.toHaveBeenCalled()
+  })
+})
+
+describe('tab lifecycle channels', () => {
+  it('validate settings and per-account patches, and open newly pinned accounts', () => {
+    const { call, lifecycle, repo } = setup()
+    const ok = {
+      sleepAfterMinutes: 20,
+      closeAfterMinutes: 60,
+      ramCapPercent: 50,
+      rotationMinutes: 5,
+    }
+    expect(call(IPC.tabsLifecycleGet, 'app://ok')).toEqual(ok)
+    call(IPC.tabsLifecycleSet, 'app://ok', ok)
+    expect(lifecycle.set).toHaveBeenCalledWith(ok)
+    expect(() => call(IPC.tabsLifecycleSet, 'app://ok', { ...ok, closeAfterMinutes: 10 })).toThrow(
+      ValidationError,
+    )
+    expect(() => call(IPC.accountsSetLifecycle, 'app://ok', 1, { alwaysOn: 1 })).toThrow(
+      ValidationError,
+    )
+    call(IPC.accountsSetLifecycle, 'app://ok', 3, { alwaysOn: true })
+    expect(repo.setAccountLifecycle).toHaveBeenCalledWith(3, { alwaysOn: true })
+    expect(lifecycle.accountChanged).toHaveBeenCalledWith({ id: 3, alwaysOn: true })
+    expect(() => call(IPC.tabsLifecycleGet, 'https://evil/')).toThrow()
   })
 })

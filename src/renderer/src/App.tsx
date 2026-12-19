@@ -11,6 +11,7 @@ import { MetricsPanel } from './components/MetricsPanel'
 import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
 import { TabBar } from './components/TabBar'
+import { TabSettings } from './components/TabSettings'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
 import { LockIcon, SearchIcon, SettingsIcon, TrashIcon } from './components/icons'
 import { TrashDialog } from './components/TrashDialog'
@@ -150,7 +151,16 @@ function UnlockedApp({
   }
 
   const openIds = useMemo(() => snapshot.tabs.map((tab) => tab.id), [snapshot.tabs])
-  const openIdSet = useMemo(() => new Set(openIds), [openIds])
+  // Chấm xanh ở thanh bên: chỉ tab đang chạy (không tính tab ngủ hay đã đóng để trả RAM).
+  const runningIdSet = useMemo(
+    () =>
+      new Set(
+        snapshot.tabs
+          .filter((tab) => tab.status === 'active' || tab.status === 'running')
+          .map((tab) => tab.id),
+      ),
+    [snapshot.tabs],
+  )
   const colorFor = (accountId: number): string | null => {
     const account = accounts.find((a) => a.id === accountId)
     return types.find((type) => type.id === account?.typeId)?.color ?? null
@@ -187,7 +197,7 @@ function UnlockedApp({
           types={types}
           accounts={accounts}
           selectedAccountId={snapshot.activeId}
-          openAccountIds={openIdSet}
+          openAccountIds={runningIdSet}
           onSelectAccount={(account) => {
             void window.api.openTab(account.id)
           }}
@@ -219,6 +229,9 @@ function UnlockedApp({
               snapshot={snapshot}
               labelFor={labelFor}
               colorFor={colorFor}
+              alwaysOnFor={(accountId) =>
+                accounts.find((account) => account.id === accountId)?.alwaysOn ?? false
+              }
               onActivate={(accountId) => {
                 void window.api.activateTab(accountId)
               }}
@@ -324,6 +337,7 @@ function UnlockedApp({
           onClose={() => setSettingsOpen(false)}
           section={section}
           onSection={setSection}
+          tabs={<TabSettings totalSystemKB={metricsSample?.totalSystemKB ?? null} />}
           security={<SecurityScreen status={vault} onStatus={onVault} />}
           mcp={
             <McpScreen
@@ -337,6 +351,7 @@ function UnlockedApp({
           metrics={
             <MetricsPanel
               sample={metricsSample}
+              tabs={snapshot.tabs}
               onOpenTestTabs={(n) => window.api.openTestTabs(n)}
               onExport={() => window.api.exportMetricsCsv()}
             />

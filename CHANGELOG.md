@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.13.0 — 2026-12-19
+
+### Developer
+
+- Add TabState.status (active/running/sleeping/unloaded); TabManager gains sleep/wake/unload/reloadInBackground/openInBackground/ensureRunning/usage and keeps unloaded tabs in the list with their last URL/title.
+- Sleep freezes the page via webContents.debugger Page.setWebLifecycleState (src/main/freeze.ts), muted, after HeapProfiler.collectGarbage; MCP reads wake sleeping tabs and throw TabUnloadedError on unloaded ones.
+- New src/main/lifecycle.ts: pure planLifecycle (idle sleep/close, RAM cap with 90% target, always-on rotation queue, refill under 80%) run every 30 s by TabLifecycle; always-on accounts open staggered on unlock.
+- Migration 6: accounts.always_on, sleep_after, close_after; Repository.setAccountLifecycle; settings keys tabs.sleepAfterMinutes/closeAfterMinutes/ramCapPercent/rotationMinutes.
+- IPC tabs:lifecycleGet, tabs:lifecycleSet, accounts:setLifecycle with validateTabLifecycleSettings / validateAccountLifecyclePatch; MetricsSample gains ramCapKB and rotating.
+- UI: Settings section "Tab và RAM" (TabSettings), lifecycle fields in AccountForm, TabBar status text and pin icon, MetricsPanel counts by state; sidebar green dot only for running tabs.
+- E2E scripts/e2e/gd2-dot4-lifecycle.mjs (Playwright, TABBY_E2E_MINUTE_MS/TICK_MS/TOTAL_MB honoured only when unpackaged) and scripts/e2e/gd2-dot4-freeze.mjs (plain Electron, because Playwright forces pages visible so Chromium never freezes them).
+
+### Commits
+
+#### Features
+
+- 1183cf5 feat(tabs): sleep, unload, RAM cap, always-on and rotation
+
 ## 0.12.0 — 2026-12-19
 
 ### Developer

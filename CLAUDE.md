@@ -8,7 +8,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 ## Trạng thái hiện tại
 - 2026-12-18: chủ dự án đã cho bắt đầu **giai đoạn 1**. Đang làm theo các đợt trong `docs/plans/gd1-dot-N.md` (xem bảng đợt ở `docs/chien-luoc-ai.md` mục 3).
 - 2026-12-18 (đợt 9): code giai đoạn 1 đã đủ (đợt 1–8, R1–R3; bản 0.4.1 trên GitHub Releases). Chờ chủ dự án thử theo `docs/huong-dan-thu-gd1.md` và gửi số đo RAM.
-- 2026-12-18: chủ dự án cho bắt đầu **giai đoạn 2** (`docs/giai-doan-2.md`, đợt trong `docs/plans/gd2-dot-N.md`). Đợt 1: mật khẩu chính và kho mã hóa (0.5.0). Đợt 2: khóa tạm bằng PIN. Làm mới giao diện Than chì (UI-1…UI-5). Đợt 3: thùng rác, chọn nhiều, kéo thả, lọc theo ghi chú/nhãn, danh sách 1000 tài khoản (0.12.0).
+- 2026-12-18: chủ dự án cho bắt đầu **giai đoạn 2** (`docs/giai-doan-2.md`, đợt trong `docs/plans/gd2-dot-N.md`). Đợt 1: mật khẩu chính và kho mã hóa (0.5.0). Đợt 2: khóa tạm bằng PIN. Làm mới giao diện Than chì (UI-1…UI-5). Đợt 3: thùng rác, chọn nhiều, kéo thả, lọc theo ghi chú/nhãn, danh sách 1000 tài khoản (0.12.0). Đợt 4: ngủ/đóng tab, trần RAM, luôn chạy, luân phiên (0.13.0). Tiếp theo: đợt 5 (lưới 4–9 ô).
 
 ## Lệnh kiểm tra chuẩn
 `npm run lint && npm run typecheck && npm test && npm run build` — phải xanh trước mỗi commit và trước khi báo xong.

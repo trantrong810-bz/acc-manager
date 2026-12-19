@@ -10,5 +10,5 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 - [ ] **Làm mới giao diện** (trước đợt 3): UI-2 xong (chọn Than chì + Ctrl+K) → UI-3 Design System xong (`DESIGN.md`) → UI-4 làm lại từng màn → UI-5 review. Xem `docs/plans/ui-ux-ke-hoach.md`, `docs/ra-soat-ui.md`.
 
-- [ ] Chủ dự án gửi số đo RAM thật (10/20/40 tab) trước đợt 4.
+- [ ] Chủ dự án gửi số đo RAM thật (10/20/40 tab) để chỉnh mặc định trần RAM và chu kỳ luân phiên (đợt 4 đã làm với giá trị mặc định).
 - [ ] Chốt thời điểm làm thao tác trên trang muse.ai (tạo ảnh/video và tải về).

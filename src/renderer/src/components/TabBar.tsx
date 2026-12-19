@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { TabsSnapshot } from '../../../shared/types'
-import { CloseIcon } from './icons'
+import { CloseIcon, PinIcon } from './icons'
 
 export interface TabBarProps {
   snapshot: TabsSnapshot
@@ -8,6 +8,8 @@ export interface TabBarProps {
   labelFor: (accountId: number) => string
   /** Màu loại tài khoản của tab (ô vuông đầu hàng); null thì không vẽ. */
   colorFor?: (accountId: number) => string | null
+  /** Tài khoản được ghim "luôn chạy". */
+  alwaysOnFor?: (accountId: number) => boolean
   onActivate: (accountId: number) => void
   onClose: (accountId: number) => void
 }
@@ -17,8 +19,17 @@ export interface TabBarProps {
  * `role="tablist"` dọc có nhãn t('tabs.label'); mỗi tab là nút `role="tab"` (tên = labelFor(id),
  * `aria-selected` khi là activeId, `title` = tiêu đề trang) kèm nút đóng nhãn t('tabs.close', { name }).
  * Bấm tab → onActivate; bấm đóng → onClose (không kích hoạt tab). Tab đang tải có class `loading`.
+ * Tab ngủ/đã đóng để trả RAM có class `sleeping` và chữ trạng thái (“ngủ”, “đã đóng”, “chờ lượt” với
+ * tài khoản luôn chạy đang chờ luân phiên); tài khoản luôn chạy có icon ghim (nhãn t('tabs.alwaysOn')).
  */
-export function TabBar({ snapshot, labelFor, colorFor, onActivate, onClose }: TabBarProps) {
+export function TabBar({
+  snapshot,
+  labelFor,
+  colorFor,
+  alwaysOnFor,
+  onActivate,
+  onClose,
+}: TabBarProps) {
   const { t } = useTranslation()
 
   return (
@@ -36,6 +47,16 @@ export function TabBar({ snapshot, labelFor, colorFor, onActivate, onClose }: Ta
           const active = tab.id === snapshot.activeId
           const label = labelFor(tab.id)
           const color = colorFor?.(tab.id) ?? null
+          const pinned = alwaysOnFor?.(tab.id) ?? false
+          const resting = tab.status === 'sleeping' || tab.status === 'unloaded'
+          const statusText =
+            tab.status === 'sleeping'
+              ? t('tabs.sleeping')
+              : tab.status === 'unloaded'
+                ? pinned
+                  ? t('tabs.waiting')
+                  : t('tabs.unloaded')
+                : null
           const classes = ['tab', active && 'active', tab.loading && 'loading']
             .filter(Boolean)
             .join(' ')
@@ -47,7 +68,7 @@ export function TabBar({ snapshot, labelFor, colorFor, onActivate, onClose }: Ta
                 role="tab"
                 aria-selected={active}
                 title={tab.title}
-                className="nav-row tab-button"
+                className={resting ? 'nav-row tab-button sleeping' : 'nav-row tab-button'}
                 onClick={() => onActivate(tab.id)}
               >
                 {color !== null && (
@@ -58,6 +79,17 @@ export function TabBar({ snapshot, labelFor, colorFor, onActivate, onClose }: Ta
                   />
                 )}
                 <span className="nav-row-label">{label}</span>
+                {pinned && (
+                  <span
+                    className="tab-pin"
+                    role="img"
+                    aria-label={t('tabs.alwaysOn')}
+                    title={t('tabs.alwaysOn')}
+                  >
+                    <PinIcon />
+                  </span>
+                )}
+                {statusText !== null && <span className="nav-row-meta">{statusText}</span>}
                 {tab.loading && <span className="spinner spinner-sm" aria-hidden="true" />}
               </button>
               <button

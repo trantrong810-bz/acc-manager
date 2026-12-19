@@ -16,6 +16,8 @@ const sample: MetricsSample = {
   appMemoryKB: 512_000,
   freeSystemKB: 1_048_576,
   totalSystemKB: 8_388_608,
+  ramCapKB: 4_194_304,
+  rotating: false,
 }
 
 async function setup(s: MetricsSample | null = sample) {
@@ -78,5 +80,33 @@ describe('MetricsPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Xuất CSV' }))
     expect(onExport).toHaveBeenCalled()
     expect(await screen.findByText('Đã lưu: C:\\Users\\x\\ram.csv')).toBeTruthy()
+  })
+
+  it('shows the RAM limit, tabs by state and when rotation is on', async () => {
+    const i18n = await initI18n()
+    const tab = (id: number, status: 'active' | 'running' | 'sleeping' | 'unloaded') => ({
+      id,
+      status,
+      url: '',
+      title: '',
+      loading: false,
+      canGoBack: false,
+      canGoForward: false,
+    })
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MetricsPanel
+          sample={{ ...sample, rotating: true }}
+          tabs={[tab(1, 'active'), tab(2, 'running'), tab(3, 'sleeping'), tab(4, 'unloaded')]}
+          onOpenTestTabs={vi.fn()}
+          onExport={vi.fn()}
+        />
+      </I18nextProvider>,
+    )
+    expect(valueOf('Trần RAM')).toMatch(/4[.,]?096/)
+    expect(valueOf('Đang chạy')).toBe('2')
+    expect(valueOf('Đang ngủ')).toBe('1')
+    expect(valueOf('Đã đóng, giữ đăng nhập')).toBe('1')
+    expect(screen.getByRole('status').textContent).toMatch(/Đang luân phiên/)
   })
 })
