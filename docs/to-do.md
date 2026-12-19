@@ -8,6 +8,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Tiếp theo
 
+- [ ] **Gộp mật khẩu chính và PIN thành một mã PIN 6 số** (chủ dự án, 2026-12-19, xem `docs/quyet-dinh.md` và `docs/ke-hoach.md` mục 5). Code hiện vẫn có mật khẩu chính + PIN riêng: cần chuyển dữ liệu đã có (khóa bọc theo mật khẩu chính), bỏ màn đặt/đổi PIN riêng, làm một hộp thoại PIN dùng chung (6 ô số, không nút Hủy). Báo chủ dự án và chờ xác nhận trước khi làm.
 - [ ] **Làm mới giao diện** (trước đợt 3): UI-2 xong (chọn Than chì + Ctrl+K) → UI-3 Design System xong (`DESIGN.md`) → UI-4 làm lại từng màn → UI-5 review. Xem `docs/plans/ui-ux-ke-hoach.md`, `docs/ra-soat-ui.md`.
 
 - [ ] Chủ dự án gửi số đo RAM thật (10/20/40 tab) để chỉnh mặc định trần RAM và chu kỳ luân phiên (đợt 4 đã làm với giá trị mặc định).
