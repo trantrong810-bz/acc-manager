@@ -125,7 +125,7 @@ check(
 console.log('CSV sample:\n' + [lines[0], ...lines.slice(-3)].join('\n'))
 
 // Quay lại tab: tab đang chọn hiện lại.
-await page.getByRole('button', { name: 'Quay lại tab' }).click()
+await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
 await page.getByRole('tablist').waitFor()
 check('tab bar back after leaving RAM screen', (await page.getByRole('tab').count()) === 10)
 await page.screenshot({ path: join(shots, 'gd1-dot5-2-thanh-tab.png') })

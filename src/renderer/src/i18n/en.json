@@ -243,6 +243,7 @@
   "settings": {
     "title": "Settings",
     "general": "General",
-    "nav": "Settings sections"
+    "nav": "Settings sections",
+    "close": "Close settings"
   }
 }

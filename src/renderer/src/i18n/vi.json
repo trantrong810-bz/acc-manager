@@ -243,6 +243,7 @@
   "settings": {
     "title": "Cài đặt",
     "general": "Chung",
-    "nav": "Mục cài đặt"
+    "nav": "Mục cài đặt",
+    "close": "Đóng cài đặt"
   }
 }

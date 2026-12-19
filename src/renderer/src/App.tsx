@@ -12,7 +12,7 @@ import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
 import { TabBar } from './components/TabBar'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
-import { LockIcon, SearchIcon, SettingsIcon, BackIcon } from './components/icons'
+import { LockIcon, SearchIcon, SettingsIcon } from './components/icons'
 import { formatMemory } from './format'
 import { UpdateDialog } from './components/UpdateDialog'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
@@ -67,8 +67,8 @@ function UnlockedApp({
   const snapshot = useTabs()
   const metricsSample = useMetrics()
   const [modal, setModal] = useState<Modal | null>(null)
-  // Vùng chính: tab, màn đo RAM hoặc màn MCP (hai màn sau ẩn trang web).
-  const [view, setView] = useState<'tabs' | 'settings'>('tabs')
+  // Hộp Cài đặt (modal); khi mở, trang web ẩn để không che hộp.
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [section, setSection] = useState<SettingsSection>('general')
   const update = useUpdateState()
   // "Để sau" giấu hộp thoại cập nhật tới khi có bản khác hoặc tải xong.
@@ -78,10 +78,6 @@ function UnlockedApp({
   useEffect(() => {
     document.documentElement.lang = i18n.language
   }, [i18n.language])
-
-  useEffect(() => {
-    if (view !== 'tabs') void window.api.setTabArea(null)
-  }, [view])
 
   useEffect(() => {
     void window.api
@@ -144,7 +140,7 @@ function UnlockedApp({
   }
   const openSettings = (next: SettingsSection): void => {
     setSection(next)
-    setView('settings')
+    setSettingsOpen(true)
   }
 
   const openIds = useMemo(() => snapshot.tabs.map((tab) => tab.id), [snapshot.tabs])
@@ -163,7 +159,8 @@ function UnlockedApp({
     { id: 'settings', label: t('settings.title'), run: () => openSettings('general') },
   ]
 
-  const pageHidden = modal !== null || whatsNew !== null || showUpdate || paletteOpen
+  const pageHidden =
+    modal !== null || whatsNew !== null || showUpdate || paletteOpen || settingsOpen
 
   return (
     <div className="app">
@@ -174,7 +171,6 @@ function UnlockedApp({
           selectedAccountId={snapshot.activeId}
           openAccountIds={openIdSet}
           onSelectAccount={(account) => {
-            setView('tabs')
             void window.api.openTab(account.id)
           }}
           onAddType={() => setModal({ kind: 'type' })}
@@ -200,7 +196,6 @@ function UnlockedApp({
               labelFor={labelFor}
               colorFor={colorFor}
               onActivate={(accountId) => {
-                setView('tabs')
                 void window.api.activateTab(accountId)
               }}
               onClose={(accountId) => {
@@ -229,50 +224,15 @@ function UnlockedApp({
             className="btn btn-icon"
             aria-label={t('settings.title')}
             title={t('settings.title')}
-            aria-pressed={view === 'settings'}
-            onClick={() => (view === 'settings' ? setView('tabs') : openSettings(section))}
+            aria-haspopup="dialog"
+            onClick={() => openSettings(section)}
           >
             <SettingsIcon />
           </button>
         </div>
       </aside>
       <main className="main">
-        {view === 'settings' ? (
-          <>
-            <div className="view-header">
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setView('tabs')}
-              >
-                <BackIcon />
-                {t('mcp.close')}
-              </button>
-              <h1 className="view-title">{t('settings.title')}</h1>
-            </div>
-            <SettingsScreen
-              section={section}
-              onSection={setSection}
-              security={<SecurityScreen status={vault} onStatus={onVault} />}
-              mcp={
-                <McpScreen
-                  types={types}
-                  accounts={accounts}
-                  onDataChanged={() => {
-                    void reload()
-                  }}
-                />
-              }
-              metrics={
-                <MetricsPanel
-                  sample={metricsSample}
-                  onOpenTestTabs={(n) => window.api.openTestTabs(n)}
-                  onExport={() => window.api.exportMetricsCsv()}
-                />
-              }
-            />
-          </>
-        ) : snapshot.tabs.length === 0 ? (
+        {snapshot.tabs.length === 0 ? (
           <div className="empty-state main-empty">
             <p className="empty-state-title">{t('main.emptyTitle')}</p>
             <p>{t('main.placeholder')}</p>
@@ -307,6 +267,31 @@ function UnlockedApp({
         )}
       </main>
 
+      {settingsOpen && (
+        <SettingsScreen
+          onClose={() => setSettingsOpen(false)}
+          section={section}
+          onSection={setSection}
+          security={<SecurityScreen status={vault} onStatus={onVault} />}
+          mcp={
+            <McpScreen
+              types={types}
+              accounts={accounts}
+              onDataChanged={() => {
+                void reload()
+              }}
+            />
+          }
+          metrics={
+            <MetricsPanel
+              sample={metricsSample}
+              onOpenTestTabs={(n) => window.api.openTestTabs(n)}
+              onExport={() => window.api.exportMetricsCsv()}
+            />
+          }
+        />
+      )}
+
       {paletteOpen && (
         <CommandPalette
           types={types}
@@ -314,7 +299,6 @@ function UnlockedApp({
           openAccountIds={openIds}
           commands={commands}
           onOpenAccount={(account) => {
-            setView('tabs')
             void window.api.openTab(account.id)
           }}
           onClose={() => setPaletteOpen(false)}

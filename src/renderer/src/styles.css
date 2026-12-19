@@ -864,18 +864,6 @@ select.input {
   font-variant-numeric: tabular-nums;
 }
 
-.settings-menu {
-  position: relative;
-}
-
-.settings-popover {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space-1));
-  z-index: 10;
-  width: 220px;
-}
-
 .language-switcher {
   display: flex;
   align-items: center;
@@ -909,15 +897,6 @@ select.input {
 
 .main-empty p {
   margin: 0;
-}
-
-.view-header {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  flex-shrink: 0;
-  padding: 0 var(--space-2);
-  border-bottom: var(--border-width) solid var(--color-border-subtle);
 }
 
 .toolbar {
@@ -1272,9 +1251,40 @@ select.input {
   color: var(--color-accent-hover);
 }
 
-/* Trang Cài đặt */
-.view-title {
-  margin: 0 0 0 var(--space-2);
+/* Hộp Cài đặt (modal) */
+.settings-dialog {
+  width: min(880px, 94vw);
+  height: min(620px, 90vh);
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-dialog);
+}
+
+.settings-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-dialog::backdrop {
+  background: var(--color-overlay);
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  flex-shrink: 0;
+  padding: 0 var(--space-2) 0 var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.settings-title {
+  margin: 0;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
 }
