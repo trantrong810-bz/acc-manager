@@ -5,7 +5,7 @@ Quy định chung như giai đoạn 1: trước mỗi đợt Claude báo tóm t�
 
 ## 1. Tiêu chí hoàn thành
 
-1. Mở app phải nhập mật khẩu chính; mật khẩu, 2FA, token MCP lưu mã hóa; khóa tạm bằng PIN.
+1. Mở app phải nhập mã PIN 6 số (mật khẩu duy nhất, từ 2026-12-19 bỏ mật khẩu chính); mật khẩu, 2FA, token MCP lưu mã hóa; khóa tạm bằng PIN.
 2. 20–40 tài khoản "luôn chạy" nhận tin nhắn trên máy 16 GB; máy 8 GB dùng chế độ luân phiên mà không treo.
 3. Quản lý 1000 tài khoản mượt: tìm theo tên/nhãn/ghi chú, Thùng rác, chọn nhiều, kéo thả.
 4. Chủ dự án dùng thật 1 tuần không mất phiên đăng nhập, không mất dữ liệu.

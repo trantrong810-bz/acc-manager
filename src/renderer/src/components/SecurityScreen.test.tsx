@@ -27,41 +27,56 @@ describe('SecurityScreen', () => {
     })
   })
 
-  it('changes the master password after local checks', async () => {
-    const { user } = await setup()
+  it('changes the PIN in 3 steps with the shared 6-digit input', async () => {
+    const after = vaultStatus()
+    window.api = createMockApi({ getVaultStatus: vi.fn().mockResolvedValue(after) })
+    const { user, onStatus } = await setup()
     expect(screen.getByRole('heading', { name: 'Bảo mật' })).toBeTruthy()
-    const form = screen.getByRole('form', { name: 'Đổi mật khẩu chính' })
-    const f = within(form)
-    const old = f.getByLabelText<HTMLInputElement>('Mật khẩu chính hiện tại')
-    const next = f.getByLabelText<HTMLInputElement>('Mật khẩu chính mới')
-    const again = f.getByLabelText<HTMLInputElement>('Nhập lại mật khẩu chính mới')
-    for (const el of [old, next, again]) expect(el.type).toBe('password')
-
-    await user.type(old, 'mat-khau-cu')
-    await user.type(next, '12345')
-    await user.type(again, '12345')
-    await user.click(f.getByRole('button', { name: 'Đổi mật khẩu' }))
-    expect(f.getByRole('alert').textContent).toBe('Mật khẩu chính phải gồm đúng 6 chữ số.')
-
-    await user.clear(next)
-    await user.clear(again)
-    await user.type(next, '246810')
-    await user.type(again, '246810')
-    await user.click(f.getByRole('button', { name: 'Đổi mật khẩu' }))
-    expect(window.api.changeMasterPassword).toHaveBeenCalledWith('mat-khau-cu', '246810')
-    expect((await f.findByRole('status')).textContent).toBe('Đã đổi mật khẩu chính.')
-    expect(old.value + next.value + again.value).toBe('')
+    expect(screen.queryByText(/mật khẩu chính/i)).toBeNull()
+    const f = within(screen.getByRole('form', { name: 'Đổi mã PIN' }))
+    const boxes = (label: string) =>
+      f.getAllByLabelText<HTMLInputElement>(new RegExp(`^${label} \\d/6$`))
+    const type = async (label: string, pin: string) => {
+      await user.click(boxes(label)[0]!)
+      await user.keyboard(pin)
+    }
+    expect(boxes('Nhập mã PIN hiện tại')).toHaveLength(6)
+    const next = f.getByRole<HTMLButtonElement>('button', { name: 'Tiếp tục' })
+    expect(next.disabled).toBe(true)
+    await type('Nhập mã PIN hiện tại', '111111')
+    await user.click(next)
+    await type('Nhập mã PIN mới', '246810')
+    await user.click(f.getByRole('button', { name: 'Tiếp tục' }))
+    // Nhập lại khác → quay lại bước PIN mới.
+    await type('Nhập lại mã PIN mới', '246811')
+    await user.click(f.getByRole('button', { name: 'Đổi mã PIN' }))
+    expect(f.getByRole('alert').textContent).toMatch(/không khớp/)
+    expect(window.api.changePin).not.toHaveBeenCalled()
+    await type('Nhập mã PIN mới', '246810')
+    await user.click(f.getByRole('button', { name: 'Tiếp tục' }))
+    await type('Nhập lại mã PIN mới', '246810')
+    await user.click(f.getByRole('button', { name: 'Đổi mã PIN' }))
+    expect(window.api.changePin).toHaveBeenCalledWith('111111', '246810')
+    expect((await f.findByRole('status')).textContent).toBe('Đã đổi mã PIN.')
+    expect(boxes('Nhập mã PIN hiện tại').every((b) => b.value === '')).toBe(true)
+    expect(onStatus).toHaveBeenCalledWith(after)
   })
 
-  it('says when the current password is wrong', async () => {
-    window.api = createMockApi({ changeMasterPassword: vi.fn().mockResolvedValue(false) })
+  it('says when the current PIN is wrong and starts over', async () => {
+    window.api = createMockApi({ changePin: vi.fn().mockResolvedValue(false) })
     const { user } = await setup()
-    const f = within(screen.getByRole('form', { name: 'Đổi mật khẩu chính' }))
-    await user.type(f.getByLabelText('Mật khẩu chính hiện tại'), 'sai-roi-nhe')
-    await user.type(f.getByLabelText('Mật khẩu chính mới'), '246810')
-    await user.type(f.getByLabelText('Nhập lại mật khẩu chính mới'), '246810')
-    await user.click(f.getByRole('button', { name: 'Đổi mật khẩu' }))
-    expect((await f.findByRole('alert')).textContent).toBe('Mật khẩu chính hiện tại không đúng.')
+    const f = within(screen.getByRole('form', { name: 'Đổi mã PIN' }))
+    for (const [label, pin, button] of [
+      ['Nhập mã PIN hiện tại', '000000', 'Tiếp tục'],
+      ['Nhập mã PIN mới', '123456', 'Tiếp tục'],
+      ['Nhập lại mã PIN mới', '123456', 'Đổi mã PIN'],
+    ] as const) {
+      await user.click(f.getAllByLabelText(new RegExp(`^${label} \\d/6$`))[0]!)
+      await user.keyboard(pin)
+      await user.click(f.getByRole('button', { name: button }))
+    }
+    expect((await f.findByRole('alert')).textContent).toBe('Mã PIN hiện tại không đúng.')
+    expect(f.getAllByLabelText(/^Nhập mã PIN hiện tại \d\/6$/)).toHaveLength(6)
   })
 
   it('saves the auto-lock minutes', async () => {
@@ -83,69 +98,7 @@ describe('SecurityScreen', () => {
     expect(await screen.findByText('Đã lưu.')).toBeTruthy()
   })
 
-  describe('PIN', () => {
-    it('sets a PIN after checking it, using the master password, then refreshes the status', async () => {
-      const after = vaultStatus({ pinSet: true })
-      window.api = createMockApi({ getVaultStatus: vi.fn().mockResolvedValue(after) })
-      const { user, onStatus } = await setup()
-      const form = screen.getByRole('form', { name: 'Khóa tạm bằng PIN' })
-      const f = within(form)
-      expect(f.getByRole('heading', { name: 'Khóa tạm bằng PIN' })).toBeTruthy()
-      expect(f.getByText('Chưa đặt PIN: khóa app luôn đòi mật khẩu chính.')).toBeTruthy()
-      expect(f.queryByRole('button', { name: 'Bỏ PIN' })).toBeNull()
-      const master = f.getByLabelText<HTMLInputElement>('Mật khẩu chính (để xác nhận)')
-      const pin = f.getByLabelText<HTMLInputElement>('PIN mới (6 số)')
-      const again = f.getByLabelText<HTMLInputElement>('Nhập lại PIN')
-      for (const el of [master, pin, again]) expect(el.type).toBe('password')
-      expect(pin.getAttribute('inputmode')).toBe('numeric')
-      expect(pin.getAttribute('maxlength')).toBe('6')
-
-      await user.type(master, 'mat-khau-chinh')
-      await user.type(pin, '12345')
-      await user.type(again, '12345')
-      await user.click(f.getByRole('button', { name: 'Đặt PIN' }))
-      expect(f.getByRole('alert').textContent).toBe('PIN gồm đúng 6 chữ số.')
-      await user.type(pin, '6')
-      await user.type(again, '7')
-      await user.click(f.getByRole('button', { name: 'Đặt PIN' }))
-      expect(f.getByRole('alert').textContent).toBe('Hai lần nhập PIN không khớp.')
-      expect(window.api.setPin).not.toHaveBeenCalled()
-
-      await user.clear(again)
-      await user.type(again, '123456')
-      await user.click(f.getByRole('button', { name: 'Đặt PIN' }))
-      expect(window.api.setPin).toHaveBeenCalledWith('mat-khau-chinh', '123456')
-      expect((await f.findByRole('status')).textContent).toBe('Đã lưu PIN.')
-      expect(master.value + pin.value + again.value).toBe('')
-      expect(onStatus).toHaveBeenCalledWith(after)
-    })
-
-    it('says when the master password is wrong', async () => {
-      window.api = createMockApi({ setPin: vi.fn().mockResolvedValue(false) })
-      const { user, onStatus } = await setup()
-      const f = within(screen.getByRole('form', { name: 'Khóa tạm bằng PIN' }))
-      await user.type(f.getByLabelText('Mật khẩu chính (để xác nhận)'), 'sai-mat-khau')
-      await user.type(f.getByLabelText('PIN mới (6 số)'), '123456')
-      await user.type(f.getByLabelText('Nhập lại PIN'), '123456')
-      await user.click(f.getByRole('button', { name: 'Đặt PIN' }))
-      expect((await f.findByRole('alert')).textContent).toBe('Mật khẩu chính không đúng.')
-      expect(onStatus).not.toHaveBeenCalled()
-    })
-
-    it('changes or removes an existing PIN', async () => {
-      const after = vaultStatus({ pinSet: false })
-      window.api = createMockApi({ getVaultStatus: vi.fn().mockResolvedValue(after) })
-      const { user, onStatus } = await setup(vaultStatus({ pinSet: true }))
-      const f = within(screen.getByRole('form', { name: 'Khóa tạm bằng PIN' }))
-      expect(f.getByText('Đang bật PIN.')).toBeTruthy()
-      expect(f.getByRole('button', { name: 'Đổi PIN' })).toBeTruthy()
-      await user.type(f.getByLabelText('Mật khẩu chính (để xác nhận)'), 'mat-khau-chinh')
-      await user.click(f.getByRole('button', { name: 'Bỏ PIN' }))
-      expect(window.api.clearPin).toHaveBeenCalledWith('mat-khau-chinh')
-      expect((await f.findByRole('status')).textContent).toBe('Đã bỏ PIN.')
-      expect(onStatus).toHaveBeenCalledWith(after)
-    })
-
+  describe('3-username unlock', () => {
     it('turns the 3-username unlock on and off', async () => {
       const off = vaultStatus({ usernameUnlock: false })
       window.api = createMockApi({ setUsernameUnlock: vi.fn().mockResolvedValue(off) })

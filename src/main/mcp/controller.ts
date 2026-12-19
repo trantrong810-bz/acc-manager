@@ -10,7 +10,7 @@ export const DEFAULT_MCP_PORT = 47821
 const KEY_ENABLED = 'mcp.enabled'
 const KEY_PORT = 'mcp.port'
 /**
- * Bản chữ thường của token cho cầu nối stdio (đọc data.db, không có mật khẩu chính). Chỉ tồn tại
+ * Bản chữ thường của token cho cầu nối stdio (đọc data.db, không có mã PIN). Chỉ tồn tại
  * khi app đang chạy và đã mở khóa ít nhất một lần; xóa khi thoát và khi mở app (nếu lần trước bị tắt ngang).
  */
 const KEY_TOKEN = 'mcp.token'

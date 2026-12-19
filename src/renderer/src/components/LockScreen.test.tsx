@@ -11,13 +11,12 @@ const status = (state: VaultStatus['state'], retryAfterMs = 0): VaultStatus =>
   vaultStatus({ state, retryAfterMs })
 
 const pinStatus = (patch: Partial<VaultStatus> = {}): VaultStatus =>
-  vaultStatus({ state: 'pin', pinSet: true, usernameUnlockAvailable: true, ...patch })
+  vaultStatus({ state: 'pin', usernameUnlockAvailable: true, ...patch })
 
 async function setup(
   s: VaultStatus,
   onUnlock = vi.fn(),
   onSetup = vi.fn(),
-  onUnlockPin = vi.fn(),
   onUnlockUsernames = vi.fn(),
 ) {
   const i18n = await initI18n()
@@ -27,183 +26,152 @@ async function setup(
         status={st}
         onSetup={onSetup}
         onUnlock={onUnlock}
-        onUnlockPin={onUnlockPin}
         onUnlockUsernames={onUnlockUsernames}
       />
     </I18nextProvider>
   )
   const { rerender } = render(view(s))
-  return {
-    onUnlock,
-    onSetup,
-    onUnlockPin,
-    onUnlockUsernames,
-    rerender: (st: VaultStatus) => rerender(view(st)),
-  }
+  return { onUnlock, onSetup, onUnlockUsernames, rerender: (st: VaultStatus) => rerender(view(st)) }
 }
+
+/** Gõ PIN vào 6 ô (ô đầu đang được focus). */
+async function typePin(user: ReturnType<typeof userEvent.setup>, pin: string) {
+  await user.click(screen.getAllByLabelText(/^Mã PIN \d\/6$/)[0]!)
+  await user.keyboard(pin)
+}
+
+const boxes = () => screen.getAllByLabelText<HTMLInputElement>(/^Mã PIN \d\/6$/)
+const submit = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Mở ứng dụng' })
 
 describe('LockScreen', () => {
   afterEach(() => vi.useRealTimers())
 
-  it('first run: creates the master password after checking length and match', async () => {
+  it('shows the shared PIN dialog: lock icon, title, 6-digit hint, 6 boxes, one button, no Cancel', async () => {
+    await setup(status('locked'))
+    expect(screen.getByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
+    expect(screen.getByText('Mã PIN gồm đúng 6 chữ số')).toBeTruthy()
+    expect(document.querySelector('.pin-dialog-icon svg')).toBeTruthy()
+    expect(boxes()).toHaveLength(6)
+    for (const b of boxes()) expect(b.getAttribute('type')).toBe('password')
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /Hủy/ })).toBeNull()
+    expect(screen.queryByText(/mật khẩu chính/i)).toBeNull()
+  })
+
+  it('first run: sets the PIN after entering it twice', async () => {
     const user = userEvent.setup()
     const { onSetup } = await setup(
       status('setup'),
       vi.fn(),
       vi.fn().mockResolvedValue(status('unlocked')),
     )
-    expect(screen.getByRole('heading', { name: 'Tạo mật khẩu chính' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Đặt mã PIN' })).toBeTruthy()
     expect(screen.getByText(/không lấy lại được/)).toBeTruthy()
-    const pw = screen.getByLabelText('Mật khẩu chính')
-    const confirm = screen.getByLabelText('Nhập lại mật khẩu chính')
-    expect(pw.getAttribute('type')).toBe('password')
-    expect(confirm.getAttribute('type')).toBe('password')
-
-    expect(pw.getAttribute('inputmode')).toBe('numeric')
-    expect(pw.getAttribute('maxlength')).toBe('6')
-    for (const bad of ['12345', '12a456']) {
-      await user.clear(pw)
-      await user.clear(confirm)
-      await user.type(pw, bad)
-      await user.type(confirm, bad)
-      await user.click(screen.getByRole('button', { name: 'Tạo và mở app' }))
-      expect(screen.getByRole('alert').textContent).toBe('Mật khẩu chính phải gồm đúng 6 chữ số.')
-    }
-
-    await user.clear(pw)
-    await user.clear(confirm)
-    await user.type(pw, '123456')
-    await user.type(confirm, '654321')
-    await user.click(screen.getByRole('button', { name: 'Tạo và mở app' }))
-    expect(screen.getByRole('alert').textContent).toBe('Hai lần nhập không khớp.')
+    const next = screen.getByRole<HTMLButtonElement>('button', { name: 'Tiếp tục' })
+    expect(next.disabled).toBe(true)
+    await typePin(user, '123456')
+    await user.click(next)
+    expect(screen.getByRole('heading', { name: 'Nhập lại mã PIN' })).toBeTruthy()
     expect(onSetup).not.toHaveBeenCalled()
 
-    await user.clear(confirm)
-    await user.type(confirm, '123456')
-    await user.click(screen.getByRole('button', { name: 'Tạo và mở app' }))
+    // Lần hai khác lần một → báo lỗi, quay về bước đầu.
+    await typePin(user, '654321')
+    await user.click(submit())
+    expect(screen.getByRole('alert').textContent).toMatch(/không khớp/)
+    expect(screen.getByRole('heading', { name: 'Đặt mã PIN' })).toBeTruthy()
+    expect(onSetup).not.toHaveBeenCalled()
+
+    await typePin(user, '123456')
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }))
+    await typePin(user, '123456')
+    await user.click(submit())
     expect(onSetup).toHaveBeenCalledWith('123456')
   })
 
-  it('unlock: wrong password shows an error and clears the field', async () => {
+  it('unlock: a wrong PIN shows an error and clears the boxes', async () => {
     const user = userEvent.setup()
-    const onUnlock = vi
-      .fn()
-      .mockResolvedValueOnce(status('locked'))
-      .mockResolvedValueOnce(status('unlocked'))
-    await setup(status('locked'), onUnlock)
-    expect(screen.getByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
-    expect(screen.queryByLabelText('Nhập lại mật khẩu chính')).toBeNull()
-    const pw = screen.getByLabelText<HTMLInputElement>('Mật khẩu chính')
-    await user.type(pw, 'sai')
-    await user.click(screen.getByRole('button', { name: 'Mở khóa' }))
-    expect(onUnlock).toHaveBeenCalledWith('sai')
-    expect(await screen.findByText('Sai mật khẩu chính.')).toBeTruthy()
-    expect(pw.value).toBe('')
-    await user.type(pw, 'dung-roi{Enter}')
-    expect(onUnlock).toHaveBeenLastCalledWith('dung-roi')
+    const { onUnlock } = await setup(status('locked'), vi.fn().mockResolvedValue(status('locked')))
+    expect(submit().disabled).toBe(true)
+    await typePin(user, '000000')
+    await user.click(submit())
+    expect(onUnlock).toHaveBeenCalledWith('000000')
+    expect(screen.getByRole('alert').textContent).toBe('Mã PIN không đúng.')
+    expect(boxes().every((b) => b.value === '')).toBe(true)
+  })
+
+  it('pasting 6 digits fills every box', async () => {
+    const user = userEvent.setup()
+    await setup(status('locked'))
+    await user.click(boxes()[0]!)
+    await user.paste('246813')
+    expect(
+      boxes()
+        .map((b) => b.value)
+        .join(''),
+    ).toBe('246813')
+    expect(submit().disabled).toBe(false)
+  })
+
+  it('backspace on an empty box goes back one box', async () => {
+    const user = userEvent.setup()
+    await setup(status('locked'))
+    await typePin(user, '12')
+    await user.keyboard('{Backspace}')
+    expect(
+      boxes()
+        .map((b) => b.value)
+        .join(''),
+    ).toBe('1')
   })
 
   it('after too many tries, waits and counts down before allowing another try', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const onUnlock = vi.fn().mockResolvedValue(status('locked', 2500))
-    await setup(status('locked'), onUnlock)
-    await user.type(screen.getByLabelText('Mật khẩu chính'), 'sai')
-    await user.click(screen.getByRole('button', { name: 'Mở khóa' }))
-    expect(await screen.findByText('Sai nhiều lần. Thử lại sau 3 giây.')).toBeTruthy()
-    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Mở khóa' })
-    expect(button.disabled).toBe(true)
+    await setup(status('locked'), vi.fn().mockResolvedValue(status('locked', 60_000)))
+    await typePin(user, '000000')
+    await user.click(submit())
+    expect(screen.getByRole('alert').textContent).toMatch(/60 giây/)
+    expect(submit().disabled).toBe(true)
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(3000)
+      await vi.advanceTimersByTimeAsync(60_000)
     })
-    expect(button.disabled).toBe(false)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('starts in the waiting state when the status already has a delay', async () => {
-    await setup(status('locked', 30_000))
-    expect(screen.getByText('Sai nhiều lần. Thử lại sau 30 giây.')).toBeTruthy()
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Mở khóa' }).disabled).toBe(true)
+    await setup(status('locked', 3_000))
+    expect(screen.getByRole('alert').textContent).toMatch(/3 giây/)
+    expect(submit().disabled).toBe(true)
   })
 
-  describe('PIN lock', () => {
-    it('asks for the 6-digit PIN first and checks it before calling', async () => {
+  describe('temporary lock', () => {
+    it('says tabs keep running and unlocks with the PIN', async () => {
       const user = userEvent.setup()
-      const onUnlockPin = vi
-        .fn()
-        .mockResolvedValueOnce(pinStatus({ attemptsLeft: 4 }))
-        .mockResolvedValueOnce(status('unlocked'))
-      await setup(pinStatus(), vi.fn(), vi.fn(), onUnlockPin)
-      expect(screen.getByRole('heading', { name: 'App đang khóa tạm' })).toBeTruthy()
-      expect(screen.getByText(/Các tab vẫn chạy/)).toBeTruthy()
-      expect(screen.queryByLabelText('Mật khẩu chính')).toBeNull()
-      const pin = screen.getByLabelText<HTMLInputElement>('PIN 6 số')
-      expect(pin.getAttribute('type')).toBe('password')
-      expect(pin.getAttribute('inputmode')).toBe('numeric')
-      expect(pin.getAttribute('maxlength')).toBe('6')
-
-      await user.type(pin, '12a45')
-      await user.click(screen.getByRole('button', { name: 'Mở khóa' }))
-      expect(screen.getByRole('alert').textContent).toBe('PIN gồm đúng 6 chữ số.')
-      expect(onUnlockPin).not.toHaveBeenCalled()
-
-      await user.clear(pin)
-      await user.type(pin, '000000{Enter}')
-      expect(onUnlockPin).toHaveBeenCalledWith('000000')
-      expect(await screen.findByText('Không đúng. Còn 4 lần thử.')).toBeTruthy()
-      expect(pin.value).toBe('')
-      await user.type(pin, '123456{Enter}')
-      expect(onUnlockPin).toHaveBeenLastCalledWith('123456')
+      const { onUnlock } = await setup(pinStatus(), vi.fn().mockResolvedValue(status('unlocked')))
+      expect(screen.getByText(/các tab vẫn chạy/)).toBeTruthy()
+      await typePin(user, '123456')
+      await user.click(submit())
+      expect(onUnlock).toHaveBeenCalledWith('123456')
     })
 
-    it('unlocks with 3 usernames when available', async () => {
+    it('unlocks with 3 usernames when available, and can go back to the PIN', async () => {
       const user = userEvent.setup()
-      const onUnlockUsernames = vi.fn().mockResolvedValue(pinStatus({ attemptsLeft: 3 }))
-      await setup(pinStatus(), vi.fn(), vi.fn(), vi.fn(), onUnlockUsernames)
+      const onNames = vi.fn().mockResolvedValue(pinStatus())
+      await setup(pinStatus(), vi.fn(), vi.fn(), onNames)
       await user.click(screen.getByRole('button', { name: 'Mở bằng 3 tên đăng nhập' }))
-      expect(screen.queryByLabelText('PIN 6 số')).toBeNull()
-      const n1 = screen.getByLabelText<HTMLInputElement>('Tên đăng nhập 1')
-      expect(n1.getAttribute('type')).toBe('text')
-      await user.type(n1, 'a@x.vn')
+      await user.type(screen.getByLabelText('Tên đăng nhập 1'), 'a@x.vn')
       await user.type(screen.getByLabelText('Tên đăng nhập 2'), 'b@x.vn')
       await user.type(screen.getByLabelText('Tên đăng nhập 3'), 'c@x.vn')
-      await user.click(screen.getByRole('button', { name: 'Mở khóa' }))
-      expect(onUnlockUsernames).toHaveBeenCalledWith(['a@x.vn', 'b@x.vn', 'c@x.vn'])
-      expect(await screen.findByText('Không đúng. Còn 3 lần thử.')).toBeTruthy()
-      await user.click(screen.getByRole('button', { name: 'Mở bằng PIN' }))
-      expect(screen.getByLabelText('PIN 6 số')).toBeTruthy()
+      await user.click(submit())
+      expect(onNames).toHaveBeenCalledWith(['a@x.vn', 'b@x.vn', 'c@x.vn'])
+      expect(screen.getByRole('alert').textContent).toBe('Tên đăng nhập không đúng.')
+      await user.click(screen.getByRole('button', { name: 'Mở bằng mã PIN' }))
+      expect(boxes()).toHaveLength(6)
     })
 
     it('hides the 3-username option when it is off or not possible', async () => {
       await setup(pinStatus({ usernameUnlockAvailable: false }))
       expect(screen.queryByRole('button', { name: 'Mở bằng 3 tên đăng nhập' })).toBeNull()
-      expect(screen.getByRole('button', { name: 'Mở bằng mật khẩu chính' })).toBeTruthy()
-    })
-
-    it('the master password also works from the PIN lock', async () => {
-      const user = userEvent.setup()
-      const onUnlock = vi.fn().mockResolvedValue(pinStatus())
-      await setup(pinStatus(), onUnlock)
-      await user.click(screen.getByRole('button', { name: 'Mở bằng mật khẩu chính' }))
-      await user.type(screen.getByLabelText('Mật khẩu chính'), 'sai-mat-khau{Enter}')
-      expect(onUnlock).toHaveBeenCalledWith('sai-mat-khau')
-      expect(await screen.findByText('Sai mật khẩu chính.')).toBeTruthy()
-    })
-
-    it('after the 5th wrong try, switches to the master password form with a message', async () => {
-      const user = userEvent.setup()
-      const onUnlockPin = vi.fn().mockResolvedValue(status('locked'))
-      const { rerender } = await setup(
-        pinStatus({ attemptsLeft: 1 }),
-        vi.fn(),
-        vi.fn(),
-        onUnlockPin,
-      )
-      await user.type(screen.getByLabelText('PIN 6 số'), '999999{Enter}')
-      expect(await screen.findByText('Sai 5 lần. Hãy nhập mật khẩu chính.')).toBeTruthy()
-      rerender(status('locked'))
-      expect(screen.getByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
-      expect(screen.getByLabelText('Mật khẩu chính')).toBeTruthy()
-      expect(screen.getByText('Sai 5 lần. Hãy nhập mật khẩu chính.')).toBeTruthy()
     })
   })
 })

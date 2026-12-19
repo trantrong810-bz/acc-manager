@@ -33,7 +33,7 @@ export const MSG_MCP_OFF =
 export const MSG_NOT_RUNNING =
   'Tabby is not running (or its MCP server is not listening): open Tabby and keep it running.'
 export const MSG_LOCKED =
-  'Tabby is not running or has not been unlocked yet: open Tabby and enter the master password.'
+  'Tabby is not running or has not been unlocked yet: open Tabby and enter your PIN.'
 export const MSG_BAD_TOKEN =
   'Tabby rejected the bridge (the token changed or the port is used by another program): open Tabby → "MCP cho AI" and check the server state.'
 

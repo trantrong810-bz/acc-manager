@@ -20,7 +20,7 @@ Cột "Kiểm tự động" là phần Claude đã chạy bằng thư mục dữ
 
 | Tiêu chí | Kiểm tự động | Anh thử (mục) |
 |---|---|---|
-| Mở app phải nhập mật khẩu chính; mật khẩu, 2FA, token MCP lưu mã hóa | Có: unit test, e2e `gd2-dot1-vault.mjs` | 1, 2 |
+| Mở app phải nhập mã PIN 6 số; mật khẩu, 2FA, token MCP lưu mã hóa | Có: unit test, e2e `gd2-dot1-vault.mjs` | 1, 2 |
 | Khóa tạm bằng PIN | Có: e2e `gd2-dot2-pin.mjs` | 3 |
 | Quản lý 1000 tài khoản: tìm, Thùng rác, chọn nhiều, kéo thả | Có: e2e `gd2-dot3-trash.mjs` (1000 tài khoản thử) | 4 |
 | 20–40 tài khoản "luôn chạy" nhận tin trên máy 16 GB; máy 8 GB luân phiên không treo | Một phần: e2e `gd2-dot4-lifecycle.mjs`, `gd2-dot4-freeze.mjs` (RAM máy giả lập) | 5, 6 |
@@ -36,15 +36,17 @@ Cột "Kiểm tự động" là phần Claude đã chạy bằng thư mục dữ
 
 - [ ] Cài xong, mở được app, màn "Có gì mới" hiện đúng bản.
 
-## 1. Mật khẩu chính
+## 1. Mã PIN
 
-1. Lần đầu mở: màn **Tạo mật khẩu chính**, nhập đúng 6 chữ số hai lần.
-2. Tắt app, mở lại: phải nhập mật khẩu chính. Nhập sai 5 lần liên tiếp: phải chờ 1 phút. Tắt mở lại app: vẫn phải chờ (bộ đếm không mất).
-3. Cài đặt (bánh răng ở chân thanh bên) → **Bảo mật** → Đổi mật khẩu chính. Tắt mở lại, mật khẩu mới dùng được, cũ thì không.
+App chỉ có một mật khẩu là **mã PIN 6 số** (không có mật khẩu chính). Nếu máy đã cài bản cũ, mật khẩu chính 6 số cũ giờ là mã PIN.
+
+1. Lần đầu mở: hộp **Đặt mã PIN** (ổ khóa, "Mã PIN gồm đúng 6 chữ số", 6 ô số, không có nút Hủy). Nhập 6 số, Tiếp tục, nhập lại, **Mở ứng dụng**. Thử dán 6 số vào ô đầu: điền đủ 6 ô.
+2. Tắt app, mở lại: hộp **Nhập mã PIN**. Nhập sai 5 lần liên tiếp: phải chờ 1 phút. Tắt mở lại app: vẫn phải chờ (bộ đếm không mất).
+3. Cài đặt (bánh răng ở chân thanh bên) → **Bảo mật** → **Đổi mã PIN**: nhập PIN hiện tại, PIN mới, nhập lại PIN mới. Tắt mở lại, PIN mới dùng được, cũ thì không.
 4. Bảo mật → "Tự khóa khi máy không dùng": đặt 1 phút, để máy yên 1 phút: app khóa. Đặt lại 15.
 5. Bấm **Win+L** rồi đăng nhập Windows lại: app đã khóa.
 
-- [ ] Mật khẩu chính, chờ khi sai nhiều lần, đổi mật khẩu, tự khóa đều đúng.
+- [ ] Đặt PIN, chờ khi sai nhiều lần, đổi PIN, tự khóa đều đúng.
 
 ## 2. Mật khẩu và 2FA của tài khoản
 
@@ -55,15 +57,14 @@ Cột "Kiểm tự động" là phần Claude đã chạy bằng thư mục dữ
 
 - [ ] Mật khẩu, 2FA chép được, mã 2FA khớp điện thoại, clipboard tự xóa.
 
-## 3. Khóa tạm bằng PIN
+## 3. Khóa tạm
 
-1. Bảo mật → Khóa tạm bằng PIN: nhập mật khẩu chính, PIN 6 số hai lần → Đặt PIN.
-2. Bấm nút **Khóa app** (ổ khóa ở chân thanh bên): màn "App đang khóa tạm". Các tab vẫn chạy: nhờ ai nhắn tin Facebook lúc này, mở khóa xong tin đã có.
-3. Mở bằng PIN. Khóa lại, chọn "Mở bằng 3 tên đăng nhập" (cần ít nhất 3 tài khoản có tên đăng nhập khác nhau): nhập 3 tên, mở được.
-4. Khóa lại, nhập sai PIN 5 lần: phải nhập mật khẩu chính.
+1. Bấm nút **Khóa app** (ổ khóa ở chân thanh bên): hộp **Nhập mã PIN**, có dòng "các tab vẫn chạy". Nhờ ai nhắn tin Facebook lúc này, mở khóa xong tin đã có.
+2. Mở bằng PIN. Khóa lại, chọn "Mở bằng 3 tên đăng nhập" (cần ít nhất 3 tài khoản có tên đăng nhập khác nhau): nhập 3 tên, mở được.
+3. Khóa lại, nhập sai 5 lần (PIN sai và tên sai cộng dồn): phải chờ 1 phút, các tab vẫn chạy; hết giờ nhập PIN đúng thì mở được.
 5. Bảo mật → tắt "Cho mở khóa tạm bằng 3 tên đăng nhập": màn khóa tạm không còn cách mở bằng tên.
 
-- [ ] PIN, 3 tên đăng nhập, sai 5 lần → mật khẩu chính đều đúng.
+- [ ] Khóa tạm, mở bằng PIN, 3 tên đăng nhập, sai 5 lần phải chờ đều đúng.
 
 ## 4. Thùng rác, chọn nhiều, kéo thả, tìm
 

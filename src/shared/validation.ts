@@ -28,10 +28,11 @@ const MAX_URL = 2048
 export const MAX_NOTES = 5000
 export const MAX_TAG = 40
 export const MAX_TAGS = 20
-/** Mật khẩu chính: đúng 6 chữ số (chủ dự án, 2026-12-19). */
-export const MASTER_PASSWORD_DIGITS = 6
-const MASTER_PASSWORD_RE = /^\d{6}$/
-export const MAX_MASTER_PASSWORD = 1024
+/** Mã PIN, mật khẩu duy nhất của app: đúng 6 chữ số (chủ dự án, 2026-12-19). */
+export const PIN_DIGITS = 6
+const PIN_RE = /^\d{6}$/
+/** Chặn chuỗi quá dài khi thử mở khóa (Argon2id tốn công với chuỗi dài). */
+export const MAX_PIN_ATTEMPT = 1024
 export const MAX_ACCOUNT_PASSWORD = 1000
 export const MAX_AUTO_LOCK_MINUTES = 1440
 /** Ngủ/đóng tab tối đa sau 3 tháng (90 ngày) không dùng. */
@@ -175,23 +176,25 @@ export function validateTags(v: unknown): string[] {
   return out
 }
 
-/** Mật khẩu chính mới (tạo kho, đổi mật khẩu): đúng 6 chữ số 0–9, không cắt khoảng trắng. */
-export function validateMasterPassword(v: unknown, field = 'password'): string {
+/** Mã PIN mới (đặt lần đầu, đổi PIN): đúng 6 chữ số 0–9, không cắt khoảng trắng. */
+export function validatePin(v: unknown, field = 'pin'): string {
   if (typeof v !== 'string') throw new ValidationError(field, 'must be a string')
-  if (!MASTER_PASSWORD_RE.test(v))
-    throw new ValidationError(field, `must be exactly ${MASTER_PASSWORD_DIGITS} digits`)
+  if (!PIN_RE.test(v)) throw new ValidationError(field, `must be exactly ${PIN_DIGITS} digits`)
   return v
 }
 
-/** Dùng chung cho giao diện: chuỗi có phải mật khẩu chính hợp lệ (đúng 6 chữ số) không. */
-export function isMasterPassword(v: string): boolean {
-  return MASTER_PASSWORD_RE.test(v)
+/** Dùng chung cho giao diện: chuỗi có phải mã PIN hợp lệ (đúng 6 chữ số) không. */
+export function isPin(v: string): boolean {
+  return PIN_RE.test(v)
 }
 
-/** Chuỗi mật khẩu khi mở khóa: không kiểm độ dài tối thiểu (sai thì vault trả sai), chỉ chặn quá dài. */
-export function validatePasswordAttempt(v: unknown): string {
-  if (typeof v !== 'string') throw new ValidationError('password', 'must be a string')
-  if (v.length > MAX_MASTER_PASSWORD) throw new ValidationError('password', 'too long')
+/**
+ * Chuỗi khi thử mở khóa: không bắt đúng 6 số (sai thì vault trả sai, kho tạo trước khi có quy tắc
+ * 6 số vẫn mở được), chỉ chặn quá dài.
+ */
+export function validatePinAttempt(v: unknown, field = 'pin'): string {
+  if (typeof v !== 'string') throw new ValidationError(field, 'must be a string')
+  if (v.length > MAX_PIN_ATTEMPT) throw new ValidationError(field, 'too long')
   return v
 }
 
@@ -334,13 +337,6 @@ export function validateRect(v: unknown): Rect | null {
     out[k] = Math.round(n)
   }
   return out
-}
-
-/** PIN: đúng 6 chữ số. */
-export function validatePin(v: unknown): string {
-  if (typeof v !== 'string' || !/^\d{6}$/.test(v))
-    throw new ValidationError('pin', 'must be 6 digits')
-  return v
 }
 
 /** 3 tên đăng nhập để mở khóa tạm: mảng đúng 3 chuỗi, mỗi chuỗi tối đa 200 ký tự. */

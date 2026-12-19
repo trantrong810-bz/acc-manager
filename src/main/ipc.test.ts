@@ -66,12 +66,9 @@ function setup() {
     setup: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
     unlock: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
     lock: vi.fn(() => ({ state: 'locked' })),
-    changePassword: vi.fn(() => Promise.resolve(true)),
+    changePin: vi.fn(() => Promise.resolve(true)),
     setAutoLockMinutes: vi.fn(() => ({ autoLockMinutes: 5 })),
-    unlockWithPin: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
     unlockWithUsernames: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
-    setPin: vi.fn(() => Promise.resolve(true)),
-    clearPin: vi.fn(() => Promise.resolve(true)),
     setUsernameUnlock: vi.fn(() => ({ usernameUnlock: false })),
     setSecrets: vi.fn(() => ({ id: 1 })),
     copy: vi.fn(() => Promise.resolve()),
@@ -272,48 +269,41 @@ describe('update channels', () => {
     expect(() => call(IPC.tabsOpen, 'app://ok', 11)).toThrow(/locked/)
     expect(() => call(IPC.mcpStatus, 'app://ok')).toThrow(/locked/)
     expect(() => call(IPC.accountsCopy, 'app://ok', 1, 'password')).toThrow(/locked/)
-    expect(() => call(IPC.vaultChangePassword, 'app://ok', 'a', 'bbbbbbbb')).toThrow(/locked/)
+    expect(() => call(IPC.vaultChangePin, 'app://ok', '123456', '654321')).toThrow(/locked/)
     expect(repo.listAccounts).not.toHaveBeenCalled()
     expect(tabs.open).not.toHaveBeenCalled()
-    await call(IPC.vaultUnlock, 'app://ok', 'secret')
-    expect(security.unlock).toHaveBeenCalledWith('secret')
+    await call(IPC.vaultUnlock, 'app://ok', '123456')
+    expect(security.unlock).toHaveBeenCalledWith('123456')
     call(IPC.vaultStatus, 'app://ok')
     call(IPC.updatesState, 'app://ok')
     // Vẫn kiểm tra người gửi trước.
     expect(() => call(IPC.vaultUnlock, 'https://evil.example', 'x')).toThrow(/untrusted/)
-    // Khóa PIN: mở bằng PIN hoặc 3 tên được; đặt PIN và bật/tắt đường 3 tên thì không.
-    await call(IPC.vaultUnlockPin, 'app://ok', '123456')
-    expect(security.unlockWithPin).toHaveBeenCalledWith('123456')
+    // Khóa tạm: mở bằng 3 tên được; đổi PIN và bật/tắt đường 3 tên thì không.
     await call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b', 'c'])
     expect(security.unlockWithUsernames).toHaveBeenCalledWith(['a', 'b', 'c'])
-    expect(() => call(IPC.vaultSetPin, 'app://ok', 'mat-khau', '123456')).toThrow(/locked/)
-    expect(() => call(IPC.vaultClearPin, 'app://ok', 'mat-khau')).toThrow(/locked/)
     expect(() => call(IPC.vaultSetUsernameUnlock, 'app://ok', false)).toThrow(/locked/)
-    expect(security.setPin).not.toHaveBeenCalled()
+    expect(security.changePin).not.toHaveBeenCalled()
   })
 
   it('validate PIN, names and switches before reaching security', () => {
     const { call, security } = setup()
-    for (const bad of ['12345', '1234567', 'abcdef', 123456, ' 123456', '12 456'])
-      expect(() => call(IPC.vaultUnlockPin, 'app://ok', bad)).toThrow()
+    for (const bad of ['12345', '1234567', 'abcdef', ' 123456', '12 456'])
+      expect(() => call(IPC.vaultChangePin, 'app://ok', '123456', bad)).toThrow(/newPin/)
+    expect(() => call(IPC.vaultChangePin, 'app://ok', 123456, '654321')).toThrow(/oldPin/)
+    expect(() => call(IPC.vaultUnlock, 'app://ok', 123456)).toThrow()
     expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b'])).toThrow()
     expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b', 'c', 'd'])).toThrow()
     expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b', 1])).toThrow()
     expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', 'a,b,c')).toThrow()
-    expect(() => call(IPC.vaultSetPin, 'app://ok', 'mat-khau', '12ab56')).toThrow()
-    expect(() => call(IPC.vaultSetPin, 'app://ok', 'x'.repeat(2000), '123456')).toThrow()
-    expect(() => call(IPC.vaultClearPin, 'app://ok', 42)).toThrow()
+    expect(() => call(IPC.vaultChangePin, 'app://ok', 'x'.repeat(2000), '123456')).toThrow()
     expect(() => call(IPC.vaultSetUsernameUnlock, 'app://ok', 'no')).toThrow()
-    expect(security.unlockWithPin).not.toHaveBeenCalled()
+    expect(security.unlock).not.toHaveBeenCalled()
     expect(security.unlockWithUsernames).not.toHaveBeenCalled()
-    expect(security.setPin).not.toHaveBeenCalled()
-    expect(security.clearPin).not.toHaveBeenCalled()
+    expect(security.changePin).not.toHaveBeenCalled()
     expect(security.setUsernameUnlock).not.toHaveBeenCalled()
 
-    call(IPC.vaultSetPin, 'app://ok', 'mat-khau', '000123')
-    expect(security.setPin).toHaveBeenCalledWith('mat-khau', '000123')
-    call(IPC.vaultClearPin, 'app://ok', 'mat-khau')
-    expect(security.clearPin).toHaveBeenCalledWith('mat-khau')
+    call(IPC.vaultChangePin, 'app://ok', '123456', '000123')
+    expect(security.changePin).toHaveBeenCalledWith('123456', '000123')
     call(IPC.vaultSetUsernameUnlock, 'app://ok', false)
     expect(security.setUsernameUnlock).toHaveBeenCalledWith(false)
   })
@@ -323,7 +313,7 @@ describe('update channels', () => {
     expect(() => call(IPC.vaultSetup, 'app://ok', 'mat-khau-dai')).toThrow(/6 digits/)
     expect(() => call(IPC.vaultSetup, 'app://ok', 123)).toThrow()
     expect(() => call(IPC.vaultUnlock, 'app://ok', 'x'.repeat(2000))).toThrow(/too long/)
-    expect(() => call(IPC.vaultChangePassword, 'app://ok', 'old', 'short')).toThrow(/newPassword/)
+    expect(() => call(IPC.vaultChangePin, 'app://ok', 'old', 'short')).toThrow(/newPin/)
     expect(() => call(IPC.vaultSetAutoLock, 'app://ok', -1)).toThrow()
     expect(() => call(IPC.vaultSetAutoLock, 'app://ok', 1.5)).toThrow()
     expect(() => call(IPC.accountsSetSecrets, 'app://ok', 1, { uid: 'x' })).toThrow(/unknown key/)

@@ -2,16 +2,14 @@ import { vi } from 'vitest'
 import type { AppApi } from '../../shared/ipc-contract'
 import type { TabLifecycleSettings, VaultStatus } from '../../shared/types'
 
-/** VaultStatus mẫu cho test (mặc định: đã mở khóa, chưa đặt PIN). */
+/** VaultStatus mẫu cho test (mặc định: đã mở khóa). */
 export function vaultStatus(patch: Partial<VaultStatus> = {}): VaultStatus {
   return {
     state: 'unlocked',
     retryAfterMs: 0,
     autoLockMinutes: 15,
-    pinSet: false,
     usernameUnlock: true,
     usernameUnlockAvailable: false,
-    attemptsLeft: 5,
     ...patch,
   }
 }
@@ -86,13 +84,10 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     onVaultStatus: vi.fn(() => () => undefined),
     setupVault: vi.fn(),
     unlockVault: vi.fn(),
-    lockVault: vi.fn().mockResolvedValue(vaultStatus({ state: 'locked' })),
-    changeMasterPassword: vi.fn().mockResolvedValue(true),
+    lockVault: vi.fn().mockResolvedValue(vaultStatus({ state: 'pin' })),
+    changePin: vi.fn().mockResolvedValue(true),
     setAutoLockMinutes: vi.fn(),
-    unlockWithPin: vi.fn(),
     unlockWithUsernames: vi.fn(),
-    setPin: vi.fn().mockResolvedValue(true),
-    clearPin: vi.fn().mockResolvedValue(true),
     setUsernameUnlock: vi.fn(),
     setAccountSecrets: vi.fn(),
     copyAccountField: vi.fn().mockResolvedValue(undefined),

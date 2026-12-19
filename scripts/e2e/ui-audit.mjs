@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { E2E_MASTER, SANDBOX_ARGS, electronPath } from './helpers.mjs'
+import { E2E_PIN, SANDBOX_ARGS, electronPath, passVault, typePin } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
 const outDir = join(repo, 'docs/screenshots/ui-audit')
@@ -123,26 +123,21 @@ async function tryStep(name, fn) {
   }
 }
 
-// 1. Màn tạo mật khẩu chính (lần đầu).
+// 1. Màn đặt mã PIN (lần đầu).
 await setSize(...SIZES[0])
 await page.locator('.lock-form').waitFor()
-await shot('01-tao-mat-khau-chinh')
-// Lỗi: mật khẩu không khớp.
+await shot('01-dat-ma-pin')
+// Lỗi: hai lần nhập không khớp.
 await tryStep('lock error', async () => {
   const form = page.locator('.lock-form')
-  await form.getByLabel('Mật khẩu chính', { exact: true }).fill('123456')
-  await form.getByLabel('Nhập lại mật khẩu chính').fill('654321')
-  await form.getByRole('button').click()
+  await typePin(page, '123456')
+  await form.locator('button[type="submit"]').click()
+  await typePin(page, '654321')
+  await form.locator('button[type="submit"]').click()
   await page.waitForTimeout(300)
-  await shot('02-tao-mat-khau-loi')
+  await shot('02-dat-ma-pin-loi')
 })
-{
-  const form = page.locator('.lock-form')
-  await form.getByLabel('Mật khẩu chính', { exact: true }).fill(E2E_MASTER)
-  await form.getByLabel('Nhập lại mật khẩu chính').fill(E2E_MASTER)
-  await form.getByRole('button').click()
-  await page.waitForSelector('.sidebar-content')
-}
+await passVault(page)
 
 async function tour() {
   const t = T[lang]
@@ -227,9 +222,8 @@ async function tour() {
     await page.locator('.lock-form').waitFor()
     await page.waitForTimeout(300)
     await shot('16-man-khoa')
-    const form = page.locator('.lock-form')
-    await form.locator('input').first().fill(E2E_MASTER)
-    await form.getByRole('button').first().click()
+    await typePin(page, E2E_PIN)
+    await page.locator('.lock-form button[type="submit"]').click()
     await page.waitForSelector('.sidebar-content')
   })
 }

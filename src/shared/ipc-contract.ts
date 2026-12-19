@@ -70,11 +70,8 @@ export const IPC = {
   vaultSetup: 'vault:setup',
   vaultUnlock: 'vault:unlock',
   vaultLock: 'vault:lock',
-  vaultChangePassword: 'vault:changePassword',
+  vaultChangePin: 'vault:changePin',
   vaultSetAutoLock: 'vault:setAutoLock',
-  vaultSetPin: 'vault:setPin',
-  vaultClearPin: 'vault:clearPin',
-  vaultUnlockPin: 'vault:unlockPin',
   vaultUnlockUsernames: 'vault:unlockUsernames',
   vaultSetUsernameUnlock: 'vault:setUsernameUnlock',
   accountsSetSecrets: 'accounts:setSecrets',
@@ -99,7 +96,6 @@ export const IPC_WHEN_LOCKED: ReadonlySet<string> = new Set([
   IPC.vaultSetup,
   IPC.vaultUnlock,
   IPC.vaultLock,
-  IPC.vaultUnlockPin,
   IPC.vaultUnlockUsernames,
   IPC.updatesState,
   IPC.updatesDownload,
@@ -253,29 +249,23 @@ export interface UpdatesApi {
   dismissWhatsNew: () => Promise<void>
 }
 
-/** Mật khẩu chính, khóa app, và bí mật của tài khoản. */
+/** Mã PIN (mật khẩu duy nhất), khóa app, và bí mật của tài khoản. */
 export interface VaultApi {
   getVaultStatus: () => Promise<VaultStatus>
   /** Trả hàm hủy đăng ký. */
   onVaultStatus: (listener: (status: VaultStatus) => void) => () => void
-  /** Chỉ khi `setup`: tạo mật khẩu chính (8–1024 ký tự) và mở khóa. */
-  setupVault: (password: string) => Promise<VaultStatus>
-  /** Mở bằng mật khẩu chính (cả khi đang `pin`). Sai thì giữ trạng thái (có thể kèm `retryAfterMs`). */
-  unlockVault: (password: string) => Promise<VaultStatus>
-  /** Khi `pin`: mở bằng PIN 6 số. Sai thì `attemptsLeft` giảm; hết lượt → `locked`. */
-  unlockWithPin: (pin: string) => Promise<VaultStatus>
+  /** Chỉ khi `setup`: đặt mã PIN (đúng 6 chữ số) và mở khóa. */
+  setupVault: (pin: string) => Promise<VaultStatus>
+  /** Mở bằng mã PIN (khi `locked` hoặc `pin`). Sai thì giữ trạng thái (có thể kèm `retryAfterMs`). */
+  unlockVault: (pin: string) => Promise<VaultStatus>
   /** Khi `pin`: mở bằng 3 tên đăng nhập khác nhau đang có (không phân biệt hoa thường). Sai tính như PIN sai. */
   unlockWithUsernames: (usernames: string[]) => Promise<VaultStatus>
-  /** Đặt hoặc đổi PIN (6 chữ số); cần mật khẩu chính. false nếu mật khẩu chính sai. */
-  setPin: (masterPassword: string, pin: string) => Promise<boolean>
-  /** Bỏ PIN (khóa app trở lại là đòi mật khẩu chính); cần mật khẩu chính. */
-  clearPin: (masterPassword: string) => Promise<boolean>
   /** Bật/tắt cách mở bằng 3 tên đăng nhập. */
   setUsernameUnlock: (enabled: boolean) => Promise<VaultStatus>
-  /** Khóa ngay (khóa PIN nếu đã đặt PIN): trang web bị ẩn nhưng tab vẫn chạy. */
+  /** Khóa tạm ngay: trang web bị ẩn nhưng tab vẫn chạy. */
   lockVault: () => Promise<VaultStatus>
-  /** false nếu mật khẩu cũ sai. Mật khẩu mới 8–1024 ký tự. */
-  changeMasterPassword: (oldPassword: string, newPassword: string) => Promise<boolean>
+  /** Đổi mã PIN. false nếu PIN hiện tại sai. PIN mới đúng 6 chữ số. */
+  changePin: (oldPin: string, newPin: string) => Promise<boolean>
   /** 0 (tắt) đến 1440 phút. */
   setAutoLockMinutes: (minutes: number) => Promise<VaultStatus>
   /** Lưu/xóa mật khẩu, khóa 2FA. Trả tài khoản sau khi đổi (`hasPassword`, `hasTotp`). */
@@ -317,7 +307,7 @@ export class NotFoundError extends Error {
   override name = 'NotFoundError'
 }
 
-/** App đang khóa (chưa nhập mật khẩu chính). */
+/** App đang khóa (chưa nhập mã PIN hoặc đang khóa tạm). */
 export class LockedError extends Error {
   override name = 'LockedError'
   constructor(message = 'Tabby is locked') {

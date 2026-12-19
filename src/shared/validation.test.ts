@@ -14,8 +14,8 @@ import {
   validateTestTabCount,
   validateTags,
   validateNotes,
-  validateMasterPassword,
-  isMasterPassword,
+  isPin,
+  validatePinAttempt,
   validateTotpSecret,
   validateSecretsPatch,
   validateCopyField,
@@ -190,8 +190,8 @@ describe('notes and tags', () => {
 })
 
 describe('vault input', () => {
-  it('master password: exactly 6 digits', () => {
-    expect(validateMasterPassword('012345')).toBe('012345')
+  it('PIN (the only app password): exactly 6 digits', () => {
+    expect(validatePin('012345')).toBe('012345')
     for (const bad of [
       '12345',
       '1234567',
@@ -201,9 +201,14 @@ describe('vault input', () => {
       'mat-khau-chinh',
       42,
     ])
-      expect(() => validateMasterPassword(bad)).toThrow(/6 digits|string/)
-    expect(isMasterPassword('987654')).toBe(true)
-    expect(isMasterPassword('98765')).toBe(false)
+      expect(() => validatePin(bad)).toThrow(/6 digits|string/)
+    expect(isPin('987654')).toBe(true)
+    expect(isPin('98765')).toBe(false)
+  })
+  it('PIN attempt: any string up to the length cap (older vaults still open)', () => {
+    expect(validatePinAttempt('mat-khau-cu')).toBe('mat-khau-cu')
+    expect(() => validatePinAttempt('x'.repeat(2000))).toThrow(/too long/)
+    expect(() => validatePinAttempt(123456)).toThrow(/string/)
   })
   it('2FA key: base32 or an otpauth link, normalized', () => {
     expect(validateTotpSecret('jbsw y3dp-ehpk 3pxp====')).toBe('JBSWY3DPEHPK3PXP')

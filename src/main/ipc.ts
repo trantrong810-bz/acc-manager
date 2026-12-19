@@ -15,8 +15,7 @@ import {
   validateBoolean,
   validatePort,
   validateTestTabCount,
-  validateMasterPassword,
-  validatePasswordAttempt,
+  validatePinAttempt,
   validateAutoLockMinutes,
   validateSecretsPatch,
   validateCopyField,
@@ -98,12 +97,9 @@ export type SecurityController = Pick<
   | 'setup'
   | 'unlock'
   | 'lock'
-  | 'changePassword'
+  | 'changePin'
   | 'setAutoLockMinutes'
-  | 'unlockWithPin'
   | 'unlockWithUsernames'
-  | 'setPin'
-  | 'clearPin'
   | 'setUsernameUnlock'
   | 'setSecrets'
   | 'copy'
@@ -246,27 +242,17 @@ export function registerIpc(
   handle(IPC.whatsNewDismiss, () => updates.dismissWhatsNew())
 
   handle(IPC.vaultStatus, () => security.status())
-  handle(IPC.vaultSetup, (password) => security.setup(validateMasterPassword(password)))
-  handle(IPC.vaultUnlock, (password) => security.unlock(validatePasswordAttempt(password)))
+  handle(IPC.vaultSetup, (pin) => security.setup(validatePin(pin)))
+  handle(IPC.vaultUnlock, (pin) => security.unlock(validatePinAttempt(pin)))
   handle(IPC.vaultLock, () => security.lock())
-  handle(IPC.vaultChangePassword, (oldPassword, newPassword) =>
-    security.changePassword(
-      validatePasswordAttempt(oldPassword),
-      validateMasterPassword(newPassword, 'newPassword'),
-    ),
+  handle(IPC.vaultChangePin, (oldPin, newPin) =>
+    security.changePin(validatePinAttempt(oldPin, 'oldPin'), validatePin(newPin, 'newPin')),
   )
   handle(IPC.vaultSetAutoLock, (minutes) =>
     security.setAutoLockMinutes(validateAutoLockMinutes(minutes)),
   )
-  handle(IPC.vaultUnlockPin, (pin) => security.unlockWithPin(validatePin(pin)))
   handle(IPC.vaultUnlockUsernames, (names) =>
     security.unlockWithUsernames(validateUsernameAttempt(names)),
-  )
-  handle(IPC.vaultSetPin, (masterPassword, pin) =>
-    security.setPin(validatePasswordAttempt(masterPassword), validatePin(pin)),
-  )
-  handle(IPC.vaultClearPin, (masterPassword) =>
-    security.clearPin(validatePasswordAttempt(masterPassword)),
   )
   handle(IPC.vaultSetUsernameUnlock, (enabled) =>
     security.setUsernameUnlock(validateBoolean(enabled)),

@@ -1,10 +1,11 @@
 // Kho mã hóa. CHỈ CLAUDE sửa file này.
 //
-// Mật khẩu chính --Argon2id--> khóa bọc (KEK) --AES-256-GCM--> khóa dữ liệu (DEK, 32 byte ngẫu nhiên).
+// Mã PIN 6 số (mật khẩu duy nhất của app) --Argon2id--> khóa bọc (KEK) --AES-256-GCM--> khóa dữ liệu
+// (DEK, 32 byte ngẫu nhiên).
 // Mọi bí mật (mật khẩu tài khoản, khóa 2FA, token MCP) mã hóa bằng DEK, kèm "associated data" ghi
 // rõ bí mật thuộc về đâu, nên không chép được bản mã của tài khoản này sang tài khoản khác.
-// Đổi mật khẩu chính chỉ bọc lại DEK, không phải mã hóa lại dữ liệu.
-// Không lưu mật khẩu chính hay bản băm của nó: mở được DEK (thẻ GCM khớp) nghĩa là đúng mật khẩu.
+// Đổi PIN chỉ bọc lại DEK, không phải mã hóa lại dữ liệu.
+// Không lưu PIN hay bản băm của nó: mở được DEK (thẻ GCM khớp) nghĩa là đúng PIN.
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { argon2id } from 'hash-wasm'
 import { LockedError } from '../shared/ipc-contract'
@@ -27,7 +28,7 @@ interface KdfParams extends KdfCost {
   salt: string
 }
 
-/** Lưu trong một khóa settings duy nhất để đổi mật khẩu là một lần ghi (không hỏng nửa chừng). */
+/** Lưu trong một khóa settings duy nhất để đổi PIN là một lần ghi (không hỏng nửa chừng). */
 interface StoredVault extends KdfParams {
   /** DEK đã bọc bằng KEK. */
   dek: string
@@ -123,7 +124,7 @@ export class Vault {
     return this.dek !== null
   }
 
-  /** Mili giây còn phải chờ trước lần thử mật khẩu tiếp theo (0 = thử được ngay). */
+  /** Mili giây còn phải chờ trước lần thử PIN tiếp theo (0 = thử được ngay). */
   retryAfterMs(): number {
     return Math.max(0, this.blockedUntil() - this.now())
   }
@@ -143,7 +144,7 @@ export class Vault {
     return latest
   }
 
-  /** Tạo kho lần đầu với mật khẩu chính đã kiểm tra độ dài, và mở khóa luôn. */
+  /** Tạo kho lần đầu với mã PIN đã kiểm tra (6 chữ số), và mở khóa luôn. */
   async setup(password: string): Promise<void> {
     if (this.isSetUp()) throw new VaultError('vault already set up')
     const dek = randomBytes(32)
@@ -166,7 +167,7 @@ export class Vault {
     this.dek = null
   }
 
-  /** Bọc lại khóa dữ liệu bằng mật khẩu mới. false nếu mật khẩu cũ sai (tính như một lần sai). */
+  /** Bọc lại khóa dữ liệu bằng PIN mới. false nếu PIN cũ sai (tính như một lần sai). */
   async changePassword(oldPassword: string, newPassword: string): Promise<boolean> {
     const dek = await this.check(oldPassword)
     if (!dek) return false
@@ -178,7 +179,7 @@ export class Vault {
     }
   }
 
-  /** Kiểm tra mật khẩu chính mà không đổi trạng thái khóa (cùng giới hạn số lần sai). */
+  /** Kiểm tra PIN mà không đổi trạng thái khóa (cùng giới hạn số lần sai). */
   async verify(password: string): Promise<boolean> {
     const dek = await this.check(password)
     if (!dek) return false
@@ -186,7 +187,7 @@ export class Vault {
     return true
   }
 
-  /** Mở khóa dữ liệu bằng mật khẩu; tính lần sai, chặn khi đang phải chờ. Trả DEK hoặc null. */
+  /** Mở khóa dữ liệu bằng PIN; tính lần sai, chặn khi đang phải chờ. Trả DEK hoặc null. */
   private async check(password: string): Promise<Buffer | null> {
     if (!this.isSetUp()) throw new VaultError('vault not set up')
     if (this.retryAfterMs() > 0 || this.busy) return null
@@ -194,18 +195,36 @@ export class Vault {
     try {
       const dek = await this.unwrap(password)
       if (!dek) {
-        const failures = this.failures() + 1
-        this.store.set(KEY_FAILURES, String(failures))
-        const delay = retryDelayAfter(failures)
-        if (delay > 0) this.store.set(KEY_BLOCKED_UNTIL, String(this.now() + delay))
+        this.recordFailure()
         return null
       }
-      if (this.failures() > 0) this.store.set(KEY_FAILURES, '0')
-      if ((this.store.get(KEY_BLOCKED_UNTIL) ?? '0') !== '0') this.store.set(KEY_BLOCKED_UNTIL, '0')
+      this.resetFailures()
       return dek
     } finally {
       this.busy = false
     }
+  }
+
+  /**
+   * Lần thử mở khóa tạm bằng cách khác (3 tên đăng nhập) dùng chung bộ đếm sai với PIN.
+   * false nếu đang phải chờ (không được thử).
+   */
+  canAttempt(): boolean {
+    return this.isSetUp() && this.retryAfterMs() === 0 && !this.busy
+  }
+
+  /** Ghi một lần sai (cùng quy tắc chờ với PIN sai). */
+  recordFailure(): void {
+    const failures = this.failures() + 1
+    this.store.set(KEY_FAILURES, String(failures))
+    const delay = retryDelayAfter(failures)
+    if (delay > 0) this.store.set(KEY_BLOCKED_UNTIL, String(this.now() + delay))
+  }
+
+  /** Đúng một lần (PIN hoặc 3 tên): bộ đếm về 0. */
+  resetFailures(): void {
+    if (this.failures() > 0) this.store.set(KEY_FAILURES, '0')
+    if ((this.store.get(KEY_BLOCKED_UNTIL) ?? '0') !== '0') this.store.set(KEY_BLOCKED_UNTIL, '0')
   }
 
   encrypt(plain: string, aad: string): string {
