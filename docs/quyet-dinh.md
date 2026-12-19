@@ -75,3 +75,8 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.
+| 2026-12-19 | **Ngủ và đóng tab** (GĐ 2 đợt 4, chủ dự án duyệt làm ngay với giá trị mặc định, chỉnh sau khi có số đo RAM thật). Ngủ = đóng băng trang (không chạy script, không nhận tin, bấm vào chạy lại ngay). Đóng = trả RAM nhưng tab **vẫn ở danh sách tab** với chữ "đã đóng", vẫn giữ đăng nhập; bấm vào thì tải lại trang cuối. Tab đang xem không bao giờ ngủ hay đóng tự động. Kiểm tra mỗi 30 giây. |
+| 2026-12-19 | **Trần RAM** = % RAM máy cho cả app, mặc định 50%, chỉnh 10–90% ở Cài đặt > Tab và RAM. Vượt trần thì đóng tab lâu không dùng nhất tới khi dưới 90% trần, trừ tài khoản "luôn chạy". |
+| 2026-12-19 | **Luôn chạy** (ghim, trong hộp Sửa tài khoản): không ngủ, không tự đóng vì không dùng, **tự mở ở nền khi mở khóa app**. Khi riêng các tài khoản luôn chạy đã vượt trần: **chế độ luân phiên** tự bật, mỗi N phút (mặc định 5, chỉnh 1–60) mở tài khoản chờ lâu nhất và đóng tài khoản đã chạy lâu nhất; tab chờ hiện chữ "chờ lượt". |
+| 2026-12-19 | Thời gian ngủ/đóng riêng từng tài khoản: để trống = theo Cài đặt chung. Đóng luôn sau ngủ ít nhất 1 phút. Tối đa 129600 phút (3 tháng) cho cả hai. |
+
