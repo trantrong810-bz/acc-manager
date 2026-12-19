@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.14.0 — 2026-12-19
+
+### Developer
+
+- Add `src/main/downloads.ts` (DownloadManager): `will-download` per account session, save path `Downloads\Tabby\<accountId>_<sanitized name>` with ` (n)` suffix, dangerous-extension flag, progress publish throttled to 500 ms
+- Migration 7: `downloads` table (keeps newest 200 rows, stores only the host of the download URL); downloads left running at quit become `interrupted`
+- IPC `downloads:list|pause|resume|cancel|open|showInFolder|remove|clear` + event `downloads:changed`; `open` requires `confirmed` for executables (`ConfirmRequiredError`)
+- Renderer: `DownloadsDialog`, `useDownloads`, `formatBytes`, sidebar footer button with active count, Ctrl+K command
+- E2E `scripts/e2e/gd2-dot6-downloads.mjs` (`TABBY_E2E_DOWNLOADS_DIR` only when not packaged)
+- Batch 6 scope reduced by owner to downloads only; notifications, unread counts and per-account permission prompts deferred (`docs/to-do.md`)
+
+### Commits
+
+#### Features
+
+- a8bd315 feat(main): save downloads to the Tabby folder with a shared download list
+- c3ba3c6 feat(ui): add downloads dialog and sidebar button
+
 ## 0.13.1 — 2026-12-19
 
 ### Developer

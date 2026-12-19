@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.14.0 — 2026-12-19
+
+- File tải từ mọi tab tự lưu vào thư mục Downloads\Tabby, không cần chọn nơi lưu; tên file bắt đầu bằng ID tài khoản (ví dụ 12_hoadon.pdf), trùng tên thì thêm (1), (2)
+- Nút Tải về ở chân thanh bên mở một danh sách chung cho mọi tab: xem tài khoản và trang đã tải, tạm dừng, tiếp tục, hủy, mở file hoặc mở thư mục chứa file
+- File chạy được (.exe, .msi, .bat…) được đánh dấu và phải xác nhận trước khi mở
+- Bỏ một dòng khỏi danh sách tải không xóa file trên máy
+
 ## 0.13.1 — 2026-12-19
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
