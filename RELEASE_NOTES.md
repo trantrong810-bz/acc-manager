@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.15.0 — 2026-12-19
+
+- Bỏ mật khẩu chính: app chỉ còn một mật khẩu là mã PIN 6 số. Nếu đã dùng bản cũ, mật khẩu chính 6 số cũ giờ là mã PIN của bạn
+- Hộp thoại nhập mã PIN mới: 6 ô số, gõ số tự nhảy ô, dán được cả 6 số, không có nút Hủy
+- Nút “Khóa app”, tự khóa và khóa màn hình Windows giờ luôn khóa tạm: các tab vẫn chạy và nhận tin, mở lại bằng mã PIN hoặc 3 tên đăng nhập
+- Đổi mã PIN ở Cài đặt › Bảo mật theo 3 bước: PIN hiện tại, PIN mới, nhập lại PIN mới
+- Nhập sai mã PIN hoặc 3 tên đăng nhập 5 lần thì phải chờ 1 phút (không còn bước nhập mật khẩu chính)
+
 ## 0.14.2 — 2026-12-19
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
