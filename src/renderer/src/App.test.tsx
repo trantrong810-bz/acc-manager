@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { createMockApi, vaultStatus } from './test-api'
@@ -190,9 +190,9 @@ describe('App', () => {
     await screen.findByTestId('tab-area')
     await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
     await user.click(screen.getByRole('button', { name: 'Đo RAM' }))
-    const main = await screen.findByRole('main')
+    const main = await screen.findByRole('dialog', { name: 'Cài đặt' })
     expect(within(main).getByRole('heading', { name: 'Đo RAM' })).toBeTruthy()
-    expect(screen.queryByTestId('tab-area')).toBeNull()
+    // Trang web ẩn khi hộp Cài đặt mở để không che hộp.
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
 
     await user.click(within(main).getByRole('button', { name: 'Mở 10 tab thử' }))
@@ -200,8 +200,9 @@ describe('App', () => {
     await user.click(within(main).getByRole('button', { name: 'Xuất CSV' }))
     expect(window.api.exportMetricsCsv).toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: 'Quay lại tab' }))
-    expect(await screen.findByTestId('tab-area')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
+    expect(window.api.setTabArea).toHaveBeenLastCalledWith(expect.objectContaining({ x: 0 }))
   })
 
   it('opens the MCP screen and goes back to tabs', async () => {
@@ -230,12 +231,13 @@ describe('App', () => {
     await screen.findByTestId('tab-area')
     await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
     await user.click(screen.getByRole('button', { name: 'MCP cho AI' }))
-    const main = await screen.findByRole('main')
+    const main = await screen.findByRole('dialog', { name: 'Cài đặt' })
     expect(main.querySelector('.mcp-screen')).toBeTruthy()
-    expect(screen.queryByTestId('tab-area')).toBeNull()
+    // Trang web ẩn khi hộp Cài đặt mở để không che hộp.
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
-    await user.click(screen.getByRole('button', { name: 'Quay lại tab' }))
-    expect(await screen.findByTestId('tab-area')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
+    expect(window.api.setTabArea).toHaveBeenLastCalledWith(expect.objectContaining({ x: 0 }))
   })
 
   it('shows the PIN lock screen while PIN-locked and opens with the PIN', async () => {
@@ -286,6 +288,29 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
   })
 
+  it('closes the settings dialog with Esc or a click on the backdrop', async () => {
+    window.api = createMockApi()
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
+    const dialog = screen.getByRole('dialog', { name: 'Cài đặt' })
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
+    fireEvent.click(screen.getByRole('dialog', { name: 'Cài đặt' }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
+    fireEvent.click(screen.getByRole('heading', { name: 'Chung' }))
+    expect(screen.getByRole('dialog', { name: 'Cài đặt' })).toBeTruthy()
+  })
+
   it('locks from the sidebar and opens the security screen', async () => {
     window.api = createMockApi()
     const i18n = await initI18n()
@@ -298,7 +323,8 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
     await user.click(screen.getByRole('button', { name: 'Bảo mật' }))
     expect(await screen.findByRole('heading', { name: 'Bảo mật' })).toBeTruthy()
-    expect(window.api.setTabArea).toHaveBeenCalledWith(null)
+    await user.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Khóa app' }))
     expect(window.api.lockVault).toHaveBeenCalled()
     expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()

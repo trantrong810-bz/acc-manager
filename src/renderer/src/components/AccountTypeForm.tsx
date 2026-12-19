@@ -50,12 +50,25 @@ export function AccountTypeForm({ type, onDone, onCancel }: AccountTypeFormProps
       <form className="form" onSubmit={(e) => void submit(e)} noValidate>
         <label>
           {t('form.typeName')}
-          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            maxLength={100}
+            autoComplete="off"
+          />
         </label>
         {fieldError('name')}
         <label>
           {t('form.homeUrl')}
-          <input type="url" value={homeUrl} onChange={(e) => setHomeUrl(e.target.value)} required />
+          <input
+            type="url"
+            value={homeUrl}
+            onChange={(e) => setHomeUrl(e.target.value)}
+            required
+            autoComplete="off"
+            spellCheck={false}
+          />
         </label>
         {fieldError('homeUrl')}
         <div className="color-field">

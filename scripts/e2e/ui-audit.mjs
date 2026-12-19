@@ -91,7 +91,7 @@ const T = {
     mcp: 'MCP cho AI',
     metrics: 'Đo RAM',
     security: 'Bảo mật',
-    back: 'Quay lại tab',
+    back: 'Đóng cài đặt',
     lock: 'Khóa app',
   },
   en: {
@@ -109,7 +109,7 @@ const T = {
     mcp: 'MCP for AI',
     metrics: 'RAM usage',
     security: 'Security',
-    back: 'Back to tabs',
+    back: 'Close settings',
     lock: 'Lock app',
   },
 }

@@ -214,7 +214,7 @@ check(
   'screenshot of a hidden tab is refused clearly',
   hiddenShot.error && /not on screen/.test(hiddenShot.text),
 )
-await page.getByRole('button', { name: 'Quay lại tab' }).click()
+await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
 await page.getByTestId('tab-area').waitFor()
 await call('switch_tab', { account_id: id('Thư 1') })
 await page.waitForTimeout(800)
@@ -309,7 +309,7 @@ check(
     !blob.includes('sk-0123456789abcdef') &&
     !blob.includes(status.token),
 )
-await page.getByRole('button', { name: 'Tải lại' }).click()
+await page.locator('.settings-dialog').getByRole('button', { name: 'Tải lại' }).click()
 await page.getByRole('checkbox', { name: 'Bật MCP server' }).scrollIntoViewIfNeeded()
 await shot('gd1-dot6-1-man-mcp.png')
 await page.locator('.mcp-audit').scrollIntoViewIfNeeded()

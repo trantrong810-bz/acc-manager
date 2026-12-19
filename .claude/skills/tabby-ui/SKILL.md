@@ -44,8 +44,9 @@ Vùng tối: đặt class `.theme-sidebar` lên phần tử; nó gán lại toke
 Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (bảng đầy đủ ở `DESIGN.md` › Components). Class cũ phía trên được thay dần ở UI-4; khi sửa một màn, chuyển nó sang class dùng chung.
 
 - **Nút**: `.btn` (phụ), `.btn-primary`, `.btn-danger` (chỉ cho xóa), `.btn-ghost`, `.btn-icon`, `.btn-sm`. Mỗi màn tối đa một nút chính. Đang lưu: `aria-busy="true"` (tự hiện vòng xoay). Nút chỉ có icon phải có `aria-label` và `title`.
-- **Ô nhập**: `.field` > `label.field-label` + `.input` (cả `select`, `textarea`) + `.field-hint` hoặc `.field-error` (`role="alert"`, ô có `aria-invalid="true"` và `aria-describedby`). "(không bắt buộc)" đặt trong `span.optional`. Thông báo thành công dùng `.notice-success` với `role="status"`. Không dùng `alert()`/`confirm()`: dùng `ConfirmDialog`.
+- **Ô nhập**: `.field` > `label.field-label` + `.input` (cả `select`, `textarea`) + `.field-hint` hoặc `.field-error` (`role="alert"`, ô có `aria-invalid="true"` và `aria-describedby`). "(không bắt buộc)" đặt trong `span.optional`. Viền ô nhập dùng `--color-border-strong` (≥ 3:1). Ô tên đăng nhập, mã 2FA, URL, nhãn: `spellCheck={false}`; ô không phải mật khẩu của chính Tabby: `autoComplete="off"`. Thông báo thành công dùng `.notice-success` với `role="status"`. Không dùng `alert()`/`confirm()`: dùng `ConfirmDialog`.
 - **Hộp thoại**: dùng `Dialog.tsx` (thẻ `<dialog>` modal: tiêu đề, focus vào ô đầu tiên, Esc để đóng). Khi hộp thoại mở, trang web của tab bị ẩn (main làm sẵn).
+- **Cài đặt**: hộp modal `SettingsScreen.tsx` (`<dialog class="settings-dialog">`, 880×620, co lại ở 900×600): đầu hộp có tiêu đề và nút X (`settings.close`), menu mục bên trái (`.settings-nav`, mục đang xem `aria-current="page"`), nội dung cuộn bên phải. Đóng bằng X, Esc hoặc bấm ra nền mờ. Màn cài đặt mới thêm thành một mục ở đây, không làm trang riêng.
 - **Thanh bên**: `.theme-sidebar`; hàng dùng `.nav-row` (cao 30 px) với `.type-mark` (màu loại), `.nav-row-label` (cắt "…"), `.nav-row-meta`; tab đang xem `aria-current="true"`; tab ngủ thêm `.sleeping` và chữ "ngủ". Nhãn nhóm `.nav-heading`. Danh sách tài khoản hiện `ID (tên hiển thị) - tên đăng nhập`, phải cuộn mượt với 1000 hàng.
 - **Tìm nhanh Ctrl+K**: `<dialog class="palette theme-sidebar">` với `.palette-search`, `.palette-results` (`role="listbox"`, mục `role="option"` + `aria-selected`), `.palette-footer`.
 - **Menu, bảng, thông báo**: `.menu-list`/`.menu-item`, `table.table` (cột số `.num`), `.notice` (+ `-success`, `-error`, `-warning`).
@@ -56,6 +57,7 @@ Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (b�
 
 - Mọi chữ qua i18next, thêm khóa **cùng lúc** vào `src/renderer/src/i18n/vi.json` và `en.json` (cùng tên khóa, test kiểm tra hai file khớp nhau).
 - Tiếng Việt là bản chính: câu ngắn, viết hoa chữ đầu câu, không thuật ngữ kỹ thuật (không "partition", "IPC", "token" trừ màn MCP dành cho người dùng nâng cao).
+- Dấu ngoặc kép cong “…”, dấu ba chấm `…` (một ký tự). Câu có số đếm dùng số nhiều i18next (`_zero`, `_one`, `_other`) để không ra câu kiểu "cả 0 tài khoản".
 - Nút là động từ: "Lưu", "Thêm tài khoản", "Xóa vĩnh viễn". Lỗi nói chuyện gì sai và cách sửa: "Mật khẩu chính phải gồm đúng 6 chữ số."
 - Nếu có skill `design:ux-copy` thì dùng nó để rà chữ của màn hình mới.
 

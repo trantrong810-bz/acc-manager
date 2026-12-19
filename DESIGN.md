@@ -26,6 +26,7 @@ colors:
   sidebar-border: '#343944'
   sidebar-text: '#e8eaed'
   sidebar-text-muted: '#9aa0aa'
+  sidebar-danger: '#ff8a80'
   sidebar-focus: '#6cc3b9'
 typography:
   title:
@@ -59,6 +60,7 @@ typography:
     fontWeight: 600
     letterSpacing: '0.06em'
 rounded:
+  xs: '2px'
   sm: '4px'
   md: '6px'
   lg: '10px'
@@ -127,7 +129,7 @@ Bàn làm việc yên tĩnh cho người mở hàng chục tài khoản cả ng�
 - **Nhấn:** `accent` cho nút chính, mục đang chọn, viền focus. `accent-soft` cho nền nhạt (chọn chữ, thông báo thông tin).
 - **Trạng thái:** `danger` (chữ lỗi), `danger-strong` (nút xóa), `success`, `warning`, mỗi màu có bản `-soft` làm nền thông báo. `running` là chấm "đang chạy".
 - **Màu loại tài khoản** do người dùng chọn, chỉ hiện ở ô vuông 8 px đầu hàng (`.type-mark`); không dùng làm nền chữ.
-- Tương phản đã kiểm: chữ thường ≥ 4.5:1 trên nền của nó (chữ trắng trên `accent` 5.8:1, `sidebar-text-muted` trên `sidebar-bg` 6.4:1).
+- Tương phản đã kiểm: chữ thường ≥ 4.5:1 trên nền của nó (chữ trắng trên `accent` 5.8:1, `sidebar-text-muted` trên `sidebar-bg` 6.4:1). Viền ô nhập (`.input`, select, textarea) dùng `border-strong` để đạt ≥ 3:1; `border` / `border-subtle` chỉ cho đường kẻ chia vùng. Trong vùng tối, `danger` đổi sang `sidebar-danger` (chữ "Xóa" trong menu thanh bên).
 
 ## Typography
 
@@ -146,7 +148,7 @@ Phẳng, phân lớp bằng màu nền. Chỉ hai bóng: `--shadow-menu` (menu, 
 
 ## Shapes
 
-Bo góc `sm` 4 px (ô tích, phím tắt, ô màu), `md` 6 px (nút, ô nhập, hàng, menu), `lg` 10 px (hộp thoại, bảng Ctrl+K). Viền 1 px.
+Bo góc `xs` 2 px (ô vuông màu loại 8 px), `sm` 4 px (ô tích, phím tắt, ô màu), `md` 6 px (nút, ô nhập, hàng, menu), `lg` 10 px (hộp thoại, bảng Ctrl+K). Viền 1 px.
 
 ## Components
 

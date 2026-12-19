@@ -69,6 +69,7 @@ Nguồn đúng nhất của dự án. Thêm quyết định mới ở cuối, k�
 | 2026-12-19 | **Chỉ đăng GitHub Release tự động cho bản minor trở lên** (chủ dự án). Bản patch vẫn tăng version và gắn tag nhưng không build, không đăng; muốn phát hành gấp bản sửa lỗi thì fragment ghi `release: true`, hoặc chạy tay workflow Release. Ghi chú phát hành và màn "Có gì mới" gộp mọi bản kể từ lần phát hành trước. |
 | 2026-12-19 | **Làm mới hẳn giao diện, trước giai đoạn 2 đợt 3** (chủ dự án). Thứ tự: UI-1 audit (`docs/ra-soat-ui.md`) → UI-2 chủ dự án chọn 1 trong 2–3 bản mẫu diện mạo → UI-3 Design System mới → UI-4 làm lại từng màn → UI-5 review. Chỉ đổi `src/renderer/`, không đổi chức năng hay dữ liệu. Chi tiết: `docs/plans/ui-ux-ke-hoach.md`. |
 | 2026-12-19 | **Hướng giao diện mới: B "Than chì" + tìm nhanh Ctrl+K** (chủ dự án chọn ở đợt UI-2). Thanh bên tối, tab đang mở xếp dọc trong thanh bên (không có thanh tab ngang, trang web cao tối đa), màu nhấn xanh mòng két, mật độ cao; lấy thêm bảng tìm nhanh Ctrl+K của hướng C (tìm tài khoản, lệnh, cài đặt). Bản mẫu đã xác nhận bằng ảnh: `docs/design/ui-2/mockups/Chot-*.html`. UI-3 dựng design system theo hướng này. |
+| 2026-12-19 | **Cài đặt mở dạng hộp modal** (chủ dự án, UI-5), không chiếm vùng nội dung bên phải. Hộp ở giữa, nền mờ, menu mục bên trái (Chung, Bảo mật, MCP cho AI, Đo RAM); đóng bằng nút X, Esc hoặc bấm ra ngoài. Khi hộp mở, trang web của tab tạm ẩn như với các hộp thoại khác. |
 
 ## Ngoài phạm vi
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác hàng loạt để lách phát hiện của nền tảng.

@@ -48,6 +48,7 @@
   --sidebar-text: #e8eaed;
   --sidebar-text-secondary: #c9cdd3;
   --sidebar-text-muted: #9aa0aa;
+  --sidebar-danger: #ff8a80;
   --sidebar-selected: #2f6f69;
   --sidebar-focus: #6cc3b9;
 
@@ -82,6 +83,7 @@
   --control-height-sm: 28px;
   --control-height-md: 32px;
   --row-height: 30px;
+  --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
@@ -159,6 +161,7 @@ body {
   --color-text-muted: var(--sidebar-text-muted);
   --color-border: var(--sidebar-border);
   --color-border-subtle: var(--sidebar-border);
+  --color-danger: var(--sidebar-danger);
   --focus-ring: 0 0 0 2px var(--sidebar-focus);
 
   background: var(--sidebar-bg);
@@ -310,7 +313,7 @@ body {
   width: 100%;
   height: var(--control-height-md);
   padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
@@ -322,7 +325,7 @@ body {
 }
 
 .input:hover:not(:disabled, :focus) {
-  border-color: var(--color-border-strong);
+  border-color: var(--color-text-muted);
 }
 
 .input:focus {
@@ -599,7 +602,7 @@ select.input {
   width: 8px;
   height: 8px;
   flex-shrink: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .status-dot {
@@ -864,18 +867,6 @@ select.input {
   font-variant-numeric: tabular-nums;
 }
 
-.settings-menu {
-  position: relative;
-}
-
-.settings-popover {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space-1));
-  z-index: 10;
-  width: 220px;
-}
-
 .language-switcher {
   display: flex;
   align-items: center;
@@ -887,7 +878,7 @@ select.input {
 .language-switcher select {
   flex: 1;
   height: var(--control-height-sm);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
@@ -909,15 +900,6 @@ select.input {
 
 .main-empty p {
   margin: 0;
-}
-
-.view-header {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  flex-shrink: 0;
-  padding: 0 var(--space-2);
-  border-bottom: var(--border-width) solid var(--color-border-subtle);
 }
 
 .toolbar {
@@ -1038,7 +1020,7 @@ select.input {
   width: 100%;
   height: var(--control-height-md);
   padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
@@ -1133,6 +1115,18 @@ select.input {
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-dialog);
+}
+
+.dialog,
+.settings-content,
+.palette-results {
+  overscroll-behavior: contain;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 .dialog::backdrop {
@@ -1272,9 +1266,40 @@ select.input {
   color: var(--color-accent-hover);
 }
 
-/* Trang Cài đặt */
-.view-title {
-  margin: 0 0 0 var(--space-2);
+/* Hộp Cài đặt (modal) */
+.settings-dialog {
+  width: min(880px, 94vw);
+  height: min(620px, 90vh);
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-dialog);
+}
+
+.settings-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-dialog::backdrop {
+  background: var(--color-overlay);
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  flex-shrink: 0;
+  padding: 0 var(--space-2) 0 var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.settings-title {
+  margin: 0;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
 }

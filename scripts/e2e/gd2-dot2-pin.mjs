@@ -94,7 +94,7 @@ check(
   'PIN set with the master password',
   (await page.evaluate(() => window.api.getVaultStatus())).pinSet,
 )
-await page.getByRole('button', { name: 'Quay lại tab' }).click()
+await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
 
 const lockForm = page.locator('.lock-form')
 const lock = async () => {
