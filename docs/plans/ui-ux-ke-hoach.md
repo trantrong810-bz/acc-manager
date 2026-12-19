@@ -69,6 +69,7 @@ Mỗi đợt là một nhánh, một PR, một phiên bản (theo `docs/quy-dinh
 - Thứ tự theo tần suất dùng: sidebar + danh sách → thanh tab + địa chỉ → hộp thoại/form → màn khóa → trang Cài đặt (Bảo mật, MCP, Đo RAM, ngôn ngữ).
 - Chỉ sửa `src/renderer/`; không đổi nghiệp vụ, dữ liệu, IPC. Test hiện có phải xanh; test tìm theo vai trò/nhãn nên ít phải sửa.
 - UI-4a (2026-12-19): thanh bên tối với "Đang mở" (tab dọc, bỏ thanh tab ngang) và "Tất cả tài khoản"; chân thanh bên có RAM, Khóa app, Cài đặt (menu tạm gồm MCP, Đo RAM, Bảo mật, Ngôn ngữ tới UI-4b); thanh công cụ gộp nút điều hướng, tên tài khoản, địa chỉ, nút chép; tìm nhanh Ctrl+K thay ô tìm ở thanh bên. Ngoại lệ duy nhất ngoài `src/renderer/`: main chuyển Ctrl+K từ trang web sang giao diện (`src/main/shortcuts.ts`, sự kiện `app:shortcut`). Ảnh: `docs/screenshots/ui-4a/`.
+- UI-4b (2026-12-19): trang Cài đặt riêng thay menu tạm (mục Chung với Ngôn ngữ, Bảo mật, MCP cho AI, Đo RAM; nút quay lại tab); hộp thoại, form, màn khóa (nền tối, thẻ sáng) và các màn Bảo mật, MCP, Đo RAM dùng token và lớp chung của design system Than chì; bỏ CSS cũ. Ảnh: `docs/screenshots/ui-4b/`.
 
 ### Đợt UI-5: Review và đánh bóng (≈ 0,5 ngày)
 - Chạy lại `ui-audit.mjs`, critique (`impeccable`), rà code (`web-design-guidelines`), so với `docs/ra-soat-ui.md`; sửa lỗi còn lại.

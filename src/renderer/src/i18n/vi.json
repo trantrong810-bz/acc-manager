@@ -16,7 +16,6 @@
     "collapse": "Thu gọn",
     "expand": "Mở rộng",
     "allAccounts": "Tất cả tài khoản",
-    "settings": "Cài đặt",
     "ram": "RAM {{value}}"
   },
   "main": {
@@ -240,5 +239,10 @@
     "hintRun": "Enter mở",
     "hintClose": "Esc đóng",
     "tabOpen": "đang mở"
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "general": "Chung",
+    "nav": "Mục cài đặt"
   }
 }
