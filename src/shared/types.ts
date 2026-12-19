@@ -246,3 +246,38 @@ export interface Trash {
   types: TrashType[]
   accounts: TrashAccount[]
 }
+
+/**
+ * Trạng thái một lượt tải file:
+ * - `progressing`: đang tải; `paused`: tạm dừng (tiếp tục được);
+ * - `completed`: xong; `cancelled`: người dùng hủy;
+ * - `interrupted`: lỗi mạng/đĩa (thử tiếp được nếu `canResume`).
+ */
+export type DownloadState = 'progressing' | 'paused' | 'completed' | 'cancelled' | 'interrupted'
+
+/** Một dòng trong danh sách tải chung (mọi tab, mới nhất trước). */
+export interface DownloadEntry {
+  id: number
+  /** Tài khoản đã tải (null nếu không xác định được). */
+  accountId: number | null
+  /** Tên tài khoản lúc tải ("ID (tên) - tên đăng nhập"). */
+  accountLabel: string
+  /** Tên file đã lưu (`ID_tên gốc`). */
+  fileName: string
+  /** Đường dẫn đầy đủ trong thư mục Downloads\Tabby. */
+  path: string
+  /** Tên miền của trang tải (không lưu cả đường dẫn để tránh lộ token trong link). */
+  host: string
+  state: DownloadState
+  receivedBytes: number
+  /** 0 nếu trang không báo kích thước. */
+  totalBytes: number
+  startedAt: string
+  endedAt: string | null
+  /** File chạy được (.exe, .msi, .bat…): mở phải xác nhận. */
+  dangerous: boolean
+  /** Còn tiếp tục được (khi `paused` hoặc `interrupted`). */
+  canResume: boolean
+  /** File đã xong nhưng không còn trên đĩa (bị xóa/di chuyển). */
+  missing: boolean
+}

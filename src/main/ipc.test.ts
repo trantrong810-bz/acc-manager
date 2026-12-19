@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { IPC } from '../shared/ipc-contract'
+import { IPC, LockedError } from '../shared/ipc-contract'
 import { registerIpc } from './ipc'
 import { ValidationError } from '../shared/validation'
 
@@ -87,6 +87,16 @@ function setup() {
     set: vi.fn((s: unknown) => s as never),
     accountChanged: vi.fn(),
   }
+  const downloads = {
+    list: vi.fn(() => []),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    cancel: vi.fn(),
+    open: vi.fn(() => Promise.resolve()),
+    showInFolder: vi.fn(),
+    remove: vi.fn(),
+    clearFinished: vi.fn(() => 2),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -98,6 +108,7 @@ function setup() {
     security as never,
     partitions,
     lifecycle,
+    downloads,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -112,6 +123,7 @@ function setup() {
     unlocked,
     partitions,
     lifecycle,
+    downloads,
     call,
   }
 }
@@ -400,5 +412,29 @@ describe('tab lifecycle channels', () => {
     expect(repo.setAccountLifecycle).toHaveBeenCalledWith(3, { alwaysOn: true })
     expect(lifecycle.accountChanged).toHaveBeenCalledWith({ id: 3, alwaysOn: true })
     expect(() => call(IPC.tabsLifecycleGet, 'https://evil/')).toThrow()
+  })
+})
+
+describe('download channels', () => {
+  it('validates ids and the confirm flag', async () => {
+    const { call, downloads } = setup()
+    expect(call(IPC.downloadsList, 'app://ok')).toEqual([])
+    call(IPC.downloadsPause, 'app://ok', 3)
+    call(IPC.downloadsResume, 'app://ok', 3)
+    call(IPC.downloadsCancel, 'app://ok', 3)
+    call(IPC.downloadsShowInFolder, 'app://ok', 3)
+    call(IPC.downloadsRemove, 'app://ok', 3)
+    expect(call(IPC.downloadsClear, 'app://ok')).toBe(2)
+    await call(IPC.downloadsOpen, 'app://ok', 3, true)
+    expect(downloads.open).toHaveBeenCalledWith(3, true)
+    expect(downloads.pause).toHaveBeenCalledWith(3)
+    expect(() => call(IPC.downloadsOpen, 'app://ok', 3, 'yes')).toThrow(ValidationError)
+    expect(() => call(IPC.downloadsRemove, 'app://ok', -1)).toThrow(ValidationError)
+  })
+
+  it('is blocked while locked', () => {
+    const { call, unlocked } = setup()
+    unlocked.value = false
+    expect(() => call(IPC.downloadsList, 'app://ok')).toThrow(LockedError)
   })
 })
