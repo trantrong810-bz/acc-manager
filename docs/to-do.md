@@ -15,4 +15,5 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Để xem xét sau
 
+- [ ] **Thông báo Windows, số tin chưa đọc, hỏi quyền theo tài khoản** (phần còn lại của GĐ 2 đợt 6, chủ dự án hoãn 2026-12-19: đợt 6 chỉ làm tải file). Hiện quyền camera/micro/thông báo/vị trí của trang vẫn bị từ chối hết (`src/main/partitions.ts`), nên Facebook không hiện thông báo Windows.
 - [ ] **Chế độ lưới 4–9 ô** (GĐ 2 đợt 5, chủ dự án hoãn 2026-12-19). Đã có phần main làm dở: `docs/plans/wip/gd2-dot5-grid-wip.patch` (bố cục `src/shared/grid.ts`, `TabManager.setGrid/setCell`, tab trong lưới không ngủ, bấm vào trang chọn ô, cửa sổ nhỏ tự giảm 9 → 6 → 4 ô; 6 test). Còn thiếu: IPC, nút chuyển 1 tab/lưới, khung ô có tên và nút phóng to/bỏ khỏi ô, ô trống chọn tài khoản, e2e, ảnh.
