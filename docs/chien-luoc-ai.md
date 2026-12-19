@@ -53,13 +53,13 @@ Code-graph: dựng lần đầu cuối đợt 2 (lúc đã có khung thật), c�
 
 **Ưu tiên môi trường local** (chủ dự án quyết định 2026-12-18), miễn đáp ứng: (1) điều khiển được từ điện thoại, (2) đổi sang tài khoản Claude khác lúc nào cũng làm tiếp được.
 
-1. **Chính: máy Windows của chủ dự án.** Claude mở phiên **Remote Control** chạy Claude Code trong `D:\dev\acc-manager`. Chủ dự án nhắn trong thread dự án (máy tính hoặc điện thoại); phiên trên máy làm và báo lại. Chạy và test app trên Windows thật (giao diện, đo RAM). DeepSeek chạy trong phiên đó bằng khóa ở `D:\dev\acc-manager\.env` (cách chạy ở dưới). Điều kiện: máy bật, app Claude đang mở.
+1. **Chính: máy Windows của chủ dự án.** Claude mở phiên **Remote Control** chạy Claude Code trong `D:\dev\tabby`. Chủ dự án nhắn trong thread dự án (máy tính hoặc điện thoại); phiên trên máy làm và báo lại. Chạy và test app trên Windows thật (giao diện, đo RAM). DeepSeek chạy trong phiên đó bằng khóa ở `D:\dev\tabby\.env` (cách chạy ở dưới). Điều kiện: máy bật, app Claude đang mở.
 2. **Dự phòng: cloud** khi máy tắt hoặc không kết nối được (khóa trong biến môi trường của cloud environment, host `api.deepseek.com` đã được cho phép).
-3. **Đổi tài khoản Claude:** mọi thứ nằm trong repo GitHub (code, `docs/plans/`, `docs/quyet-dinh.md`, CLAUDE.md); mỗi đợt kết thúc bằng PR đã gộp, nên tài khoản mới chỉ cần mở repo hoặc `D:\dev\acc-manager`.
+3. **Đổi tài khoản Claude:** mọi thứ nằm trong repo GitHub (code, `docs/plans/`, `docs/quyet-dinh.md`, CLAUDE.md); mỗi đợt kết thúc bằng PR đã gộp, nên tài khoản mới chỉ cần mở repo hoặc `D:\dev\tabby`.
 
 Lệnh giao việc cho DeepSeek (chạy nền, Claude Code trỏ sang cổng tương thích Anthropic của DeepSeek):
 
-Trên Windows (PowerShell, trong `D:\dev\acc-manager`):
+Trên Windows (PowerShell, trong `D:\dev\tabby`):
 ```powershell
 # Chạy từ trong app Claude desktop: bỏ biến đăng nhập Claude của phiên cha, không thì DeepSeek báo 401
 Get-ChildItem env: | Where-Object { $_.Name -match '^(CLAUDE|ANTHROPIC)' } | ForEach-Object { Remove-Item "env:$($_.Name)" }
@@ -97,6 +97,7 @@ Bài học đợt 2: chạy V4-Pro, kiểu "mỗi task một subagent + subagent
    - Mỗi task tối đa 3 lần gọi, đều bằng `deepseek-flash`, trần 150.000 token; quá thì dừng, Claude làm nốt. `--dry-run` in ra đúng phần sẽ gửi để kiểm tra.
    - Script từ chối ghi file ngoài `--write`, ngoài repo, hoặc file chỉ Claude được sửa. Khóa đọc từ `.env`, không in ra.
    - Vì vậy mỗi task trong kế hoạch **phải ghi rõ** danh sách file được sửa, file cần đọc và file test.
+   - Task giao diện (`src/renderer/`): thêm `.claude/skills/tabby-ui/SKILL.md` vào `--read` để DeepSeek theo đúng token và mẫu component.
 5. Model `deepseek-flash`. Task hỏng (kiểm tra đỏ) → chạy lại 1 lần với lỗi đính kèm → vẫn hỏng thì Claude làm. Không dùng `deepseek-v4-pro`.
 6. Chạy **ngoài giờ cao điểm** của DeepSeek khi được (giờ cao điểm giá gấp đôi: 8h–11h và 13h–17h thứ 2–6, giờ Việt Nam, theo trang giá DeepSeek ngày 2026-12-18).
 7. Ghi số dư trước và sau mỗi đợt (`GET https://api.deepseek.com/user/balance`) và token từng lần gọi (script ghi vào `%TEMP%\ds-usage.csv`: cache hit, miss, output) vào báo cáo đợt, để chủ dự án thấy chi phí thật.

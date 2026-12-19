@@ -6,7 +6,7 @@ export const SUPPORTED_LANGUAGES = ['vi', 'en'] as const
 
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
 
-export const LANGUAGE_STORAGE_KEY = 'acc-manager.language'
+export const LANGUAGE_STORAGE_KEY = 'tabby.language'
 
 let currentI18n: typeof i18next | null = null
 

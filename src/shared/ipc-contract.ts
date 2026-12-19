@@ -1,17 +1,25 @@
 // Hợp đồng IPC giữa renderer và main. CHỈ CLAUDE sửa file này.
 import type {
   Account,
+  AccountLifecyclePatch,
   AccountPatch,
   AccountType,
   AccountTypePatch,
+  AccountSecretsPatch,
+  CopyField,
+  DownloadEntry,
   NewAccount,
   NewAccountType,
   McpAuditEntry,
   McpStatus,
   MetricsSample,
   Rect,
+  TabLifecycleSettings,
   TabsSnapshot,
+  TotpCode,
+  Trash,
   UpdateState,
+  VaultStatus,
   WhatsNew,
 } from './types'
 
@@ -25,6 +33,15 @@ export const IPC = {
   accountsCreate: 'accounts:create',
   accountsUpdate: 'accounts:update',
   accountsRemove: 'accounts:remove',
+  accountsRemoveMany: 'accounts:removeMany',
+  trashList: 'trash:list',
+  accountsRestore: 'accounts:restore',
+  accountTypesRestore: 'accountTypes:restore',
+  accountsPurge: 'accounts:purge',
+  accountTypesPurge: 'accountTypes:purge',
+  trashEmpty: 'trash:empty',
+  accountsReorder: 'accounts:reorder',
+  accountTypesReorder: 'accountTypes:reorder',
   tabsList: 'tabs:list',
   tabsOpen: 'tabs:open',
   tabsClose: 'tabs:close',
@@ -49,7 +66,47 @@ export const IPC = {
   updatesInstall: 'updates:install',
   whatsNewGet: 'whatsNew:get',
   whatsNewDismiss: 'whatsNew:dismiss',
+  vaultStatus: 'vault:status',
+  vaultSetup: 'vault:setup',
+  vaultUnlock: 'vault:unlock',
+  vaultLock: 'vault:lock',
+  vaultChangePassword: 'vault:changePassword',
+  vaultSetAutoLock: 'vault:setAutoLock',
+  vaultSetPin: 'vault:setPin',
+  vaultClearPin: 'vault:clearPin',
+  vaultUnlockPin: 'vault:unlockPin',
+  vaultUnlockUsernames: 'vault:unlockUsernames',
+  vaultSetUsernameUnlock: 'vault:setUsernameUnlock',
+  accountsSetSecrets: 'accounts:setSecrets',
+  accountsCopy: 'accounts:copy',
+  accountsTotp: 'accounts:totp',
+  accountsSetLifecycle: 'accounts:setLifecycle',
+  tabsLifecycleGet: 'tabs:lifecycleGet',
+  tabsLifecycleSet: 'tabs:lifecycleSet',
+  downloadsList: 'downloads:list',
+  downloadsPause: 'downloads:pause',
+  downloadsResume: 'downloads:resume',
+  downloadsCancel: 'downloads:cancel',
+  downloadsOpen: 'downloads:open',
+  downloadsShowInFolder: 'downloads:showInFolder',
+  downloadsRemove: 'downloads:remove',
+  downloadsClear: 'downloads:clear',
 } as const
+
+/** Kênh vẫn gọi được khi app đang khóa. Mọi kênh khác trả LockedError. */
+export const IPC_WHEN_LOCKED: ReadonlySet<string> = new Set([
+  IPC.vaultStatus,
+  IPC.vaultSetup,
+  IPC.vaultUnlock,
+  IPC.vaultLock,
+  IPC.vaultUnlockPin,
+  IPC.vaultUnlockUsernames,
+  IPC.updatesState,
+  IPC.updatesDownload,
+  IPC.updatesInstall,
+  IPC.whatsNewGet,
+  IPC.whatsNewDismiss,
+])
 
 /** Kênh main → renderer (không phải invoke). */
 export const IPC_EVENTS = {
@@ -58,6 +115,12 @@ export const IPC_EVENTS = {
   /** Dữ liệu loại/tài khoản bị đổi từ ngoài giao diện (MCP): renderer tải lại danh sách. */
   dataChanged: 'data:changed',
   updatesChanged: 'updates:changed',
+  /** Khóa/mở khóa (kể cả tự khóa): renderer hiện hoặc bỏ màn khóa. */
+  vaultChanged: 'vault:changed',
+  /** Phím tắt bấm khi trang web của tab đang giữ bàn phím (main bắt rồi chuyển cho giao diện). */
+  shortcut: 'app:shortcut',
+  /** Danh sách tải đổi (lượt mới, tiến độ tối đa 2 lần/giây, xong, hủy). */
+  downloadsChanged: 'downloads:changed',
 } as const
 
 /**
@@ -73,23 +136,52 @@ export interface Repository {
   removeAccountType(id: number): void
   /** Không truyền typeId thì trả mọi tài khoản. Sắp theo sort_order rồi id. */
   listAccounts(typeId?: number): Account[]
-  /** Tìm không phân biệt hoa thường, có dấu hay không dấu, trong label và username. */
+  /**
+   * Tìm không phân biệt hoa thường, có dấu hay không dấu: đúng ID, hoặc trong tên, tên đăng nhập,
+   * ghi chú, nhãn (`accountMatches` ở shared/text.ts). Chuỗi rỗng trả [].
+   */
   searchAccounts(query: string): Account[]
   /** Ném NotFoundError nếu typeId không có hoặc đã xóa. */
   createAccount(input: NewAccount): Account
   updateAccount(id: number, patch: AccountPatch): Account
   removeAccount(id: number): void
+  /** Chuyển nhiều tài khoản vào Thùng rác; bỏ qua id không có hoặc đã xóa. Trả số đã chuyển. */
+  removeAccounts(ids: number[]): number
+  /** Loại và tài khoản đã xóa, mới xóa trước. */
+  listTrash(): Trash
+  /** Khôi phục tài khoản (kèm loại của nó nếu loại cũng đã xóa). Trả số đã khôi phục. */
+  restoreAccounts(ids: number[]): number
+  /** Khôi phục loại và các tài khoản bị xóa cùng lúc với loại. Ném NotFoundError nếu không có trong Thùng rác. */
+  restoreAccountType(id: number): void
+  /** Xóa vĩnh viễn tài khoản đang trong Thùng rác (bỏ qua tài khoản chưa xóa). Trả uid đã xóa. */
+  purgeAccounts(ids: number[]): string[]
+  /** Xóa vĩnh viễn loại đang trong Thùng rác và mọi tài khoản của nó. Trả uid đã xóa. */
+  purgeAccountType(id: number): string[]
+  /** Xóa vĩnh viễn mọi thứ trong Thùng rác. Trả uid đã xóa. */
+  emptyTrash(): string[]
+  /** Sắp xếp lại tài khoản của một loại; `ids` phải đúng là mọi tài khoản đang có của loại. */
+  reorderAccounts(typeId: number, ids: number[]): void
+  /** Sắp xếp lại các loại; `ids` phải đúng là mọi loại đang có. */
+  reorderAccountTypes(ids: number[]): void
   /** Bật/tắt MCP cho cả loại (mặc định tắt). Ném NotFoundError nếu không có. */
   setAccountTypeMcp(id: number, enabled: boolean): AccountType
   /** Bật/tắt MCP riêng một tài khoản (mặc định bật; chỉ có tác dụng khi loại đã bật). */
   setAccountMcp(id: number, enabled: boolean): Account
+  /** Ghim "luôn chạy" và thời gian ngủ/đóng riêng. Ném NotFoundError nếu không có. */
+  setAccountLifecycle(id: number, patch: AccountLifecyclePatch): Account
 }
+
+/** Hàm xóa vĩnh viễn: trong main trả uid (để xóa dữ liệu trang), giao diện chỉ nhận số đã xóa. */
+type PurgeKeys = 'purgeAccounts' | 'purgeAccountType' | 'emptyTrash'
 
 /** API renderer gọi qua `window.api` (preload). Giống Repository nhưng bất đồng bộ. */
 export type AccApi = {
-  [K in keyof Repository]: (
+  [K in Exclude<keyof Repository, PurgeKeys>]: (
     ...args: Parameters<Repository[K]>
   ) => Promise<ReturnType<Repository[K]>>
+} & {
+  /** Xóa vĩnh viễn (kể cả cookie, dữ liệu đăng nhập của trang). Trả số tài khoản đã xóa. */
+  [K in PurgeKeys]: (...args: Parameters<Repository[K]>) => Promise<number>
 }
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */
@@ -108,7 +200,16 @@ export interface TabsApi {
   setTabArea: (rect: Rect | null) => Promise<void>
   /** Trả hàm hủy đăng ký. */
   onTabsChanged: (listener: (snapshot: TabsSnapshot) => void) => () => void
+  /** Cài đặt ngủ/đóng tab, trần RAM, luân phiên. */
+  getTabLifecycle: () => Promise<TabLifecycleSettings>
+  /** Lưu và áp dụng ngay (lần kiểm tra kế tiếp, tối đa 30 giây). */
+  setTabLifecycle: (settings: TabLifecycleSettings) => Promise<TabLifecycleSettings>
+  /** Phím tắt của app bấm trong trang web (hiện chỉ có Ctrl+K = 'palette'). Trả hàm hủy đăng ký. */
+  onShortcut: (listener: (name: AppShortcut) => void) => () => void
 }
+
+/** Phím tắt main chuyển cho giao diện. */
+export type AppShortcut = 'palette'
 
 /** Đo RAM. */
 export interface MetricsApi {
@@ -152,9 +253,74 @@ export interface UpdatesApi {
   dismissWhatsNew: () => Promise<void>
 }
 
+/** Mật khẩu chính, khóa app, và bí mật của tài khoản. */
+export interface VaultApi {
+  getVaultStatus: () => Promise<VaultStatus>
+  /** Trả hàm hủy đăng ký. */
+  onVaultStatus: (listener: (status: VaultStatus) => void) => () => void
+  /** Chỉ khi `setup`: tạo mật khẩu chính (8–1024 ký tự) và mở khóa. */
+  setupVault: (password: string) => Promise<VaultStatus>
+  /** Mở bằng mật khẩu chính (cả khi đang `pin`). Sai thì giữ trạng thái (có thể kèm `retryAfterMs`). */
+  unlockVault: (password: string) => Promise<VaultStatus>
+  /** Khi `pin`: mở bằng PIN 6 số. Sai thì `attemptsLeft` giảm; hết lượt → `locked`. */
+  unlockWithPin: (pin: string) => Promise<VaultStatus>
+  /** Khi `pin`: mở bằng 3 tên đăng nhập khác nhau đang có (không phân biệt hoa thường). Sai tính như PIN sai. */
+  unlockWithUsernames: (usernames: string[]) => Promise<VaultStatus>
+  /** Đặt hoặc đổi PIN (6 chữ số); cần mật khẩu chính. false nếu mật khẩu chính sai. */
+  setPin: (masterPassword: string, pin: string) => Promise<boolean>
+  /** Bỏ PIN (khóa app trở lại là đòi mật khẩu chính); cần mật khẩu chính. */
+  clearPin: (masterPassword: string) => Promise<boolean>
+  /** Bật/tắt cách mở bằng 3 tên đăng nhập. */
+  setUsernameUnlock: (enabled: boolean) => Promise<VaultStatus>
+  /** Khóa ngay (khóa PIN nếu đã đặt PIN): trang web bị ẩn nhưng tab vẫn chạy. */
+  lockVault: () => Promise<VaultStatus>
+  /** false nếu mật khẩu cũ sai. Mật khẩu mới 8–1024 ký tự. */
+  changeMasterPassword: (oldPassword: string, newPassword: string) => Promise<boolean>
+  /** 0 (tắt) đến 1440 phút. */
+  setAutoLockMinutes: (minutes: number) => Promise<VaultStatus>
+  /** Lưu/xóa mật khẩu, khóa 2FA. Trả tài khoản sau khi đổi (`hasPassword`, `hasTotp`). */
+  setAccountSecrets: (id: number, patch: AccountSecretsPatch) => Promise<Account>
+  /** Main ghi clipboard và tự xóa sau 30 giây. Ném NotFoundError nếu trường chưa có. */
+  copyAccountField: (id: number, field: CopyField) => Promise<void>
+  /** Mã 2FA hiện tại. Ném NotFoundError nếu chưa lưu khóa 2FA. */
+  getTotpCode: (id: number) => Promise<TotpCode>
+}
+
+/**
+ * Tải file: mọi tab tự lưu vào Downloads\Tabby\ với tên `ID_tên gốc`; một danh sách chung
+ * (200 dòng mới nhất). Mọi id là id của lượt tải.
+ */
+export interface DownloadsApi {
+  listDownloads: () => Promise<DownloadEntry[]>
+  /** Trả hàm hủy đăng ký. */
+  onDownloads: (listener: (list: DownloadEntry[]) => void) => () => void
+  pauseDownload: (id: number) => Promise<void>
+  resumeDownload: (id: number) => Promise<void>
+  cancelDownload: (id: number) => Promise<void>
+  /**
+   * Mở file đã tải. File chạy được (`dangerous`) phải gọi với `confirmed` = true sau khi
+   * người dùng xác nhận; không thì ném ConfirmRequiredError. File mất thì ném NotFoundError.
+   */
+  openDownload: (id: number, confirmed?: boolean) => Promise<void>
+  /** Mở Explorer, chọn sẵn file (file mất thì mở thư mục Tabby). */
+  showDownloadInFolder: (id: number) => Promise<void>
+  /** Bỏ khỏi danh sách (file giữ nguyên); đang tải thì hủy. */
+  removeDownload: (id: number) => Promise<void>
+  /** Bỏ mọi dòng không còn tải khỏi danh sách (file giữ nguyên). Trả số dòng đã bỏ. */
+  clearDownloads: () => Promise<number>
+}
+
 /** Toàn bộ `window.api`. */
-export type AppApi = AccApi & TabsApi & MetricsApi & McpApi & UpdatesApi
+export type AppApi = AccApi & TabsApi & MetricsApi & McpApi & UpdatesApi & VaultApi & DownloadsApi
 
 export class NotFoundError extends Error {
   override name = 'NotFoundError'
+}
+
+/** App đang khóa (chưa nhập mật khẩu chính). */
+export class LockedError extends Error {
+  override name = 'LockedError'
+  constructor(message = 'Tabby is locked') {
+    super(message)
+  }
 }

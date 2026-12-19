@@ -1,5 +1,15 @@
 // Kiểm tra dữ liệu từ renderer trước khi vào main. CHỈ CLAUDE sửa file này.
-import type { AccountPatch, AccountTypePatch, NewAccount, NewAccountType, Rect } from './types'
+import type {
+  AccountLifecyclePatch,
+  AccountPatch,
+  AccountSecretsPatch,
+  AccountTypePatch,
+  CopyField,
+  NewAccount,
+  NewAccountType,
+  Rect,
+  TabLifecycleSettings,
+} from './types'
 
 export class ValidationError extends Error {
   override name = 'ValidationError'
@@ -15,6 +25,20 @@ const MAX_NAME = 100
 const MAX_USERNAME = 200
 const MAX_QUERY = 100
 const MAX_URL = 2048
+export const MAX_NOTES = 5000
+export const MAX_TAG = 40
+export const MAX_TAGS = 20
+/** Mật khẩu chính: đúng 6 chữ số (chủ dự án, 2026-12-19). */
+export const MASTER_PASSWORD_DIGITS = 6
+const MASTER_PASSWORD_RE = /^\d{6}$/
+export const MAX_MASTER_PASSWORD = 1024
+export const MAX_ACCOUNT_PASSWORD = 1000
+export const MAX_AUTO_LOCK_MINUTES = 1440
+/** Ngủ/đóng tab tối đa sau 3 tháng (90 ngày) không dùng. */
+export const MAX_IDLE_MINUTES = 90 * 24 * 60
+export const MIN_RAM_CAP_PERCENT = 10
+export const MAX_RAM_CAP_PERCENT = 90
+export const MAX_ROTATION_MINUTES = 60
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -39,6 +63,11 @@ function text(v: unknown, field: string, max: number): string {
   if (s.length === 0) throw new ValidationError(field, 'must not be empty')
   if (s.length > max) throw new ValidationError(field, `must be at most ${max} characters`)
   return s
+}
+
+/** Tên hiển thị của tài khoản: không bắt buộc, cắt khoảng trắng, tối đa 100 ký tự; không có → ''. */
+function optionalLabel(v: unknown): string {
+  return optionalText(v, 'label', MAX_NAME) ?? ''
 }
 
 function optionalText(v: unknown, field: string, max: number): string | null {
@@ -96,21 +125,142 @@ export function validateAccountTypePatch(v: unknown): AccountTypePatch {
 
 export function validateNewAccount(v: unknown): Required<NewAccount> {
   if (!isRecord(v)) throw new ValidationError('account', 'must be an object')
-  onlyKeys(v, ['typeId', 'label', 'username'], 'account')
+  onlyKeys(v, ['typeId', 'label', 'username', 'notes', 'tags'], 'account')
   return {
     typeId: validateId(v['typeId'], 'typeId'),
-    label: text(v['label'], 'label', MAX_NAME),
+    label: optionalLabel(v['label']),
     username: optionalText(v['username'], 'username', MAX_USERNAME),
+    notes: v['notes'] === undefined ? '' : validateNotes(v['notes']),
+    tags: v['tags'] === undefined ? [] : validateTags(v['tags']),
   }
 }
 
 export function validateAccountPatch(v: unknown): AccountPatch {
   if (!isRecord(v)) throw new ValidationError('patch', 'must be an object')
-  onlyKeys(v, ['label', 'username'], 'patch')
+  onlyKeys(v, ['label', 'username', 'notes', 'tags'], 'patch')
   const out: AccountPatch = {}
-  if ('label' in v) out.label = text(v['label'], 'label', MAX_NAME)
+  if ('label' in v) out.label = optionalLabel(v['label'])
   if ('username' in v) out.username = optionalText(v['username'], 'username', MAX_USERNAME)
+  if ('notes' in v) out.notes = validateNotes(v['notes'])
+  if ('tags' in v) out.tags = validateTags(v['tags'])
   return out
+}
+
+/** Ghi chú: cắt khoảng trắng hai đầu, tối đa 5000 ký tự, cho phép rỗng. */
+export function validateNotes(v: unknown): string {
+  if (typeof v !== 'string') throw new ValidationError('notes', 'must be a string')
+  const s = v.trim()
+  if (s.length > MAX_NOTES)
+    throw new ValidationError('notes', `must be at most ${MAX_NOTES} characters`)
+  return s
+}
+
+/** Nhãn: mảng chuỗi, cắt khoảng trắng, bỏ rỗng, bỏ trùng (không phân biệt hoa thường), tối đa 20 nhãn × 40 ký tự. */
+export function validateTags(v: unknown): string[] {
+  if (!Array.isArray(v)) throw new ValidationError('tags', 'must be an array')
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const item of v) {
+    if (typeof item !== 'string') throw new ValidationError('tags', 'must contain strings')
+    const tag = item.trim()
+    if (tag.length === 0) continue
+    if (tag.length > MAX_TAG)
+      throw new ValidationError('tags', `each tag at most ${MAX_TAG} characters`)
+    const key = tag.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(tag)
+  }
+  if (out.length > MAX_TAGS) throw new ValidationError('tags', `at most ${MAX_TAGS} tags`)
+  return out
+}
+
+/** Mật khẩu chính mới (tạo kho, đổi mật khẩu): đúng 6 chữ số 0–9, không cắt khoảng trắng. */
+export function validateMasterPassword(v: unknown, field = 'password'): string {
+  if (typeof v !== 'string') throw new ValidationError(field, 'must be a string')
+  if (!MASTER_PASSWORD_RE.test(v))
+    throw new ValidationError(field, `must be exactly ${MASTER_PASSWORD_DIGITS} digits`)
+  return v
+}
+
+/** Dùng chung cho giao diện: chuỗi có phải mật khẩu chính hợp lệ (đúng 6 chữ số) không. */
+export function isMasterPassword(v: string): boolean {
+  return MASTER_PASSWORD_RE.test(v)
+}
+
+/** Chuỗi mật khẩu khi mở khóa: không kiểm độ dài tối thiểu (sai thì vault trả sai), chỉ chặn quá dài. */
+export function validatePasswordAttempt(v: unknown): string {
+  if (typeof v !== 'string') throw new ValidationError('password', 'must be a string')
+  if (v.length > MAX_MASTER_PASSWORD) throw new ValidationError('password', 'too long')
+  return v
+}
+
+const BASE32 = /^[A-Z2-7]+$/
+
+/**
+ * Khóa 2FA: nhận base32 (có thể có khoảng trắng, gạch, chữ thường, dấu =) hoặc link
+ * `otpauth://totp/...?secret=...`. Trả base32 chữ hoa, không khoảng trắng, không '='.
+ * Chỉ hỗ trợ TOTP SHA1, 6 chữ số, 30 giây (mặc định của Google Authenticator).
+ */
+export function validateTotpSecret(v: unknown): string {
+  if (typeof v !== 'string') throw new ValidationError('totpSecret', 'must be a string')
+  let raw = v.trim()
+  if (/^otpauth:/i.test(raw)) {
+    let url: URL
+    try {
+      url = new URL(raw)
+    } catch {
+      throw new ValidationError('totpSecret', 'invalid otpauth link')
+    }
+    if (url.host.toLowerCase() !== 'totp')
+      throw new ValidationError('totpSecret', 'only TOTP is supported')
+    const algo = (url.searchParams.get('algorithm') ?? 'SHA1').toUpperCase()
+    const digits = url.searchParams.get('digits') ?? '6'
+    const period = url.searchParams.get('period') ?? '30'
+    if (algo !== 'SHA1' || digits !== '6' || period !== '30')
+      throw new ValidationError('totpSecret', 'only SHA1, 6 digits, 30 seconds is supported')
+    raw = url.searchParams.get('secret') ?? ''
+  }
+  const secret = raw.replace(/[\s-]/g, '').replace(/=+$/, '').toUpperCase()
+  if (secret.length < 16 || secret.length > 128 || !BASE32.test(secret))
+    throw new ValidationError(
+      'totpSecret',
+      'must be a base32 key (A–Z, 2–7), at least 16 characters',
+    )
+  return secret
+}
+
+/** Đổi bí mật: chỉ hai khóa `password`, `totpSecret`; null/rỗng = xóa. */
+export function validateSecretsPatch(v: unknown): AccountSecretsPatch {
+  if (!isRecord(v)) throw new ValidationError('secrets', 'must be an object')
+  onlyKeys(v, ['password', 'totpSecret'], 'secrets')
+  const out: AccountSecretsPatch = {}
+  if ('password' in v) {
+    const p = v['password']
+    if (p === null || p === '') out.password = null
+    else if (typeof p !== 'string') throw new ValidationError('password', 'must be a string')
+    else if (p.length > MAX_ACCOUNT_PASSWORD)
+      throw new ValidationError('password', `must be at most ${MAX_ACCOUNT_PASSWORD} characters`)
+    else out.password = p
+  }
+  if ('totpSecret' in v) {
+    const t = v['totpSecret']
+    out.totpSecret =
+      t === null || (typeof t === 'string' && t.trim() === '') ? null : validateTotpSecret(t)
+  }
+  return out
+}
+
+export function validateCopyField(v: unknown): CopyField {
+  if (v !== 'username' && v !== 'password' && v !== 'totp')
+    throw new ValidationError('field', 'must be username, password or totp')
+  return v
+}
+
+export function validateAutoLockMinutes(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > MAX_AUTO_LOCK_MINUTES)
+    throw new ValidationError('minutes', `must be an integer 0–${MAX_AUTO_LOCK_MINUTES}`)
+  return v
 }
 
 /** Chuỗi tìm kiếm: cắt khoảng trắng, tối đa 100 ký tự, cho phép rỗng. */
@@ -183,5 +333,90 @@ export function validateRect(v: unknown): Rect | null {
     }
     out[k] = Math.round(n)
   }
+  return out
+}
+
+/** PIN: đúng 6 chữ số. */
+export function validatePin(v: unknown): string {
+  if (typeof v !== 'string' || !/^\d{6}$/.test(v))
+    throw new ValidationError('pin', 'must be 6 digits')
+  return v
+}
+
+/** 3 tên đăng nhập để mở khóa tạm: mảng đúng 3 chuỗi, mỗi chuỗi tối đa 200 ký tự. */
+export function validateUsernameAttempt(v: unknown): string[] {
+  if (!Array.isArray(v) || v.length !== 3)
+    throw new ValidationError('usernames', 'must be an array of 3 strings')
+  return v.map((item) => {
+    if (typeof item !== 'string' || item.length > MAX_USERNAME)
+      throw new ValidationError('usernames', 'must be an array of 3 strings')
+    return item
+  })
+}
+
+/** Tối đa số id trong một lệnh hàng loạt (tổng tài khoản dự kiến < 1000). */
+export const MAX_BULK_IDS = 5000
+
+/** Danh sách id cho thao tác hàng loạt: mảng số nguyên dương, không trùng, 1..MAX_BULK_IDS phần tử. */
+export function validateIdList(v: unknown, field = 'ids'): number[] {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_BULK_IDS)
+    throw new ValidationError(field, `must be an array of 1 to ${MAX_BULK_IDS} ids`)
+  const ids = v.map((item) => validateId(item, field))
+  if (new Set(ids).size !== ids.length) throw new ValidationError(field, 'must not repeat ids')
+  return ids
+}
+
+function intInRange(v: unknown, field: string, min: number, max: number): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max)
+    throw new ValidationError(field, `must be an integer ${min}–${max}`)
+  return v
+}
+
+/** Cài đặt chung cho tab: đủ 4 trường, đóng sau phải lớn hơn ngủ sau. */
+export function validateTabLifecycleSettings(v: unknown): TabLifecycleSettings {
+  if (!isRecord(v)) throw new ValidationError('settings', 'must be an object')
+  onlyKeys(
+    v,
+    ['sleepAfterMinutes', 'closeAfterMinutes', 'ramCapPercent', 'rotationMinutes'],
+    'settings',
+  )
+  const out: TabLifecycleSettings = {
+    sleepAfterMinutes: intInRange(v.sleepAfterMinutes, 'sleepAfterMinutes', 1, MAX_IDLE_MINUTES),
+    closeAfterMinutes: intInRange(v.closeAfterMinutes, 'closeAfterMinutes', 2, MAX_IDLE_MINUTES),
+    ramCapPercent: intInRange(
+      v.ramCapPercent,
+      'ramCapPercent',
+      MIN_RAM_CAP_PERCENT,
+      MAX_RAM_CAP_PERCENT,
+    ),
+    rotationMinutes: intInRange(v.rotationMinutes, 'rotationMinutes', 1, MAX_ROTATION_MINUTES),
+  }
+  if (out.closeAfterMinutes <= out.sleepAfterMinutes)
+    throw new ValidationError('closeAfterMinutes', 'must be greater than sleepAfterMinutes')
+  return out
+}
+
+/** Ghim và thời gian ngủ/đóng riêng của một tài khoản; null = theo Cài đặt chung. */
+export function validateAccountLifecyclePatch(v: unknown): AccountLifecyclePatch {
+  if (!isRecord(v)) throw new ValidationError('lifecycle', 'must be an object')
+  onlyKeys(v, ['alwaysOn', 'sleepAfterMinutes', 'closeAfterMinutes'], 'lifecycle')
+  const out: AccountLifecyclePatch = {}
+  if (v.alwaysOn !== undefined) out.alwaysOn = validateBoolean(v.alwaysOn, 'alwaysOn')
+  if (v.sleepAfterMinutes !== undefined)
+    out.sleepAfterMinutes =
+      v.sleepAfterMinutes === null
+        ? null
+        : intInRange(v.sleepAfterMinutes, 'sleepAfterMinutes', 1, MAX_IDLE_MINUTES)
+  if (v.closeAfterMinutes !== undefined)
+    out.closeAfterMinutes =
+      v.closeAfterMinutes === null
+        ? null
+        : intInRange(v.closeAfterMinutes, 'closeAfterMinutes', 2, MAX_IDLE_MINUTES)
+  if (
+    typeof out.sleepAfterMinutes === 'number' &&
+    typeof out.closeAfterMinutes === 'number' &&
+    out.closeAfterMinutes <= out.sleepAfterMinutes
+  )
+    throw new ValidationError('closeAfterMinutes', 'must be greater than sleepAfterMinutes')
   return out
 }

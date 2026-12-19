@@ -4,7 +4,7 @@
 // đóng thì nhận lỗi rõ ràng; token không bao giờ xuất hiện ở stdout/stderr của cầu nối.
 // Thư mục dữ liệu tạm, trang thử trên 127.0.0.1; không đăng nhập trang thật.
 // Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd1-dot8-stdio.mjs
-// Bản đóng gói: thêm `--exe release/win-unpacked/AccManager.exe`.
+// Bản đóng gói: thêm `--exe release/win-unpacked/Tabby.exe`.
 import { _electron as electron } from 'playwright-core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
@@ -12,6 +12,7 @@ import { mkdtempSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { electronPath, passVault, SANDBOX_ARGS } from './helpers.mjs'
 
 const repo = resolve(import.meta.dirname, '../..')
 const exeArg = process.argv.indexOf('--exe')
@@ -34,12 +35,13 @@ await new Promise((r) => site.listen(0, '127.0.0.1', r))
 
 const launch = () =>
   electron.launch({
-    executablePath: packagedExe ?? join(repo, 'node_modules/electron/dist/electron.exe'),
+    executablePath: packagedExe ?? electronPath(repo),
     args: [...(packagedExe ? [] : [repo]), `--user-data-dir=${dataDir}`],
     env,
   })
 let app = await launch()
 const page = await app.firstWindow()
+await passVault(page)
 await page.waitForSelector('.sidebar-content')
 const typeId = await page.evaluate(async (port) => {
   const t = await window.api.createAccountType({
@@ -57,7 +59,7 @@ const allOutput = []
 async function connectBridge(bridge) {
   const transport = new StdioClientTransport({
     command: bridge.command,
-    args: bridge.args,
+    args: [...SANDBOX_ARGS, ...bridge.args],
     env,
     stderr: 'pipe',
   })
@@ -90,7 +92,7 @@ check('MCP running', status.running)
 {
   const { client, transport } = await connectBridge(status.bridge)
   await client.connect(transport)
-  check('initialize through the bridge', client.getServerVersion()?.name === 'acc-manager')
+  check('initialize through the bridge', client.getServerVersion()?.name === 'tabby')
   const tools = await client.listTools()
   check(
     'tools listed',
@@ -132,11 +134,7 @@ await Promise.race([app.close(), new Promise((r) => setTimeout(r, 8000))])
     () => null,
     (e) => String(e?.message ?? e),
   )
-  check(
-    'app closed → clear error',
-    err !== null && err.includes('AccManager is not running'),
-    err ?? '',
-  )
+  check('app closed → clear error', err !== null && err.includes('Tabby is not running'), err ?? '')
   await client.close().catch(() => undefined)
 }
 

@@ -5,12 +5,26 @@ import {
   validateAccountTypePatch,
   validateHomeUrl,
   validateId,
+  validateIdList,
   validateNewAccount,
   validateNewAccountType,
   validateNavUrl,
   validateQuery,
   validateRect,
   validateTestTabCount,
+  validateTags,
+  validateNotes,
+  validateMasterPassword,
+  isMasterPassword,
+  validateTotpSecret,
+  validateSecretsPatch,
+  validateCopyField,
+  validateAutoLockMinutes,
+  validatePin,
+  validateUsernameAttempt,
+  validateTabLifecycleSettings,
+  validateAccountLifecyclePatch,
+  MAX_IDLE_MINUTES,
 } from './validation'
 
 describe('validateId', () => {
@@ -71,14 +85,26 @@ describe('validateNewAccount', () => {
       typeId: 1,
       label: 'Acc 1',
       username: null,
+      notes: '',
+      tags: [],
     })
   })
   it.each([
     { typeId: 0, label: 'a' },
-    { typeId: 1, label: ' ' },
+    { typeId: 1, label: 'x'.repeat(101) },
+    { typeId: 1, label: 5 },
     { typeId: 1, label: 'a', username: 'x'.repeat(201) },
     { typeId: 1, label: 'a', uid: 'forged' },
   ])('rejects %j', (v) => expect(() => validateNewAccount(v)).toThrow(ValidationError))
+})
+
+describe('optional display name', () => {
+  it('accepts a missing or blank display name as empty', () => {
+    expect(validateNewAccount({ typeId: 1 }).label).toBe('')
+    expect(validateNewAccount({ typeId: 1, label: '  ' }).label).toBe('')
+    expect(validateNewAccount({ typeId: 1, label: ' Shop ' }).label).toBe('Shop')
+    expect(validateAccountPatch({ label: '' })).toEqual({ label: '' })
+  })
 })
 
 describe('validateAccountPatch', () => {
@@ -139,4 +165,151 @@ describe('validateTestTabCount', () => {
     for (const v of [0, 61, 2.5, '10', null, NaN])
       expect(() => validateTestTabCount(v)).toThrow(/count/)
   })
+})
+
+describe('notes and tags', () => {
+  it('trim notes and cap their length', () => {
+    expect(validateNotes('  ghi chú  ')).toBe('ghi chú')
+    expect(() => validateNotes('x'.repeat(5001))).toThrow(/notes/)
+    expect(() => validateNotes(1)).toThrow(/notes/)
+  })
+  it('clean tags: trim, drop blanks and case-insensitive duplicates', () => {
+    expect(validateTags([' VIP ', 'vip', '', 'Bán hàng'])).toEqual(['VIP', 'Bán hàng'])
+    expect(() => validateTags('vip')).toThrow(/tags/)
+    expect(() => validateTags([1])).toThrow(/tags/)
+    expect(() => validateTags(['x'.repeat(41)])).toThrow(/tags/)
+    expect(() => validateTags(Array.from({ length: 21 }, (_, i) => `t${i}`))).toThrow(/tags/)
+  })
+  it('accept notes and tags in new accounts and patches', () => {
+    expect(validateNewAccount({ typeId: 1, label: 'a', notes: ' n ', tags: ['x'] })).toMatchObject({
+      notes: 'n',
+      tags: ['x'],
+    })
+    expect(validateAccountPatch({ tags: [] })).toEqual({ tags: [] })
+  })
+})
+
+describe('vault input', () => {
+  it('master password: exactly 6 digits', () => {
+    expect(validateMasterPassword('012345')).toBe('012345')
+    for (const bad of [
+      '12345',
+      '1234567',
+      ' 123456',
+      '12345a',
+      '１２３４５６',
+      'mat-khau-chinh',
+      42,
+    ])
+      expect(() => validateMasterPassword(bad)).toThrow(/6 digits|string/)
+    expect(isMasterPassword('987654')).toBe(true)
+    expect(isMasterPassword('98765')).toBe(false)
+  })
+  it('2FA key: base32 or an otpauth link, normalized', () => {
+    expect(validateTotpSecret('jbsw y3dp-ehpk 3pxp====')).toBe('JBSWY3DPEHPK3PXP')
+    expect(validateTotpSecret('otpauth://totp/FB:a%40x.vn?secret=JBSWY3DPEHPK3PXP&issuer=FB')).toBe(
+      'JBSWY3DPEHPK3PXP',
+    )
+    expect(() => validateTotpSecret('JBSWY3DP')).toThrow(/base32/)
+    expect(() => validateTotpSecret('JBSWY3DPEHPK3PX1')).toThrow(/base32/)
+    expect(() => validateTotpSecret('otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP')).toThrow(/TOTP/)
+    expect(() =>
+      validateTotpSecret('otpauth://totp/x?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256'),
+    ).toThrow(/SHA1/)
+  })
+  it('secrets patch: only password and totpSecret, blank means clear', () => {
+    expect(validateSecretsPatch({})).toEqual({})
+    expect(validateSecretsPatch({ password: '', totpSecret: '  ' })).toEqual({
+      password: null,
+      totpSecret: null,
+    })
+    expect(validateSecretsPatch({ password: ' giữ khoảng trắng ' })).toEqual({
+      password: ' giữ khoảng trắng ',
+    })
+    expect(() => validateSecretsPatch({ password: 'x'.repeat(1001) })).toThrow(/password/)
+    expect(() => validateSecretsPatch({ cookie: 'x' })).toThrow(/unknown key/)
+    expect(() => validateSecretsPatch(null)).toThrow(/secrets/)
+  })
+  it('copy field and auto-lock minutes', () => {
+    expect(validateCopyField('totp')).toBe('totp')
+    expect(() => validateCopyField('cookie')).toThrow(/field/)
+    expect(validateAutoLockMinutes(0)).toBe(0)
+    expect(validateAutoLockMinutes(1440)).toBe(1440)
+    for (const v of [-1, 1441, 2.5, '15']) expect(() => validateAutoLockMinutes(v)).toThrow()
+  })
+
+  it('accepts only 6 ASCII digits as a PIN', () => {
+    expect(validatePin('012345')).toBe('012345')
+    for (const v of ['12345', '1234567', '١٢٣٤٥٦', '12345a', ' 123456', 123456, null])
+      expect(() => validatePin(v)).toThrow()
+  })
+
+  it('accepts exactly 3 username strings', () => {
+    expect(validateUsernameAttempt(['a', 'b', 'c'])).toEqual(['a', 'b', 'c'])
+    for (const v of [
+      ['a', 'b'],
+      ['a', 'b', 'c', 'd'],
+      ['a', 'b', 3],
+      'abc',
+      ['a', 'b', 'x'.repeat(201)],
+    ])
+      expect(() => validateUsernameAttempt(v)).toThrow()
+  })
+})
+
+describe('validateIdList', () => {
+  it('accepts unique positive ids and rejects everything else', () => {
+    expect(validateIdList([3, 1])).toEqual([3, 1])
+    expect(() => validateIdList([])).toThrow(/ids/)
+    expect(() => validateIdList([1, 1])).toThrow(/repeat/)
+    expect(() => validateIdList([0])).toThrow(/ids/)
+    expect(() => validateIdList('1')).toThrow(/ids/)
+    expect(() => validateIdList(Array.from({ length: 5001 }, (_, i) => i + 1))).toThrow(/5000/)
+  })
+})
+
+describe('validateTabLifecycleSettings', () => {
+  const ok = { sleepAfterMinutes: 20, closeAfterMinutes: 60, ramCapPercent: 50, rotationMinutes: 5 }
+  it('accepts valid settings, up to 3 months', () => {
+    expect(validateTabLifecycleSettings(ok)).toEqual(ok)
+    expect(
+      validateTabLifecycleSettings({
+        ...ok,
+        sleepAfterMinutes: 1,
+        closeAfterMinutes: MAX_IDLE_MINUTES,
+      }),
+    ).toMatchObject({ closeAfterMinutes: 129_600 })
+  })
+  it.each([
+    { ...ok, closeAfterMinutes: 20 },
+    { ...ok, sleepAfterMinutes: 0 },
+    { ...ok, closeAfterMinutes: MAX_IDLE_MINUTES + 1 },
+    { ...ok, ramCapPercent: 5 },
+    { ...ok, ramCapPercent: 95 },
+    { ...ok, rotationMinutes: 0 },
+    { ...ok, rotationMinutes: 61 },
+    { ...ok, sleepAfterMinutes: 1.5 },
+    { ...ok, extra: 1 },
+    { sleepAfterMinutes: 20 },
+    null,
+  ])('rejects %o', (v) => expect(() => validateTabLifecycleSettings(v)).toThrow(ValidationError))
+})
+
+describe('validateAccountLifecyclePatch', () => {
+  it('accepts partial patches and null to reset', () => {
+    expect(validateAccountLifecyclePatch({})).toEqual({})
+    expect(validateAccountLifecyclePatch({ alwaysOn: true })).toEqual({ alwaysOn: true })
+    expect(
+      validateAccountLifecyclePatch({ sleepAfterMinutes: null, closeAfterMinutes: 30 }),
+    ).toEqual({ sleepAfterMinutes: null, closeAfterMinutes: 30 })
+  })
+  it.each([
+    { alwaysOn: 'yes' },
+    { sleepAfterMinutes: 0 },
+    { closeAfterMinutes: 1 },
+    { sleepAfterMinutes: 30, closeAfterMinutes: 30 },
+    { sleepAfterMinutes: MAX_IDLE_MINUTES + 1 },
+    { other: 1 },
+    [],
+  ])('rejects %o', (v) => expect(() => validateAccountLifecyclePatch(v)).toThrow(ValidationError))
 })

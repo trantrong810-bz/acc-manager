@@ -1,5 +1,20 @@
 import { vi } from 'vitest'
 import type { AppApi } from '../../shared/ipc-contract'
+import type { TabLifecycleSettings, VaultStatus } from '../../shared/types'
+
+/** VaultStatus mẫu cho test (mặc định: đã mở khóa, chưa đặt PIN). */
+export function vaultStatus(patch: Partial<VaultStatus> = {}): VaultStatus {
+  return {
+    state: 'unlocked',
+    retryAfterMs: 0,
+    autoLockMinutes: 15,
+    pinSet: false,
+    usernameUnlock: true,
+    usernameUnlockAvailable: false,
+    attemptsLeft: 5,
+    ...patch,
+  }
+}
 
 /** `window.api` giả cho test: mọi hàm là vi.fn, mặc định trả dữ liệu rỗng. */
 export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
@@ -13,6 +28,15 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     createAccount: vi.fn(),
     updateAccount: vi.fn(),
     removeAccount: vi.fn().mockResolvedValue(undefined),
+    removeAccounts: vi.fn().mockResolvedValue(0),
+    listTrash: vi.fn().mockResolvedValue({ types: [], accounts: [] }),
+    restoreAccounts: vi.fn().mockResolvedValue(0),
+    restoreAccountType: vi.fn().mockResolvedValue(undefined),
+    purgeAccounts: vi.fn().mockResolvedValue(0),
+    purgeAccountType: vi.fn().mockResolvedValue(0),
+    emptyTrash: vi.fn().mockResolvedValue(0),
+    reorderAccounts: vi.fn().mockResolvedValue(undefined),
+    reorderAccountTypes: vi.fn().mockResolvedValue(undefined),
     listTabs: vi.fn().mockResolvedValue({ tabs: [], activeId: null }),
     openTab: vi.fn().mockResolvedValue(undefined),
     closeTab: vi.fn().mockResolvedValue(undefined),
@@ -22,20 +46,29 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     goForward: vi.fn().mockResolvedValue(undefined),
     reload: vi.fn().mockResolvedValue(undefined),
     setTabArea: vi.fn().mockResolvedValue(undefined),
+    getTabLifecycle: vi.fn().mockResolvedValue({
+      sleepAfterMinutes: 20,
+      closeAfterMinutes: 60,
+      ramCapPercent: 50,
+      rotationMinutes: 5,
+    }),
+    setTabLifecycle: vi.fn((s: TabLifecycleSettings) => Promise.resolve(s)),
     onTabsChanged: vi.fn(() => () => undefined),
+    onShortcut: vi.fn(() => () => undefined),
     getMetrics: vi.fn().mockResolvedValue(null),
     onMetrics: vi.fn(() => () => undefined),
     exportMetricsCsv: vi.fn().mockResolvedValue(null),
     openTestTabs: vi.fn().mockResolvedValue(0),
     setAccountTypeMcp: vi.fn(),
     setAccountMcp: vi.fn(),
+    setAccountLifecycle: vi.fn(),
     getMcpStatus: vi.fn().mockResolvedValue({
       enabled: false,
       running: false,
       port: 47821,
       url: 'http://127.0.0.1:47821/mcp',
       token: 'test-token',
-      bridge: { command: 'C:\\AccManager\\AccManager.exe', args: ['--mcp-stdio'] },
+      bridge: { command: 'C:\\Tabby\\Tabby.exe', args: ['--mcp-stdio'] },
       error: null,
     }),
     setMcpEnabled: vi.fn(),
@@ -49,6 +82,30 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     installUpdate: vi.fn().mockResolvedValue(undefined),
     getWhatsNew: vi.fn().mockResolvedValue(null),
     dismissWhatsNew: vi.fn().mockResolvedValue(undefined),
+    getVaultStatus: vi.fn().mockResolvedValue(vaultStatus()),
+    onVaultStatus: vi.fn(() => () => undefined),
+    setupVault: vi.fn(),
+    unlockVault: vi.fn(),
+    lockVault: vi.fn().mockResolvedValue(vaultStatus({ state: 'locked' })),
+    changeMasterPassword: vi.fn().mockResolvedValue(true),
+    setAutoLockMinutes: vi.fn(),
+    unlockWithPin: vi.fn(),
+    unlockWithUsernames: vi.fn(),
+    setPin: vi.fn().mockResolvedValue(true),
+    clearPin: vi.fn().mockResolvedValue(true),
+    setUsernameUnlock: vi.fn(),
+    setAccountSecrets: vi.fn(),
+    copyAccountField: vi.fn().mockResolvedValue(undefined),
+    getTotpCode: vi.fn().mockResolvedValue({ code: '123456', secondsLeft: 20 }),
+    listDownloads: vi.fn().mockResolvedValue([]),
+    onDownloads: vi.fn(() => () => undefined),
+    pauseDownload: vi.fn().mockResolvedValue(undefined),
+    resumeDownload: vi.fn().mockResolvedValue(undefined),
+    cancelDownload: vi.fn().mockResolvedValue(undefined),
+    openDownload: vi.fn().mockResolvedValue(undefined),
+    showDownloadInFolder: vi.fn().mockResolvedValue(undefined),
+    removeDownload: vi.fn().mockResolvedValue(undefined),
+    clearDownloads: vi.fn().mockResolvedValue(0),
     ...overrides,
   }
 }

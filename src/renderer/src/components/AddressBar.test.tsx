@@ -10,6 +10,7 @@ const base: TabState = {
   id: 1,
   url: 'https://www.facebook.com/',
   title: 'Facebook',
+  status: 'running' as const,
   loading: false,
   canGoBack: true,
   canGoForward: false,

@@ -63,8 +63,8 @@ Tôi cũng đã nghi popup đăng nhập (OAuth) giữ app chạy ngầm sau khi
 |---|---|---|
 | Token MCP lưu dạng chữ thường trong `data.db`. Ai đọc được thư mục dữ liệu của người dùng Windows đó thì lấy được token. Cũng như cookie của trình duyệt, chỉ chính người dùng đó đọc được. | Thấp | GĐ 2, mã hóa bằng khóa sinh từ mã PIN (khi có) |
 | Khi bị hỏi quyền, trang web bị từ chối thẳng, không hỏi người dùng (camera, micro, thông báo…). Trang gọi video hay nhận thông báo sẽ không chạy. | Chức năng | GĐ 2, hỏi người dùng theo từng tài khoản |
-| Tải file từ trang dùng hộp lưu mặc định của Electron: chưa chọn sẵn thư mục, chưa có danh sách tải. | Chức năng | GĐ 2 |
-| Nhật ký MCP không giới hạn dung lượng. Dùng rất lâu thì bảng `mcp_audit` lớn dần. | Thấp | GĐ 2, giữ N ngày gần nhất |
+| Tải file từ trang dùng hộp lưu mặc định của Electron: chưa chọn sẵn thư mục, chưa có danh sách tải. | Chức năng | Xong GĐ 2 đợt 6 (0.14.0) |
+| Nhật ký MCP không giới hạn dung lượng. Dùng rất lâu thì bảng `mcp_audit` lớn dần. | Thấp | Xong GĐ 2 đợt 7: giữ 90 ngày (0.14.1) |
 | Bản cài chưa ký số; fuse `RunAsNode` của Electron còn bật (ai chạy được exe với biến môi trường đặc biệt thì chạy được Node). Muốn lợi dụng thì phải có sẵn quyền trên máy. | Thấp | GĐ 4, cùng lúc ký số: tắt các fuse không dùng |
 | Agent có thể bị câu lệnh lừa (prompt injection) trong chữ đọc từ trang. Giảm nhẹ: chưa có tool thao tác trên trang, xóa phải duyệt, chữ trang được đánh dấu không tin cậy. | Trung bình khi có tool thao tác trang | Khi bàn tool thao tác trên trang |
 | Electron in một dòng trống ra stdout lúc khởi động. Client MCP bỏ qua dòng này, nhưng Claude Desktop có thể ghi một cảnh báo vào log. | Không ảnh hưởng | Theo dõi |

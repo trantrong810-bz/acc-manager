@@ -1,11 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
-import { createMockApi } from './test-api'
+import { createMockApi, vaultStatus } from './test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { initI18n } from './i18n'
-import type { Account, AccountType } from '../../shared/types'
+import type { Account, AccountType, VaultStatus } from '../../shared/types'
 
 function makeType(overrides: Partial<AccountType> = {}): AccountType {
   return {
@@ -27,6 +27,13 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
     uid: 'acc-10',
     label: 'acc1',
     username: 'user1',
+    notes: '',
+    tags: [],
+    hasPassword: false,
+    hasTotp: false,
+    alwaysOn: false,
+    sleepAfterMinutes: null,
+    closeAfterMinutes: null,
     sortOrder: 0,
     mcpEnabled: false,
     updatedAt: '2026-12-18T00:00:00.000Z',
@@ -52,7 +59,7 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    expect(screen.getByRole('heading', { name: 'Quản lý tài khoản' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Tabby', level: 1 })).toBeTruthy()
     expect(await screen.findByText('Chưa có loại tài khoản nào.')).toBeTruthy()
     expect(screen.getByText('Chọn một tài khoản ở thanh bên để mở.')).toBeTruthy()
   })
@@ -67,8 +74,9 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
+    await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
     await user.selectOptions(screen.getByLabelText('Ngôn ngữ'), 'en')
-    expect(await screen.findByRole('heading', { name: 'Account Manager' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'All accounts' })).toBeTruthy()
   })
 
   it('opens a tab when an account is clicked', async () => {
@@ -83,7 +91,7 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    await user.click(await screen.findByText('acc1'))
+    await user.click(await screen.findByText('10 (acc1) - u1'))
     expect(window.api.openTab).toHaveBeenCalledWith(10)
   })
 
@@ -98,6 +106,7 @@ describe('App', () => {
           id: 10,
           url: 'https://www.facebook.com/',
           title: 'Facebook',
+          status: 'running' as const,
           loading: false,
           canGoBack: true,
           canGoForward: false,
@@ -112,8 +121,9 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    const main = screen.getByRole('main')
-    expect(await within(main).findByRole('tab', { name: 'acc1' })).toBeTruthy()
+    const main = await screen.findByRole('main')
+    const tabs = await screen.findByRole('tablist', { name: 'Tab đang mở' })
+    expect(within(tabs).getByRole('tab', { name: '10 (acc1) - u1' })).toBeTruthy()
     expect(screen.queryByText('Chọn một tài khoản ở thanh bên để mở.')).toBeNull()
     expect(within(main).getByTestId('tab-area')).toBeTruthy()
 
@@ -125,7 +135,7 @@ describe('App', () => {
     await user.clear(input)
     await user.type(input, 'muse.ai{Enter}')
     expect(window.api.navigateTab).toHaveBeenCalledWith(10, 'muse.ai')
-    await user.click(within(main).getByRole('button', { name: 'Đóng tab acc1' }))
+    await user.click(within(tabs).getByRole('button', { name: 'Đóng tab 10 (acc1) - u1' }))
     expect(window.api.closeTab).toHaveBeenCalledWith(10)
   })
 
@@ -138,6 +148,7 @@ describe('App', () => {
           id: 10,
           url: 'https://x/',
           title: 'x',
+          status: 'running' as const,
           loading: false,
           canGoBack: false,
           canGoForward: false,
@@ -166,6 +177,7 @@ describe('App', () => {
           id: 10,
           url: 'https://x/',
           title: 'x',
+          status: 'running' as const,
           loading: false,
           canGoBack: false,
           canGoForward: false,
@@ -182,10 +194,11 @@ describe('App', () => {
       </I18nextProvider>,
     )
     await screen.findByTestId('tab-area')
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
     await user.click(screen.getByRole('button', { name: 'Đo RAM' }))
-    const main = screen.getByRole('main')
+    const main = await screen.findByRole('dialog', { name: 'Cài đặt' })
     expect(within(main).getByRole('heading', { name: 'Đo RAM' })).toBeTruthy()
-    expect(screen.queryByTestId('tab-area')).toBeNull()
+    // Trang web ẩn khi hộp Cài đặt mở để không che hộp.
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
 
     await user.click(within(main).getByRole('button', { name: 'Mở 10 tab thử' }))
@@ -193,8 +206,9 @@ describe('App', () => {
     await user.click(within(main).getByRole('button', { name: 'Xuất CSV' }))
     expect(window.api.exportMetricsCsv).toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: 'Quay lại tab' }))
-    expect(await screen.findByTestId('tab-area')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
+    expect(window.api.setTabArea).toHaveBeenLastCalledWith(expect.objectContaining({ x: 0 }))
   })
 
   it('opens the MCP screen and goes back to tabs', async () => {
@@ -206,6 +220,7 @@ describe('App', () => {
           id: 10,
           url: 'https://x/',
           title: 'x',
+          status: 'running' as const,
           loading: false,
           canGoBack: false,
           canGoForward: false,
@@ -221,12 +236,130 @@ describe('App', () => {
       </I18nextProvider>,
     )
     await screen.findByTestId('tab-area')
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
     await user.click(screen.getByRole('button', { name: 'MCP cho AI' }))
-    const main = screen.getByRole('main')
+    const main = await screen.findByRole('dialog', { name: 'Cài đặt' })
     expect(main.querySelector('.mcp-screen')).toBeTruthy()
-    expect(screen.queryByTestId('tab-area')).toBeNull()
+    // Trang web ẩn khi hộp Cài đặt mở để không che hộp.
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
-    await user.click(screen.getByRole('button', { name: 'Quay lại tab' }))
-    expect(await screen.findByTestId('tab-area')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
+    expect(window.api.setTabArea).toHaveBeenLastCalledWith(expect.objectContaining({ x: 0 }))
+  })
+
+  it('shows the PIN lock screen while PIN-locked and opens with the PIN', async () => {
+    window.api = createMockApi({
+      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'pin', pinSet: true })),
+      unlockWithPin: vi.fn().mockResolvedValue(vaultStatus()),
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'App đang khóa tạm' })).toBeTruthy()
+    expect(window.api.listAccounts).not.toHaveBeenCalled()
+    await user.type(screen.getByLabelText('PIN 6 số'), '123456{Enter}')
+    expect(window.api.unlockWithPin).toHaveBeenCalledWith('123456')
+    expect(await screen.findByRole('button', { name: 'Cài đặt' })).toBeTruthy()
+  })
+
+  it('shows only the lock screen while locked and loads no data', async () => {
+    let push: (s: VaultStatus) => void = () => undefined
+    window.api = createMockApi({
+      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'locked' })),
+      onVaultStatus: vi.fn((listener: (s: VaultStatus) => void) => {
+        push = listener
+        return () => undefined
+      }),
+      unlockVault: vi.fn().mockResolvedValue(vaultStatus({ state: 'unlocked' })),
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
+    expect(window.api.listAccounts).not.toHaveBeenCalled()
+    expect(window.api.listTabs).not.toHaveBeenCalled()
+    await user.type(screen.getByLabelText('Mật khẩu chính'), 'mat-khau-chinh{Enter}')
+    expect(window.api.unlockVault).toHaveBeenCalledWith('mat-khau-chinh')
+    expect(await screen.findByRole('button', { name: 'Cài đặt' })).toBeTruthy()
+    expect(window.api.listAccounts).toHaveBeenCalled()
+    // Tự khóa (main báo) thì quay lại màn khóa.
+    act(() => push(vaultStatus({ state: 'locked' })))
+    expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
+  })
+
+  it('closes the settings dialog with Esc or a click on the backdrop', async () => {
+    window.api = createMockApi()
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
+    const dialog = screen.getByRole('dialog', { name: 'Cài đặt' })
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
+    fireEvent.click(screen.getByRole('dialog', { name: 'Cài đặt' }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
+    fireEvent.click(screen.getByRole('heading', { name: 'Chung' }))
+    expect(screen.getByRole('dialog', { name: 'Cài đặt' })).toBeTruthy()
+  })
+
+  it('locks from the sidebar and opens the security screen', async () => {
+    window.api = createMockApi()
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
+    await user.click(screen.getByRole('button', { name: 'Bảo mật' }))
+    expect(await screen.findByRole('heading', { name: 'Bảo mật' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Khóa app' }))
+    expect(window.api.lockVault).toHaveBeenCalled()
+    expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
+  })
+
+  it('opens quick search with Ctrl+K, the sidebar button, or a shortcut from the page', async () => {
+    let shortcut: (name: 'palette') => void = () => undefined
+    window.api = createMockApi({
+      onShortcut: vi.fn((listener: (name: 'palette') => void) => {
+        shortcut = listener
+        return () => undefined
+      }),
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    await screen.findByRole('button', { name: 'Cài đặt' })
+    await user.keyboard('{Control>}k{/Control}')
+    expect(screen.getByRole('dialog', { name: 'Tìm nhanh' })).toBeTruthy()
+    await user.click(screen.getByRole('option', { name: 'Bảo mật' }))
+    expect(screen.queryByRole('dialog', { name: 'Tìm nhanh' })).toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Bảo mật' })).toBeTruthy()
+
+    act(() => shortcut('palette'))
+    expect(screen.getByRole('dialog', { name: 'Tìm nhanh' })).toBeTruthy()
   })
 })

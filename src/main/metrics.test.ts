@@ -32,6 +32,8 @@ describe('buildSample', () => {
       appMemoryKB: 350_000,
       freeSystemKB: 4_000_000,
       totalSystemKB: 16_000_000,
+      ramCapKB: 0,
+      rotating: false,
     })
   })
 })
@@ -56,6 +58,8 @@ describe('toCsv', () => {
     time: now.toISOString(),
     tabCount: tabs.length,
     tabs,
+    ramCapKB: 0,
+    rotating: false,
     appMemoryKB: 512_000,
     freeSystemKB: 1_048_576,
     totalSystemKB: 8_388_608,
@@ -114,6 +118,8 @@ function toSample(i: number): MetricsSample {
     time: now.toISOString(),
     tabCount: i,
     tabs: [],
+    ramCapKB: 0,
+    rotating: false,
     appMemoryKB: 0,
     freeSystemKB: 0,
     totalSystemKB: 0,

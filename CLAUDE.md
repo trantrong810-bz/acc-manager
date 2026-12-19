@@ -1,4 +1,4 @@
-# CLAUDE.md — hướng dẫn tiếp tục dự án acc-manager
+# CLAUDE.md — hướng dẫn tiếp tục dự án tabby
 
 Đọc file này trước khi làm bất cứ việc gì trong repo.
 
@@ -7,26 +7,29 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 
 ## Trạng thái hiện tại
 - 2026-12-18: chủ dự án đã cho bắt đầu **giai đoạn 1**. Đang làm theo các đợt trong `docs/plans/gd1-dot-N.md` (xem bảng đợt ở `docs/chien-luoc-ai.md` mục 3).
-- 2026-12-18 (đợt 9): code giai đoạn 1 đã đủ (đợt 1–8, R1–R3; bản 0.4.0 trên GitHub Releases). Chờ chủ dự án thử theo `docs/huong-dan-thu-gd1.md` và gửi số đo RAM. Chưa bắt đầu giai đoạn 2.
+- 2026-12-18 (đợt 9): code giai đoạn 1 đã đủ (đợt 1–8, R1–R3; bản 0.4.1 trên GitHub Releases). Chờ chủ dự án thử theo `docs/huong-dan-thu-gd1.md` và gửi số đo RAM.
+- 2026-12-18: chủ dự án cho bắt đầu **giai đoạn 2** (`docs/giai-doan-2.md`, đợt trong `docs/plans/gd2-dot-N.md`). Đợt 1: mật khẩu chính và kho mã hóa (0.5.0). Đợt 2: khóa tạm bằng PIN. Làm mới giao diện Than chì (UI-1…UI-5). Đợt 3: thùng rác, chọn nhiều, kéo thả, lọc theo ghi chú/nhãn, danh sách 1000 tài khoản (0.12.0). Đợt 4: ngủ/đóng tab, trần RAM, luôn chạy, luân phiên (0.13.0). Đợt 5 (lưới 4–9 ô) hoãn, xem xét sau (`docs/to-do.md`). Đợt 6: chỉ phần tải file (0.14.0); thông báo Windows, số tin chưa đọc, hỏi quyền hoãn (`docs/to-do.md`). Đợt 7: nhật ký MCP giữ 90 ngày, hướng dẫn thử `docs/huong-dan-thu-gd2.md`, rà soát `docs/ra-soat-gd2.md` (0.14.1). Code giai đoạn 2 xong; chờ chủ dự án thử, gửi số đo RAM, dùng thật 1 tuần.
 
 ## Lệnh kiểm tra chuẩn
 `npm run lint && npm run typecheck && npm test && npm run build` — phải xanh trước mỗi commit và trước khi báo xong.
 
 ## File chỉ Claude được sửa
 DeepSeek hay agent khác **không được sửa** các file này; cần thay đổi thì ghi vào báo cáo để Claude làm:
-`src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`.
+`src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`, `src/main/mcp/controller.ts` (token), `src/main/vault.ts`, `src/main/secrets.ts`, `src/main/security.ts`, `src/main/clipboard.ts`, `src/main/totp.ts`.
 
 ## Đọc gì
 1. `docs/quyet-dinh.md` — quyết định đã chốt. Đây là nguồn đúng nhất; nếu khác với ke-hoach.md thì theo file này.
 2. `docs/ke-hoach.md` — kế hoạch chi tiết.
 3. `docs/yeu-cau-goc.md` — lời của chủ dự án.
-4. `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM. Hướng dẫn chủ dự án thử: `docs/huong-dan-thu-gd1.md`; kết quả rà soát cuối giai đoạn 1: `docs/ra-soat-gd1.md`.
+4. `docs/giai-doan-2.md` — kế hoạch giai đoạn 2 (đang làm). `docs/giai-doan-1.md` — kế hoạch chi tiết giai đoạn 1 (bản mẫu): tiêu chí hoàn thành, phạm vi, dữ liệu, việc theo ngày, cách đo RAM. Hướng dẫn chủ dự án thử: `docs/huong-dan-thu-gd1.md`, `docs/huong-dan-thu-gd2.md`; kết quả rà soát cuối: `docs/ra-soat-gd1.md`, `docs/ra-soat-gd2.md`.
 5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang áp dụng).
 6. `docs/quy-dinh-git.md` — quy định nhánh, commit, PR. Bắt buộc theo.
-7. `docs/conventions/release-conventions.md` — version, changelog, release note, phát hành. Bắt buộc theo; prompt ChatGPT cho mục `## User` của fragment ở `docs/prompts/fragment-user-chatgpt.md`.
+7. `docs/to-do.md` — việc chờ làm theo ưu tiên (đọc trước khi chọn việc tiếp theo).
+8. `.claude/skills/tabby-ui/SKILL.md` và `DESIGN.md` — skill giao diện và design system "Than chì": đọc trước khi sửa `src/renderer/` (token, mẫu component, chữ, trợ năng, tự chụp ảnh kiểm tra).
+9. `docs/conventions/release-conventions.md` — version, changelog, release note, phát hành. Bắt buộc theo; prompt ChatGPT cho mục `## User` của fragment ở `docs/prompts/fragment-user-chatgpt.md`.
 
 ## Tóm tắt kỹ thuật đã chốt
-- **Electron** (React + Node.js), đóng gói `.exe` bằng electron-builder, tự cập nhật.
+- **Electron** (React + Node.js), đóng gói `.exe` và `.msi` bằng electron-builder, tự cập nhật. Thư viện chạy lúc runtime khai báo ở `devDependencies` (được gói vào `out/`), không thêm vào `dependencies`.
 - Mỗi tài khoản = một `WebContentsView` với partition riêng `persist:<accountId>`; popup/OAuth ép mở trong cùng partition.
 - SQLite (`node:sqlite` có sẵn trong Electron) cho dữ liệu quản lý; mật khẩu/2FA mã hóa AES-256-GCM, khóa từ mã PIN 6 số bằng Argon2id.
 - Tab ngủ sau X phút (mặc định 20, tối đa 3 tháng), đóng sau Y phút (mặc định 60, luôn > X) hoặc khi vượt trần RAM; chế độ luân phiên trên máy 8 GB.
@@ -43,8 +46,8 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để 
 - Trao đổi với chủ dự án bằng **tiếng Việt**.
 - **Trước khi bắt đầu mỗi đợt (khoảng 1 ngày việc)**: báo chủ dự án ngắn gọn sẽ làm gì, chờ chủ dự án xác nhận rồi mới làm. Trong đợt thì tự làm, không bắt chủ dự án thao tác.
 - Ghi mọi quyết định mới vào `docs/quyet-dinh.md` (kèm ngày) và cập nhật `docs/ke-hoach.md` cho khớp, rồi commit.
-- Thư mục làm việc trên máy chủ dự án: `D:\dev\acc-manager`.
-- **Mọi tài liệu phải nằm trong repo này** (đồng bộ với `D:\dev\acc-manager`), để chủ dự án tiếp tục được bằng bất kỳ tài khoản Claude nào. Không để tài liệu chỉ ở nơi khác.
+- Thư mục làm việc trên máy chủ dự án: `D:\dev\tabby`.
+- **Mọi tài liệu phải nằm trong repo này** (đồng bộ với `D:\dev\tabby`), để chủ dự án tiếp tục được bằng bất kỳ tài khoản Claude nào. Không để tài liệu chỉ ở nơi khác.
 - Git theo `docs/quy-dinh-git.md`.
 
 ## Phát hành (bắt buộc cho mọi PR)
@@ -52,4 +55,4 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để 
 - Không sửa tay `version`, `CHANGELOG.md`, `RELEASE_NOTES.md`.
 - Sau commit release **không thêm commit nào**, trừ khi `git revert` commit release rồi chạy lại release.
 - Merge PR bằng **merge commit** (không squash, không rebase).
-- Không bao giờ commit `.env` hay khóa API (`DEEPSEEK_API_KEY` nằm trong `D:\dev\acc-manager\.env`, đã có trong `.gitignore`).
+- Không bao giờ commit `.env` hay khóa API (`DEEPSEEK_API_KEY` nằm trong `D:\dev\tabby\.env`, đã có trong `.gitignore`).

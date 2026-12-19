@@ -9,7 +9,7 @@ export function createMainWindowOptions(preloadPath: string): BrowserWindowConst
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    title: 'AccManager',
+    title: 'Tabby',
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,

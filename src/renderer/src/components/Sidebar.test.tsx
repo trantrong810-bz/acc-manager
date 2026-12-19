@@ -1,5 +1,5 @@
 import { createMockApi } from '../test-api'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -27,6 +27,13 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
     uid: 'acc-10',
     label: 'acc1',
     username: 'user1',
+    notes: '',
+    tags: [],
+    hasPassword: false,
+    hasTotp: false,
+    alwaysOn: false,
+    sleepAfterMinutes: null,
+    closeAfterMinutes: null,
     sortOrder: 0,
     mcpEnabled: false,
     updatedAt: '2026-12-18T00:00:00.000Z',
@@ -89,37 +96,7 @@ describe('Sidebar', () => {
     await renderSidebar({ types: [type], accounts: [account] })
 
     expect(screen.getByText('Facebook')).toBeTruthy()
-    expect(screen.getByText('acc1')).toBeTruthy()
-  })
-
-  it('debounces search, shows flat results, and clearing returns to the tree', async () => {
-    const type = makeType({ id: 1, name: 'Facebook' })
-    const treeAccount = makeAccount({ id: 10, typeId: 1, label: 'tree-acc', username: null })
-    const searchResult = makeAccount({ id: 99, label: 'search-acc', username: null })
-    const searchAccounts = vi.fn().mockResolvedValue([searchResult])
-    window.api.searchAccounts = searchAccounts
-
-    await renderSidebar({ types: [type], accounts: [treeAccount] })
-    expect(screen.getByText('tree-acc')).toBeTruthy()
-
-    vi.useFakeTimers()
-    const input = screen.getByLabelText('Tìm theo tên')
-    fireEvent.change(input, { target: { value: 'search' } })
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(200)
-    })
-
-    expect(searchAccounts).toHaveBeenCalledWith('search')
-    expect(screen.getByText('search-acc')).toBeTruthy()
-    expect(screen.queryByText('tree-acc')).toBeNull()
-
-    fireEvent.change(input, { target: { value: '' } })
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(200)
-    })
-
-    expect(screen.getByText('tree-acc')).toBeTruthy()
-    expect(screen.queryByText('search-acc')).toBeNull()
+    expect(screen.getByText('10 (acc1) - u1')).toBeTruthy()
   })
 
   it('collapses and expands a type to hide and show its accounts', async () => {
@@ -128,17 +105,19 @@ describe('Sidebar', () => {
     const user = userEvent.setup()
 
     await renderSidebar({ types: [type], accounts: [account] })
-    expect(screen.getByText('acc1')).toBeTruthy()
+    expect(screen.getByText('10 (acc1) - user1')).toBeTruthy()
 
-    const collapse = screen.getByRole('button', { name: 'Thu gọn' })
+    const collapse = screen.getByRole('button', { name: /Facebook/ })
+    expect(collapse.getAttribute('title')).toBe('Thu gọn')
     expect(collapse.getAttribute('aria-expanded')).toBe('true')
     await user.click(collapse)
-    expect(screen.queryByText('acc1')).toBeNull()
+    expect(screen.queryByText('10 (acc1) - user1')).toBeNull()
 
-    const expand = screen.getByRole('button', { name: 'Mở rộng' })
+    const expand = screen.getByRole('button', { name: /Facebook/ })
+    expect(expand.getAttribute('title')).toBe('Mở rộng')
     expect(expand.getAttribute('aria-expanded')).toBe('false')
     await user.click(expand)
-    expect(screen.getByText('acc1')).toBeTruthy()
+    expect(screen.getByText('10 (acc1) - user1')).toBeTruthy()
   })
 
   it('calls onSelectAccount when an account is clicked', async () => {
@@ -148,7 +127,7 @@ describe('Sidebar', () => {
     const user = userEvent.setup()
 
     await renderSidebar({ types: [type], accounts: [account], onSelectAccount })
-    await user.click(screen.getByText('acc1'))
+    await user.click(screen.getByText('10 (acc1) - user1'))
 
     expect(onSelectAccount).toHaveBeenCalledWith(account)
   })

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { IPC } from '../shared/ipc-contract'
+import { IPC, LockedError } from '../shared/ipc-contract'
 import { registerIpc } from './ipc'
+import { ValidationError } from '../shared/validation'
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown
 
@@ -18,7 +19,18 @@ function setup() {
     removeAccount: vi.fn(),
     setAccountTypeMcp: vi.fn(),
     setAccountMcp: vi.fn(),
+    setAccountLifecycle: vi.fn((id: number) => ({ id, alwaysOn: true }) as never),
+    removeAccounts: vi.fn(() => 2),
+    listTrash: vi.fn(() => ({ types: [], accounts: [] })),
+    restoreAccounts: vi.fn(() => 1),
+    restoreAccountType: vi.fn(),
+    purgeAccounts: vi.fn(() => ['uid-a', 'uid-b']),
+    purgeAccountType: vi.fn(() => ['uid-c']),
+    emptyTrash: vi.fn(() => []),
+    reorderAccounts: vi.fn(),
+    reorderAccountTypes: vi.fn(),
   }
+  const partitions = { clear: vi.fn(() => Promise.resolve()) }
   const tabs = {
     snapshot: vi.fn(() => ({ tabs: [], activeId: null })),
     open: vi.fn(),
@@ -47,6 +59,44 @@ function setup() {
     whatsNew: vi.fn(() => null),
     dismissWhatsNew: vi.fn(),
   }
+  const unlocked = { value: true }
+  const security = {
+    status: vi.fn(() => ({ state: 'unlocked', retryAfterMs: 0, autoLockMinutes: 15 })),
+    isUnlocked: vi.fn(() => unlocked.value),
+    setup: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    unlock: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    lock: vi.fn(() => ({ state: 'locked' })),
+    changePassword: vi.fn(() => Promise.resolve(true)),
+    setAutoLockMinutes: vi.fn(() => ({ autoLockMinutes: 5 })),
+    unlockWithPin: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    unlockWithUsernames: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    setPin: vi.fn(() => Promise.resolve(true)),
+    clearPin: vi.fn(() => Promise.resolve(true)),
+    setUsernameUnlock: vi.fn(() => ({ usernameUnlock: false })),
+    setSecrets: vi.fn(() => ({ id: 1 })),
+    copy: vi.fn(() => Promise.resolve()),
+    totp: vi.fn(() => ({ code: '123456', secondsLeft: 10 })),
+  }
+  const lifecycle = {
+    get: vi.fn(() => ({
+      sleepAfterMinutes: 20,
+      closeAfterMinutes: 60,
+      ramCapPercent: 50,
+      rotationMinutes: 5,
+    })),
+    set: vi.fn((s: unknown) => s as never),
+    accountChanged: vi.fn(),
+  }
+  const downloads = {
+    list: vi.fn(() => []),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    cancel: vi.fn(),
+    open: vi.fn(() => Promise.resolve()),
+    showInFolder: vi.fn(),
+    remove: vi.fn(),
+    clearFinished: vi.fn(() => 2),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -55,10 +105,27 @@ function setup() {
     metrics,
     mcp,
     updates,
+    security as never,
+    partitions,
+    lifecycle,
+    downloads,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
-  return { handlers, repo, tabs, metrics, mcp, updates, call }
+  return {
+    handlers,
+    repo,
+    tabs,
+    metrics,
+    mcp,
+    updates,
+    security,
+    unlocked,
+    partitions,
+    lifecycle,
+    downloads,
+    call,
+  }
 }
 
 describe('registerIpc', () => {
@@ -196,5 +263,178 @@ describe('update channels', () => {
     expect(updates.dismissWhatsNew).toHaveBeenCalledOnce()
     expect(() => call(IPC.updatesInstall, 'https://evil.example')).toThrow(/untrusted/)
     expect(updates.install).toHaveBeenCalledOnce()
+  })
+
+  it('refuse every data channel while locked, but allow unlocking and updates', async () => {
+    const { call, repo, tabs, security, unlocked } = setup()
+    unlocked.value = false
+    expect(() => call(IPC.accountsList, 'app://ok')).toThrow(/locked/)
+    expect(() => call(IPC.tabsOpen, 'app://ok', 11)).toThrow(/locked/)
+    expect(() => call(IPC.mcpStatus, 'app://ok')).toThrow(/locked/)
+    expect(() => call(IPC.accountsCopy, 'app://ok', 1, 'password')).toThrow(/locked/)
+    expect(() => call(IPC.vaultChangePassword, 'app://ok', 'a', 'bbbbbbbb')).toThrow(/locked/)
+    expect(repo.listAccounts).not.toHaveBeenCalled()
+    expect(tabs.open).not.toHaveBeenCalled()
+    await call(IPC.vaultUnlock, 'app://ok', 'secret')
+    expect(security.unlock).toHaveBeenCalledWith('secret')
+    call(IPC.vaultStatus, 'app://ok')
+    call(IPC.updatesState, 'app://ok')
+    // Vẫn kiểm tra người gửi trước.
+    expect(() => call(IPC.vaultUnlock, 'https://evil.example', 'x')).toThrow(/untrusted/)
+    // Khóa PIN: mở bằng PIN hoặc 3 tên được; đặt PIN và bật/tắt đường 3 tên thì không.
+    await call(IPC.vaultUnlockPin, 'app://ok', '123456')
+    expect(security.unlockWithPin).toHaveBeenCalledWith('123456')
+    await call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b', 'c'])
+    expect(security.unlockWithUsernames).toHaveBeenCalledWith(['a', 'b', 'c'])
+    expect(() => call(IPC.vaultSetPin, 'app://ok', 'mat-khau', '123456')).toThrow(/locked/)
+    expect(() => call(IPC.vaultClearPin, 'app://ok', 'mat-khau')).toThrow(/locked/)
+    expect(() => call(IPC.vaultSetUsernameUnlock, 'app://ok', false)).toThrow(/locked/)
+    expect(security.setPin).not.toHaveBeenCalled()
+  })
+
+  it('validate PIN, names and switches before reaching security', () => {
+    const { call, security } = setup()
+    for (const bad of ['12345', '1234567', 'abcdef', 123456, ' 123456', '12 456'])
+      expect(() => call(IPC.vaultUnlockPin, 'app://ok', bad)).toThrow()
+    expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b'])).toThrow()
+    expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b', 'c', 'd'])).toThrow()
+    expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', ['a', 'b', 1])).toThrow()
+    expect(() => call(IPC.vaultUnlockUsernames, 'app://ok', 'a,b,c')).toThrow()
+    expect(() => call(IPC.vaultSetPin, 'app://ok', 'mat-khau', '12ab56')).toThrow()
+    expect(() => call(IPC.vaultSetPin, 'app://ok', 'x'.repeat(2000), '123456')).toThrow()
+    expect(() => call(IPC.vaultClearPin, 'app://ok', 42)).toThrow()
+    expect(() => call(IPC.vaultSetUsernameUnlock, 'app://ok', 'no')).toThrow()
+    expect(security.unlockWithPin).not.toHaveBeenCalled()
+    expect(security.unlockWithUsernames).not.toHaveBeenCalled()
+    expect(security.setPin).not.toHaveBeenCalled()
+    expect(security.clearPin).not.toHaveBeenCalled()
+    expect(security.setUsernameUnlock).not.toHaveBeenCalled()
+
+    call(IPC.vaultSetPin, 'app://ok', 'mat-khau', '000123')
+    expect(security.setPin).toHaveBeenCalledWith('mat-khau', '000123')
+    call(IPC.vaultClearPin, 'app://ok', 'mat-khau')
+    expect(security.clearPin).toHaveBeenCalledWith('mat-khau')
+    call(IPC.vaultSetUsernameUnlock, 'app://ok', false)
+    expect(security.setUsernameUnlock).toHaveBeenCalledWith(false)
+  })
+
+  it('validate vault and secret input before reaching security', () => {
+    const { call, security } = setup()
+    expect(() => call(IPC.vaultSetup, 'app://ok', 'mat-khau-dai')).toThrow(/6 digits/)
+    expect(() => call(IPC.vaultSetup, 'app://ok', 123)).toThrow()
+    expect(() => call(IPC.vaultUnlock, 'app://ok', 'x'.repeat(2000))).toThrow(/too long/)
+    expect(() => call(IPC.vaultChangePassword, 'app://ok', 'old', 'short')).toThrow(/newPassword/)
+    expect(() => call(IPC.vaultSetAutoLock, 'app://ok', -1)).toThrow()
+    expect(() => call(IPC.vaultSetAutoLock, 'app://ok', 1.5)).toThrow()
+    expect(() => call(IPC.accountsSetSecrets, 'app://ok', 1, { uid: 'x' })).toThrow(/unknown key/)
+    expect(() => call(IPC.accountsSetSecrets, 'app://ok', 1, { totpSecret: 'abc' })).toThrow()
+    expect(() => call(IPC.accountsCopy, 'app://ok', 1, 'cookie')).toThrow()
+    expect(() => call(IPC.accountsTotp, 'app://ok', 0)).toThrow()
+    expect(security.setup).not.toHaveBeenCalled()
+    expect(security.setSecrets).not.toHaveBeenCalled()
+    expect(security.copy).not.toHaveBeenCalled()
+
+    call(IPC.vaultSetup, 'app://ok', '013579')
+    expect(security.setup).toHaveBeenCalledWith('013579')
+    call(IPC.accountsSetSecrets, 'app://ok', 3, {
+      password: 'p@ss',
+      totpSecret: 'jbsw y3dp ehpk 3pxp',
+    })
+    expect(security.setSecrets).toHaveBeenCalledWith(3, {
+      password: 'p@ss',
+      totpSecret: 'JBSWY3DPEHPK3PXP',
+    })
+    call(IPC.accountsCopy, 'app://ok', 3, 'totp')
+    expect(security.copy).toHaveBeenCalledWith(3, 'totp')
+    call(IPC.vaultSetAutoLock, 'app://ok', 0)
+    expect(security.setAutoLockMinutes).toHaveBeenCalledWith(0)
+  })
+
+  it('moves many accounts to the trash and closes their tabs', () => {
+    const { call, repo, tabs } = setup()
+    expect(call(IPC.accountsRemoveMany, 'app://ok', [3, 4])).toBe(2)
+    expect(repo.removeAccounts).toHaveBeenCalledWith([3, 4])
+    expect(tabs.closeMany).toHaveBeenCalledWith([3, 4])
+    expect(() => call(IPC.accountsRemoveMany, 'app://ok', [])).toThrow(/ids/)
+    expect(() => call(IPC.accountsRemoveMany, 'app://ok', [3, 3])).toThrow(/ids/)
+    expect(() => call(IPC.accountsRemoveMany, 'app://ok', 'x')).toThrow(/ids/)
+  })
+
+  it('purges accounts, wipes their site data and returns only a count', async () => {
+    const { call, repo, partitions } = setup()
+    await expect(call(IPC.accountsPurge, 'app://ok', [1, 2])).resolves.toBe(2)
+    expect(repo.purgeAccounts).toHaveBeenCalledWith([1, 2])
+    expect(partitions.clear).toHaveBeenCalledWith(['uid-a', 'uid-b'])
+    await expect(call(IPC.accountTypesPurge, 'app://ok', 9)).resolves.toBe(1)
+    expect(partitions.clear).toHaveBeenLastCalledWith(['uid-c'])
+    await expect(call(IPC.trashEmpty, 'app://ok')).resolves.toBe(0)
+  })
+
+  it('validates reorder and restore input', () => {
+    const { call, repo } = setup()
+    call(IPC.accountsReorder, 'app://ok', 5, [2, 1])
+    expect(repo.reorderAccounts).toHaveBeenCalledWith(5, [2, 1])
+    call(IPC.accountTypesReorder, 'app://ok', [7, 6])
+    expect(repo.reorderAccountTypes).toHaveBeenCalledWith([7, 6])
+    expect(() => call(IPC.accountsReorder, 'app://ok', 'x', [1])).toThrow(/typeId/)
+    expect(call(IPC.accountsRestore, 'app://ok', [4])).toBe(1)
+    expect(() => call(IPC.accountTypesRestore, 'app://ok', -1)).toThrow(/id/)
+  })
+
+  it('blocks trash channels while locked', () => {
+    const { call, repo, unlocked } = setup()
+    unlocked.value = false
+    expect(() => call(IPC.trashList, 'app://ok')).toThrow(/locked/)
+    expect(() => call(IPC.accountsPurge, 'app://ok', [1])).toThrow(/locked/)
+    expect(repo.purgeAccounts).not.toHaveBeenCalled()
+  })
+})
+
+describe('tab lifecycle channels', () => {
+  it('validate settings and per-account patches, and open newly pinned accounts', () => {
+    const { call, lifecycle, repo } = setup()
+    const ok = {
+      sleepAfterMinutes: 20,
+      closeAfterMinutes: 60,
+      ramCapPercent: 50,
+      rotationMinutes: 5,
+    }
+    expect(call(IPC.tabsLifecycleGet, 'app://ok')).toEqual(ok)
+    call(IPC.tabsLifecycleSet, 'app://ok', ok)
+    expect(lifecycle.set).toHaveBeenCalledWith(ok)
+    expect(() => call(IPC.tabsLifecycleSet, 'app://ok', { ...ok, closeAfterMinutes: 10 })).toThrow(
+      ValidationError,
+    )
+    expect(() => call(IPC.accountsSetLifecycle, 'app://ok', 1, { alwaysOn: 1 })).toThrow(
+      ValidationError,
+    )
+    call(IPC.accountsSetLifecycle, 'app://ok', 3, { alwaysOn: true })
+    expect(repo.setAccountLifecycle).toHaveBeenCalledWith(3, { alwaysOn: true })
+    expect(lifecycle.accountChanged).toHaveBeenCalledWith({ id: 3, alwaysOn: true })
+    expect(() => call(IPC.tabsLifecycleGet, 'https://evil/')).toThrow()
+  })
+})
+
+describe('download channels', () => {
+  it('validates ids and the confirm flag', async () => {
+    const { call, downloads } = setup()
+    expect(call(IPC.downloadsList, 'app://ok')).toEqual([])
+    call(IPC.downloadsPause, 'app://ok', 3)
+    call(IPC.downloadsResume, 'app://ok', 3)
+    call(IPC.downloadsCancel, 'app://ok', 3)
+    call(IPC.downloadsShowInFolder, 'app://ok', 3)
+    call(IPC.downloadsRemove, 'app://ok', 3)
+    expect(call(IPC.downloadsClear, 'app://ok')).toBe(2)
+    await call(IPC.downloadsOpen, 'app://ok', 3, true)
+    expect(downloads.open).toHaveBeenCalledWith(3, true)
+    expect(downloads.pause).toHaveBeenCalledWith(3)
+    expect(() => call(IPC.downloadsOpen, 'app://ok', 3, 'yes')).toThrow(ValidationError)
+    expect(() => call(IPC.downloadsRemove, 'app://ok', -1)).toThrow(ValidationError)
+  })
+
+  it('is blocked while locked', () => {
+    const { call, unlocked } = setup()
+    unlocked.value = false
+    expect(() => call(IPC.downloadsList, 'app://ok')).toThrow(LockedError)
   })
 })

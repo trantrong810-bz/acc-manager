@@ -1,26 +1,52 @@
-import { app, BrowserWindow, dialog, ipcMain, session, WebContentsView } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  powerMonitor,
+  session,
+  shell,
+  WebContentsView,
+} from 'electron'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import electronUpdater from 'electron-updater'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { freemem, totalmem } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
 import { IPC_EVENTS } from '../shared/ipc-contract'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
-import { cleanUserAgent, setupAccountSession } from './partitions'
+import {
+  cleanUserAgent,
+  createPartitionCleaner,
+  orphanPartitionDirs,
+  partitionFor,
+  setupAccountSession,
+} from './partitions'
 import { createRepository } from './repository'
+import { ClipboardGuard } from './clipboard'
+import { AccountSecrets } from './secrets'
+import { Security } from './security'
+import { Vault } from './vault'
 import { TabManager } from './tabs'
-import { UpdateController, WhatsNewStore } from './updates'
+import { createFreezer } from './freeze'
+import { DownloadManager } from './downloads'
+import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
+import { isPaletteShortcut } from './shortcuts'
+import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
-import { AuditLog } from './mcp/audit'
+import { AUDIT_PRUNE_INTERVAL_MS, AuditLog } from './mcp/audit'
 import { McpController, Settings } from './mcp/controller'
 import { startMcpHttp } from './mcp/server'
 import { registerTools, type ToolDeps } from './mcp/tools'
 import { isStdioBridge } from './mcp/stdio-bridge'
 import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
 import { createMainWindowOptions, createTabWebPreferences } from './window-options'
+import { accountDisplayName } from '../shared/account-name'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
 const rendererFile = join(import.meta.dirname, '../renderer/index.html')
@@ -53,7 +79,7 @@ function createWindow(): BrowserWindow {
   return win
 }
 
-// `AccManager.exe --mcp-stdio`: chỉ làm cầu nối cho Claude Desktop, không mở cửa sổ.
+// `Tabby.exe --mcp-stdio`: chỉ làm cầu nối cho Claude Desktop, không mở cửa sổ.
 const STDIO_BRIDGE = isStdioBridge(process.argv)
 if (STDIO_BRIDGE) startStdioBridge()
 // Chỉ một app chạy trên một thư mục dữ liệu: hai bản cùng ghi data.db và hồ sơ trình duyệt thì
@@ -69,6 +95,12 @@ void app.whenReady().then(() => {
   const freshInstall = !existsSync(dbPath)
   const db = openDatabase(dbPath)
   const repo = createRepository(db)
+  sweepOrphanPartitions(
+    db
+      .prepare('SELECT uid FROM accounts')
+      .all()
+      .map((row) => String(row.uid)),
+  )
   const appName = app.getName()
   // Mặc định cho mọi trang (kể cả popup): không có "Electron/x" trong user agent.
   app.userAgentFallback = cleanUserAgent(app.userAgentFallback, appName)
@@ -80,6 +112,28 @@ void app.whenReady().then(() => {
     win.show()
     win.focus()
   })
+  // Tải file: mọi tab tự lưu vào Downloads\Tabby\ (chạy từ mã nguồn thì e2e đổi được thư mục).
+  const downloadsDir =
+    !app.isPackaged && process.env['TABBY_E2E_DOWNLOADS_DIR']
+      ? process.env['TABBY_E2E_DOWNLOADS_DIR']
+      : join(app.getPath('downloads'), 'Tabby')
+  const downloads = new DownloadManager({
+    db,
+    dir: () => downloadsDir,
+    ensureDir: (dir) => mkdirSync(dir, { recursive: true }),
+    exists: (path) => existsSync(path),
+    accountOf: (partition) => {
+      const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
+      return account ? { id: account.id, label: accountDisplayName(account) } : null
+    },
+    publish: (list) => {
+      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.downloadsChanged, list)
+    },
+    openPath: (path) => shell.openPath(path),
+    showItemInFolder: (path) => shell.showItemInFolder(path),
+    log: (message, error) => console.error(`[downloads] ${message}`, error ?? ''),
+  })
+  const freezer = createFreezer((message, error) => console.error(`[tabs] ${message}`, error))
   const tabs = new TabManager({
     host: {
       addView: (view) => win.contentView.addChildView(view as WebContentsView),
@@ -89,9 +143,21 @@ void app.whenReady().then(() => {
       },
     },
     createView: (partition) => {
-      setupAccountSession(session.fromPartition(partition), appName)
-      return new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
+      const ses = session.fromPartition(partition)
+      setupAccountSession(ses, appName)
+      downloads.attach(ses, partition)
+      const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
+      // Ctrl+K khi trang web đang giữ bàn phím: mở bảng tìm nhanh của app thay vì gửi cho trang.
+      view.webContents.on('before-input-event', (event, input) => {
+        if (isPaletteShortcut(input) && !win.isDestroyed()) {
+          event.preventDefault()
+          win.webContents.focus()
+          win.webContents.send(IPC_EVENTS.shortcut, 'palette')
+        }
+      })
+      return view
     },
+    setFrozen: (wc, frozen) => void freezer(wc, frozen),
     resolveAccount: (accountId) => {
       const account = repo.listAccounts().find((a) => a.id === accountId)
       if (!account) return null
@@ -101,13 +167,15 @@ void app.whenReady().then(() => {
   })
   const recorder = new MetricsRecorder({
     collect: () => {
-      const labels = new Map(repo.listAccounts().map((a) => [a.id, a.label]))
+      const labels = new Map(repo.listAccounts().map((a) => [a.id, accountDisplayName(a)]))
       return buildSample({
         now: new Date(),
         processes: app.getAppMetrics(),
         tabs: tabs.processes().map((t) => ({ ...t, label: labels.get(t.accountId) ?? '' })),
         freeSystemKB: Math.round(freemem() / 1024),
         totalSystemKB: Math.round(totalmem() / 1024),
+        ramCapKB: lifecycle.capKB(),
+        rotating: lifecycle.rotating(),
       })
     },
     publish: (sample) => {
@@ -119,7 +187,7 @@ void app.whenReady().then(() => {
     exportCsv: async (): Promise<string | null> => {
       const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
       const result = await dialog.showSaveDialog(win, {
-        defaultPath: join(app.getPath('documents'), `acc-manager-ram-${stamp}.csv`),
+        defaultPath: join(app.getPath('documents'), `tabby-ram-${stamp}.csv`),
         filters: [{ name: 'CSV', extensions: ['csv'] }],
       })
       if (result.canceled || !result.filePath) return null
@@ -128,13 +196,23 @@ void app.whenReady().then(() => {
     },
   }
   const audit = new AuditLog(db)
+  // Nhật ký MCP chỉ giữ 90 ngày: dọn lúc mở app và mỗi ngày.
+  const pruneAudit = (): void => {
+    try {
+      audit.prune()
+    } catch (err) {
+      console.error('[mcp] audit prune failed', err)
+    }
+  }
+  pruneAudit()
+  setInterval(pruneAudit, AUDIT_PRUNE_INTERVAL_MS).unref()
   const approvals = new ApprovalQueue(async (message, signal) => {
     if (win.isDestroyed()) return false
     if (win.isMinimized()) win.restore()
     win.focus()
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning',
-      title: 'AccManager – MCP',
+      title: 'Tabby – MCP',
       message,
       detail: 'Không bấm trong 60 giây thì coi như Từ chối.',
       buttons: ['Từ chối', 'Cho phép'],
@@ -172,16 +250,43 @@ void app.whenReady().then(() => {
     },
     metrics: () => recorder.latest(),
     approve: (message) => approvals.request(message),
+    isLocked: () => !security.isUnlocked(),
   }
+  const settings = new Settings(db)
+  // Chỉ khi chạy từ mã nguồn (e2e): rút ngắn "phút", chu kỳ kiểm tra và RAM máy để thử nhanh.
+  const e2e = (name: string): number | undefined => {
+    const v = Number(process.env[name])
+    return !app.isPackaged && Number.isFinite(v) && v > 0 ? v : undefined
+  }
+  const e2eTotalKB = e2e('TABBY_E2E_TOTAL_MB')
+  const lifecycle = new TabLifecycle({
+    tabs,
+    accounts: () => repo.listAccounts(),
+    settings: () => readLifecycleSettings((key) => settings.get(key)),
+    memory: () => {
+      const processes = app.getAppMetrics()
+      return {
+        appMemoryKB: processes.reduce((sum, p) => sum + p.memory.workingSetSize, 0),
+        byPid: new Map(processes.map((p) => [p.pid, p.memory.workingSetSize])),
+      }
+    },
+    totalSystemKB: () =>
+      e2eTotalKB !== undefined ? e2eTotalKB * 1024 : Math.round(totalmem() / 1024),
+    minuteMs: e2e('TABBY_E2E_MINUTE_MS'),
+    tickMs: e2e('TABBY_E2E_TICK_MS'),
+  })
+  const vault = new Vault(settings)
+  const clipboardGuard = new ClipboardGuard(clipboard)
   const mcp = new McpController({
-    settings: new Settings(db),
+    settings,
     bridge: bridgeCommand(),
+    box: vault,
     start: (port, getToken) =>
       startMcpHttp({
         port,
         getToken,
         buildServer: (client) => {
-          const server = new McpServer({ name: 'acc-manager', version: app.getVersion() })
+          const server = new McpServer({ name: 'tabby', version: app.getVersion() })
           registerTools(server, toolDeps, (r) => audit.record(r), client, notifyDataChanged)
           return server
         },
@@ -194,6 +299,28 @@ void app.whenReady().then(() => {
     regenerateToken: () => mcp.regenerateToken(),
     audit: (limit: number) => audit.list(limit),
   }
+  const security = new Security({
+    vault,
+    settings,
+    secrets: new AccountSecrets(db, vault),
+    repo,
+    clipboard: clipboardGuard,
+    idleSeconds: () => powerMonitor.getSystemIdleTime(),
+    publish: (status) => {
+      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.vaultChanged, status)
+    },
+    onUnlocked: async () => {
+      // Tài khoản "luôn chạy" mở sẵn ở nền (đã mở rồi thì thôi).
+      lifecycle.openAlwaysOn()
+      await mcp.unlocked()
+    },
+    // Tab vẫn chạy (nhận tin nhắn), chỉ ẩn trang web; giao diện hiện màn khóa và đặt lại vùng khi mở.
+    onLocked: () => tabs.setArea(null),
+  })
+  security.start()
+  // Khóa Windows (Win+L) hoặc máy ngủ thì khóa app luôn.
+  powerMonitor.on('lock-screen', () => security.lock())
+  powerMonitor.on('suspend', () => security.lock())
   const updates = setupUpdates(win)
   const whatsNew = new WhatsNewStore({
     current: app.getVersion(),
@@ -205,7 +332,7 @@ void app.whenReady().then(() => {
         : join(app.getAppPath(), 'RELEASE_NOTES.md')
       return existsSync(file) ? readFileSync(file, 'utf8') : null
     },
-    settings: new Settings(db),
+    settings,
   })
   registerIpc(
     ipcMain,
@@ -221,20 +348,62 @@ void app.whenReady().then(() => {
       whatsNew: () => whatsNew.pending(),
       dismissWhatsNew: () => whatsNew.dismiss(),
     },
+    security,
+    createPartitionCleaner({
+      fromPartition: (partition) => session.fromPartition(partition),
+      removeDir: (path) => rm(path, { recursive: true, force: true }),
+      log: (message, error) => console.error(`[partitions] ${message}`, error ?? ''),
+    }),
+    {
+      get: () => readLifecycleSettings((key) => settings.get(key)),
+      set: (value) => {
+        writeLifecycleSettings((key, v) => settings.set(key, v), value)
+        return readLifecycleSettings((key) => settings.get(key))
+      },
+      accountChanged: (account) => {
+        if (account.alwaysOn) tabs.ensureRunning(account.id)
+      },
+    },
+    downloads,
   )
-  void mcp.init()
+  // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
+  mcp.init()
   win.webContents.once('did-finish-load', () => recorder.start())
+  lifecycle.start()
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
   win.on('close', () => {
     recorder.stop()
+    lifecycle.stop()
     tabs.closeAll()
   })
   app.on('will-quit', () => {
-    void mcp.stop()
+    security.stop()
+    void clipboardGuard.clearNow().catch(() => undefined)
+    void mcp.shutdown()
     db.close()
   })
 })
+
+/**
+ * Xóa thư mục dữ liệu trang của tài khoản đã xóa vĩnh viễn mà lần trước chưa xóa được
+ * (Windows giữ file khi session còn mở). Chạy trước khi mở bất kỳ tab nào.
+ * Không có tài khoản nào thì bỏ qua, để không xóa nhầm khi file dữ liệu bị mất hay hỏng.
+ */
+function sweepOrphanPartitions(knownUids: string[]): void {
+  if (knownUids.length === 0) return
+  const dir = join(app.getPath('userData'), 'Partitions')
+  if (!existsSync(dir)) return
+  try {
+    for (const name of orphanPartitionDirs(readdirSync(dir), knownUids)) {
+      void rm(join(dir, name), { recursive: true, force: true }).catch((err: unknown) => {
+        console.error('[partitions] sweep failed', err)
+      })
+    }
+  } catch (err) {
+    console.error('[partitions] sweep failed', err)
+  }
+}
 
 /**
  * Nối UpdateController với electron-updater. Chỉ bản cài mới kiểm tra (chạy dev không có app-update.yml).
@@ -261,6 +430,8 @@ function setupUpdates(win: BrowserWindow): UpdateController {
     warn: (m: unknown) => log(String(m)),
     error: (m: unknown) => log(String(m)),
   }
+  const exeDir = dirname(app.getPath('exe'))
+  const msi = isMsiInstall(exeDir, app.getName(), existsSync)
   const updates = new UpdateController({
     check: () => autoUpdater.checkForUpdates(),
     download: () => autoUpdater.downloadUpdate(),
@@ -270,6 +441,11 @@ function setupUpdates(win: BrowserWindow): UpdateController {
       if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.updatesChanged, state)
     },
     log,
+    ...(msi
+      ? {
+          openManualDownload: (version: string) => void shell.openExternal(msiDownloadUrl(version)),
+        }
+      : {}),
   })
   autoUpdater.on('update-available', (info) => updates.onAvailable(info))
   autoUpdater.on('download-progress', (p) => updates.onProgress(p.percent))

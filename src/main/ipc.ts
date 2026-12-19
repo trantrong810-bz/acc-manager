@@ -1,6 +1,6 @@
 // Đăng ký kênh IPC. Kiểm tra người gửi + dữ liệu vào ở đây. CHỈ CLAUDE sửa file này.
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
-import { IPC, type Repository } from '../shared/ipc-contract'
+import { IPC, IPC_WHEN_LOCKED, LockedError, type Repository } from '../shared/ipc-contract'
 import {
   validateAccountPatch,
   validateAccountTypePatch,
@@ -15,8 +15,21 @@ import {
   validateBoolean,
   validatePort,
   validateTestTabCount,
+  validateMasterPassword,
+  validatePasswordAttempt,
+  validateAutoLockMinutes,
+  validateSecretsPatch,
+  validateCopyField,
+  validatePin,
+  validateIdList,
+  validateUsernameAttempt,
+  validateAccountLifecyclePatch,
+  validateTabLifecycleSettings,
 } from '../shared/validation'
+import type { Account, TabLifecycleSettings } from '../shared/types'
+import type { Security } from './security'
 import type { TabManager } from './tabs'
+import type { DownloadManager } from './downloads'
 
 /** Phần TabManager mà IPC dùng. */
 export type TabController = Pick<
@@ -58,6 +71,45 @@ export interface UpdatesController {
   dismissWhatsNew(): void
 }
 
+/** Xóa dữ liệu trang web (cookie, cache…) của tài khoản bị xóa vĩnh viễn (main/partitions.ts). */
+export interface PartitionCleaner {
+  clear(uids: string[]): Promise<void>
+}
+
+/** Cài đặt ngủ/đóng tab (main/lifecycle.ts). */
+export interface LifecycleController {
+  get(): TabLifecycleSettings
+  set(settings: TabLifecycleSettings): TabLifecycleSettings
+  /** Tài khoản vừa đổi ghim/thời gian: ghim thì mở tab ở nền ngay. */
+  accountChanged(account: Account): void
+}
+
+/** Danh sách tải (main/downloads.ts). */
+export type DownloadsController = Pick<
+  DownloadManager,
+  'list' | 'pause' | 'resume' | 'cancel' | 'open' | 'showInFolder' | 'remove' | 'clearFinished'
+>
+
+/** Phần Security (main/security.ts) mà IPC dùng. */
+export type SecurityController = Pick<
+  Security,
+  | 'status'
+  | 'isUnlocked'
+  | 'setup'
+  | 'unlock'
+  | 'lock'
+  | 'changePassword'
+  | 'setAutoLockMinutes'
+  | 'unlockWithPin'
+  | 'unlockWithUsernames'
+  | 'setPin'
+  | 'clearPin'
+  | 'setUsernameUnlock'
+  | 'setSecrets'
+  | 'copy'
+  | 'totp'
+>
+
 export class UntrustedSenderError extends Error {
   override name = 'UntrustedSenderError'
 }
@@ -74,12 +126,18 @@ export function registerIpc(
   metrics: MetricsController,
   mcp: McpSettingsController,
   updates: UpdatesController,
+  security: SecurityController,
+  partitions: PartitionCleaner,
+  lifecycle: LifecycleController,
+  downloads: DownloadsController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
       const url = event.senderFrame?.url
       if (!url || !isTrustedUrl(url))
         throw new UntrustedSenderError(`untrusted sender for ${channel}`)
+      // Khóa: chỉ các kênh mở khóa/cập nhật chạy được (giao diện đang hiện màn khóa).
+      if (!IPC_WHEN_LOCKED.has(channel) && !security.isUnlocked()) throw new LockedError()
       return fn(...args)
     })
   }
@@ -107,6 +165,28 @@ export function registerIpc(
     tabs.close(accountId)
   })
 
+  handle(IPC.accountsRemoveMany, (ids) => {
+    const list = validateIdList(ids)
+    const count = repo.removeAccounts(list)
+    tabs.closeMany(list)
+    return count
+  })
+  handle(IPC.trashList, () => repo.listTrash())
+  handle(IPC.accountsRestore, (ids) => repo.restoreAccounts(validateIdList(ids)))
+  handle(IPC.accountTypesRestore, (id) => repo.restoreAccountType(validateId(id)))
+  // Xóa vĩnh viễn: xóa dòng trong DB (kể cả mật khẩu/2FA đã mã hóa) rồi xóa dữ liệu trang web.
+  const purged = async (uids: string[]): Promise<number> => {
+    await partitions.clear(uids)
+    return uids.length
+  }
+  handle(IPC.accountsPurge, (ids) => purged(repo.purgeAccounts(validateIdList(ids))))
+  handle(IPC.accountTypesPurge, (id) => purged(repo.purgeAccountType(validateId(id))))
+  handle(IPC.trashEmpty, () => purged(repo.emptyTrash()))
+  handle(IPC.accountsReorder, (typeId, ids) =>
+    repo.reorderAccounts(validateId(typeId, 'typeId'), validateIdList(ids)),
+  )
+  handle(IPC.accountTypesReorder, (ids) => repo.reorderAccountTypes(validateIdList(ids)))
+
   handle(IPC.tabsList, () => tabs.snapshot())
   handle(IPC.tabsOpen, (id) => tabs.open(validateId(id)))
   handle(IPC.tabsClose, (id) => tabs.close(validateId(id)))
@@ -116,6 +196,23 @@ export function registerIpc(
   handle(IPC.tabsForward, (id) => tabs.goForward(validateId(id)))
   handle(IPC.tabsReload, (id) => tabs.reload(validateId(id)))
   handle(IPC.tabsSetArea, (rect) => tabs.setArea(validateRect(rect)))
+  handle(IPC.tabsLifecycleGet, () => lifecycle.get())
+  handle(IPC.tabsLifecycleSet, (settings) => lifecycle.set(validateTabLifecycleSettings(settings)))
+  handle(IPC.accountsSetLifecycle, (id, patch) => {
+    const account = repo.setAccountLifecycle(validateId(id), validateAccountLifecyclePatch(patch))
+    lifecycle.accountChanged(account)
+    return account
+  })
+  handle(IPC.downloadsList, () => downloads.list())
+  handle(IPC.downloadsPause, (id) => downloads.pause(validateId(id)))
+  handle(IPC.downloadsResume, (id) => downloads.resume(validateId(id)))
+  handle(IPC.downloadsCancel, (id) => downloads.cancel(validateId(id)))
+  handle(IPC.downloadsOpen, (id, confirmed) =>
+    downloads.open(validateId(id), validateBoolean(confirmed, 'confirmed')),
+  )
+  handle(IPC.downloadsShowInFolder, (id) => downloads.showInFolder(validateId(id)))
+  handle(IPC.downloadsRemove, (id) => downloads.remove(validateId(id)))
+  handle(IPC.downloadsClear, () => downloads.clearFinished())
   handle(IPC.tabsOpenTest, (n) => {
     const count = validateTestTabCount(n)
     const typeOrder = new Map(repo.listAccountTypes().map((t, i) => [t.id, i]))
@@ -147,4 +244,36 @@ export function registerIpc(
   handle(IPC.updatesInstall, () => updates.install())
   handle(IPC.whatsNewGet, () => updates.whatsNew())
   handle(IPC.whatsNewDismiss, () => updates.dismissWhatsNew())
+
+  handle(IPC.vaultStatus, () => security.status())
+  handle(IPC.vaultSetup, (password) => security.setup(validateMasterPassword(password)))
+  handle(IPC.vaultUnlock, (password) => security.unlock(validatePasswordAttempt(password)))
+  handle(IPC.vaultLock, () => security.lock())
+  handle(IPC.vaultChangePassword, (oldPassword, newPassword) =>
+    security.changePassword(
+      validatePasswordAttempt(oldPassword),
+      validateMasterPassword(newPassword, 'newPassword'),
+    ),
+  )
+  handle(IPC.vaultSetAutoLock, (minutes) =>
+    security.setAutoLockMinutes(validateAutoLockMinutes(minutes)),
+  )
+  handle(IPC.vaultUnlockPin, (pin) => security.unlockWithPin(validatePin(pin)))
+  handle(IPC.vaultUnlockUsernames, (names) =>
+    security.unlockWithUsernames(validateUsernameAttempt(names)),
+  )
+  handle(IPC.vaultSetPin, (masterPassword, pin) =>
+    security.setPin(validatePasswordAttempt(masterPassword), validatePin(pin)),
+  )
+  handle(IPC.vaultClearPin, (masterPassword) =>
+    security.clearPin(validatePasswordAttempt(masterPassword)),
+  )
+  handle(IPC.vaultSetUsernameUnlock, (enabled) =>
+    security.setUsernameUnlock(validateBoolean(enabled)),
+  )
+  handle(IPC.accountsSetSecrets, (id, patch) =>
+    security.setSecrets(validateId(id), validateSecretsPatch(patch)),
+  )
+  handle(IPC.accountsCopy, (id, field) => security.copy(validateId(id), validateCopyField(field)))
+  handle(IPC.accountsTotp, (id) => security.totp(validateId(id)))
 }

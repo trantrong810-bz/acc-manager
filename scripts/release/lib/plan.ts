@@ -81,7 +81,13 @@ export function planRelease(input: ReleaseInput): ReleaseOutput {
     changelog: insertEntry(
       input.changelog,
       CHANGELOG_TITLE,
-      renderChangelogEntry(version, input.date, developer, input.commits),
+      renderChangelogEntry(
+        version,
+        input.date,
+        developer,
+        input.commits,
+        input.fragments.some((f) => f.urgent),
+      ),
     ),
     notes: insertEntry(input.notes, NOTES_TITLE, renderNotesEntry(version, input.date, user)),
     packageJson: setPackageVersion(input.packageJson, version),

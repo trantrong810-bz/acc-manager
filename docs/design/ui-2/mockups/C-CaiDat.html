@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>C Giấy và mực: Cài đặt</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,input,select{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:860px;display:flex;flex-direction:column;font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-size:14px;color:#1A1A1A;background:#FBFAF8;overflow:hidden">
+  <header style="display:flex;align-items:center;gap:16px;height:48px;padding:0 16px;border-bottom:1px solid #E4E1DC">
+    <a href="C-Main.dc.html" style="color:#1A1A1A;display:flex;align-items:center;gap:6px;text-decoration:none"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></svg>Quay lại tab</a>
+    <span style="color:#6B665E">/</span><span style="font-weight:600">Cài đặt</span>
+  </header>
+  <div style="flex:1;overflow:hidden;display:flex;justify-content:center;padding:32px 24px">
+    <div style="width:720px;display:flex;flex-direction:column;gap:28px">
+      <nav aria-label="Mục cài đặt" style="display:flex;gap:20px;border-bottom:1px solid #E4E1DC;font-size:14px">
+        <span style="padding:0 0 10px;color:#6B665E">Bảo mật</span>
+        <span style="padding:0 0 10px;font-weight:600;box-shadow:inset 0 -2px 0 #1A1A1A">Tab và bộ nhớ</span>
+        <span style="padding:0 0 10px;color:#6B665E">MCP cho AI</span>
+        <span style="padding:0 0 10px;color:#6B665E">Ngôn ngữ</span>
+        <span style="padding:0 0 10px;color:#6B665E">Cập nhật</span>
+      </nav>
+      <section style="display:flex;flex-direction:column;gap:16px">
+        <h1 style="margin:0;font-size:24px;font-weight:600">Tab và bộ nhớ</h1>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid #1A1A1A;border-bottom:1px solid #E4E1DC">
+          <div style="padding:14px 0"><div style="font-size:12px;color:#6B665E">RAM của app</div><div style="font-size:28px;font-weight:600;font-variant-numeric:tabular-nums">1.412 MB</div></div>
+          <div style="padding:14px 0"><div style="font-size:12px;color:#6B665E">RAM trống của máy</div><div style="font-size:28px;font-weight:600;font-variant-numeric:tabular-nums">6.120 MB</div></div>
+          <div style="padding:14px 0"><div style="font-size:12px;color:#6B665E">Tab đang chạy / ngủ</div><div style="font-size:28px;font-weight:600;font-variant-numeric:tabular-nums">4 / 1</div></div>
+        </div>
+      </section>
+      <section style="display:flex;flex-direction:column">
+        <div style="display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid #E4E1DC">
+          <div style="flex:1"><div style="font-weight:600">Cho tab ngủ sau</div><div style="font-size:13px;color:#6B665E">Tab không dùng sẽ ngủ để đỡ RAM; bấm vào là chạy lại.</div></div>
+          <input value="20" aria-label="Số phút" style="width:64px;height:30px;padding:0 8px;border:1px solid #D9D5CE;border-radius:4px;text-align:right;font-variant-numeric:tabular-nums"><span>phút</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid #E4E1DC">
+          <div style="flex:1"><div style="font-weight:600">Đóng tab sau</div><div style="font-size:13px;color:#6B665E">Luôn lớn hơn thời gian ngủ.</div></div>
+          <input value="60" aria-label="Số phút" style="width:64px;height:30px;padding:0 8px;border:1px solid #D9D5CE;border-radius:4px;text-align:right;font-variant-numeric:tabular-nums"><span>phút</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid #E4E1DC">
+          <div style="flex:1"><div style="font-weight:600">Đo RAM theo tài khoản</div><div style="font-size:13px;color:#6B665E">Đo mỗi 5 giây; file CSV gồm 1 giờ gần nhất.</div></div>
+          <button style="height:30px;padding:0 12px;border:1px solid #1A1A1A;border-radius:4px;background:#fff">Xuất CSV</button>
+        </div>
+      </section>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button style="height:32px;padding:0 14px;border:1px solid #D9D5CE;border-radius:4px;background:#fff">Hủy thay đổi</button>
+        <button style="height:32px;padding:0 14px;border:none;border-radius:4px;background:#1A1A1A;color:#fff">Lưu</button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

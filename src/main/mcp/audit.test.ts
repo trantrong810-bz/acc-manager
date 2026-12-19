@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { openDatabase } from '../db'
-import { AuditLog, REDACTED, redact } from './audit'
+import { AUDIT_RETENTION_DAYS, AuditLog, REDACTED, redact } from './audit'
 
 describe('redact', () => {
   it('hides values under secret-looking keys at any depth', () => {
@@ -54,10 +54,23 @@ describe('AuditLog', () => {
     expect(first).toMatchObject({ tool: 'list_accounts', client: 'claude-code' })
   })
 
-  it('has no way to change or delete entries', () => {
+  it('has no way to change or delete a chosen entry (only age-based pruning)', () => {
     const log = new AuditLog(openDatabase(':memory:'))
     const methods = Object.getOwnPropertyNames(AuditLog.prototype)
-    expect(methods.sort()).toEqual(['constructor', 'list', 'record'])
+    expect(methods.sort()).toEqual(['constructor', 'list', 'prune', 'record'])
     expect(log.list()).toEqual([])
+  })
+
+  it('prunes entries older than 90 days', () => {
+    const log = new AuditLog(openDatabase(':memory:'))
+    const now = new Date('2026-12-19T00:00:00Z')
+    const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000)
+    log.record({ client: null, tool: 'old', args: {}, result: 'ok' }, daysAgo(91))
+    log.record({ client: null, tool: 'edge', args: {}, result: 'ok' }, daysAgo(90))
+    log.record({ client: null, tool: 'new', args: {}, result: 'ok' }, daysAgo(1))
+    expect(AUDIT_RETENTION_DAYS).toBe(90)
+    expect(log.prune(now)).toBe(1)
+    expect(log.list().map((e) => e.tool)).toEqual(['new', 'edge'])
+    expect(log.prune(now)).toBe(0)
   })
 })

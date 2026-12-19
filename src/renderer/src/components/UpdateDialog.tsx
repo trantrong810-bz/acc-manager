@@ -46,6 +46,7 @@ export function UpdateDialog({ state, onDownload, onInstall, onDismiss }: Update
   return (
     <Dialog title={t('update.title', { version: state.version })} onClose={onDismiss}>
       <p>{t('update.intro', { version: state.version })}</p>
+      {state.status === 'available' && state.manual === true && <p>{t('update.manualHint')}</p>}
       <Notes notes={state.notes} />
       {downloading && (
         <p role="status">
@@ -64,7 +65,11 @@ export function UpdateDialog({ state, onDownload, onInstall, onDismiss }: Update
         </button>
         {!downloading && (
           <button type="button" className="primary" onClick={onDownload}>
-            {state.status === 'error' ? t('update.retry') : t('update.now')}
+            {state.status === 'error'
+              ? t('update.retry')
+              : state.status === 'available' && state.manual === true
+                ? t('update.downloadMsi')
+                : t('update.now')}
           </button>
         )}
       </div>

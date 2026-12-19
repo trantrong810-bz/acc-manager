@@ -15,11 +15,49 @@ export interface Account {
   typeId: number
   /** Mã ngẫu nhiên, dùng làm tên partition `persist:acc-<uid>` và khi đồng bộ. Không bao giờ đổi. */
   uid: string
+  /** Tên hiển thị, '' nếu không đặt. Hiện bằng `accountDisplayName`. */
   label: string
   username: string | null
+  /** Ghi chú, chữ thường (không mã hóa, để tìm kiếm được). */
+  notes: string
+  /** Nhãn, đã cắt khoảng trắng, không trùng. */
+  tags: string[]
+  /** Đã lưu mật khẩu (mật khẩu không bao giờ gửi sang giao diện). */
+  hasPassword: boolean
+  /** Đã lưu khóa 2FA (TOTP). */
+  hasTotp: boolean
   sortOrder: number
   mcpEnabled: boolean
+  /** Ghim "luôn chạy": tab không ngủ, không tự đóng vì không dùng; mở sẵn khi mở khóa app. */
+  alwaysOn: boolean
+  /** Ngủ sau N phút không dùng, riêng tài khoản này; null = theo Cài đặt chung. */
+  sleepAfterMinutes: number | null
+  /** Đóng sau N phút không dùng, riêng tài khoản này; null = theo Cài đặt chung. */
+  closeAfterMinutes: number | null
   updatedAt: string
+}
+
+/** Đổi cách tab của tài khoản ngủ/đóng. Không có khóa = giữ nguyên; null = theo Cài đặt chung. */
+export interface AccountLifecyclePatch {
+  alwaysOn?: boolean
+  sleepAfterMinutes?: number | null
+  closeAfterMinutes?: number | null
+}
+
+/**
+ * Cài đặt chung cho tab (GĐ 2 đợt 4). Tab không dùng quá `sleepAfterMinutes` thì ngủ (đóng băng,
+ * gần 0 CPU, không nhận tin), quá `closeAfterMinutes` thì đóng để trả RAM (vẫn giữ đăng nhập, bấm
+ * lại thì tải lại). Luôn có closeAfterMinutes > sleepAfterMinutes.
+ */
+export interface TabLifecycleSettings {
+  /** 1 đến 129600 (3 tháng). Mặc định 20. */
+  sleepAfterMinutes: number
+  /** 2 đến 129600, lớn hơn sleepAfterMinutes. Mặc định 60. */
+  closeAfterMinutes: number
+  /** Trần RAM của cả app, % RAM máy, 10 đến 90. Mặc định 50. */
+  ramCapPercent: number
+  /** Chế độ luân phiên: mỗi N phút đánh thức một tài khoản "luôn chạy" đang chờ lượt. 1 đến 60, mặc định 5. */
+  rotationMinutes: number
 }
 
 export interface NewAccountType {
@@ -32,15 +70,29 @@ export type AccountTypePatch = Partial<NewAccountType>
 
 export interface NewAccount {
   typeId: number
-  label: string
+  /** Tên hiển thị, không bắt buộc ('' = không có). */
+  label?: string
   username?: string | null
+  notes?: string
+  tags?: string[]
 }
 
 export type AccountPatch = Partial<Omit<NewAccount, 'typeId'>>
 
+/**
+ * Trạng thái tab:
+ * - `active`: đang xem (một tab).
+ * - `running`: chạy nền, nhận tin nhắn.
+ * - `sleeping`: ngủ (đóng băng), không nhận tin; bấm vào thì chạy lại ngay.
+ * - `unloaded`: đã đóng để trả RAM (không dùng lâu, vượt trần RAM hoặc chờ lượt luân phiên);
+ *   vẫn giữ đăng nhập, bấm vào thì tải lại trang cuối.
+ */
+export type TabStatus = 'active' | 'running' | 'sleeping' | 'unloaded'
+
 /** Một tab = một tài khoản đang mở. `id` chính là `accountId` (mỗi tài khoản tối đa một tab). */
 export interface TabState {
   id: number
+  status: TabStatus
   url: string
   title: string
   loading: boolean
@@ -81,6 +133,10 @@ export interface MetricsSample {
   appMemoryKB: number
   freeSystemKB: number
   totalSystemKB: number
+  /** Trần RAM của app (theo Cài đặt), KB. */
+  ramCapKB: number
+  /** Có tài khoản "luôn chạy" đang chờ lượt (chế độ luân phiên đang bật). */
+  rotating: boolean
 }
 
 /** Trạng thái MCP server cho màn Cài đặt. */
@@ -117,7 +173,8 @@ export interface McpAuditEntry {
  */
 export type UpdateState =
   | { status: 'idle' }
-  | { status: 'available'; version: string; notes: string[] }
+  /** `manual`: bản cài MSI, không tự cập nhật được; nút "Cập nhật" mở trang tải file .msi. */
+  | { status: 'available'; version: string; notes: string[]; manual?: boolean }
   | { status: 'downloading'; version: string; notes: string[]; percent: number }
   | { status: 'downloaded'; version: string }
   | { status: 'error'; version: string; notes: string[]; message: string }
@@ -126,4 +183,101 @@ export type UpdateState =
 export interface WhatsNew {
   version: string
   notes: string[]
+}
+
+/**
+ * Đổi bí mật của tài khoản (main mã hóa trước khi ghi). Không có khóa = giữ nguyên,
+ * `null` hoặc chuỗi rỗng = xóa. `totpSecret` nhận khóa base32 hoặc link `otpauth://`.
+ */
+export interface AccountSecretsPatch {
+  password?: string | null
+  totpSecret?: string | null
+}
+
+/** Trường được sao chép; main tự ghi clipboard và xóa sau 30 giây. */
+export type CopyField = 'username' | 'password' | 'totp'
+
+/** Mã 2FA hiện tại. */
+export interface TotpCode {
+  code: string
+  /** Số giây mã còn dùng được (1–30). */
+  secondsLeft: number
+}
+
+/**
+ * Trạng thái khóa app.
+ * - `setup`: chưa có mật khẩu chính (lần đầu mở app).
+ * - `locked`: phải nhập mật khẩu chính. `retryAfterMs` > 0 khi sai nhiều lần, phải chờ.
+ * - `pin`: khóa tạm (khóa vẫn trong bộ nhớ): mở bằng PIN, 3 tên đăng nhập hoặc mật khẩu chính.
+ *   Sai 5 lần liên tiếp → `locked`.
+ * - `unlocked`: đang dùng.
+ */
+export interface VaultStatus {
+  state: 'setup' | 'locked' | 'pin' | 'unlocked'
+  retryAfterMs: number
+  /** Tự khóa sau N phút máy không được dùng; 0 = tắt. */
+  autoLockMinutes: number
+  /** Đã đặt PIN (khóa app sẽ là khóa tạm bằng PIN). */
+  pinSet: boolean
+  /** Công tắc "mở bằng 3 tên đăng nhập" (mặc định bật). */
+  usernameUnlock: boolean
+  /** Khi `pin`: mở bằng 3 tên được không (công tắc bật và có ít nhất 3 tên đăng nhập khác nhau). */
+  usernameUnlockAvailable: boolean
+  /** Khi `pin`: còn bao nhiêu lần thử trước khi phải nhập mật khẩu chính. */
+  attemptsLeft: number
+}
+
+/** Tài khoản trong Thùng rác. */
+export interface TrashAccount extends Account {
+  deletedAt: string
+  typeName: string
+  /** Loại của tài khoản cũng đang trong Thùng rác (khôi phục tài khoản sẽ khôi phục cả loại). */
+  typeDeleted: boolean
+}
+
+/** Loại tài khoản trong Thùng rác. */
+export interface TrashType extends AccountType {
+  deletedAt: string
+  /** Số tài khoản của loại (đều đang trong Thùng rác). */
+  accountCount: number
+}
+
+export interface Trash {
+  types: TrashType[]
+  accounts: TrashAccount[]
+}
+
+/**
+ * Trạng thái một lượt tải file:
+ * - `progressing`: đang tải; `paused`: tạm dừng (tiếp tục được);
+ * - `completed`: xong; `cancelled`: người dùng hủy;
+ * - `interrupted`: lỗi mạng/đĩa (thử tiếp được nếu `canResume`).
+ */
+export type DownloadState = 'progressing' | 'paused' | 'completed' | 'cancelled' | 'interrupted'
+
+/** Một dòng trong danh sách tải chung (mọi tab, mới nhất trước). */
+export interface DownloadEntry {
+  id: number
+  /** Tài khoản đã tải (null nếu không xác định được). */
+  accountId: number | null
+  /** Tên tài khoản lúc tải ("ID (tên) - tên đăng nhập"). */
+  accountLabel: string
+  /** Tên file đã lưu (`ID_tên gốc`). */
+  fileName: string
+  /** Đường dẫn đầy đủ trong thư mục Downloads\Tabby. */
+  path: string
+  /** Tên miền của trang tải (không lưu cả đường dẫn để tránh lộ token trong link). */
+  host: string
+  state: DownloadState
+  receivedBytes: number
+  /** 0 nếu trang không báo kích thước. */
+  totalBytes: number
+  startedAt: string
+  endedAt: string | null
+  /** File chạy được (.exe, .msi, .bat…): mở phải xác nhận. */
+  dangerous: boolean
+  /** Còn tiếp tục được (khi `paused` hoặc `interrupted`). */
+  canResume: boolean
+  /** File đã xong nhưng không còn trên đĩa (bị xóa/di chuyển). */
+  missing: boolean
 }

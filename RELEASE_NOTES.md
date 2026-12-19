@@ -1,14 +1,170 @@
 # Ghi chú phát hành
 
+## 0.14.1 — 2026-12-19
+
+- Nhật ký lệnh MCP chỉ giữ 90 ngày gần nhất, cũ hơn tự xóa, để dữ liệu app không phình mãi
+- Thêm hướng dẫn thử giai đoạn 2 và kết quả rà soát cuối giai đoạn 2
+
+## 0.14.0 — 2026-12-19
+
+- File tải từ mọi tab tự lưu vào thư mục Downloads\Tabby, không cần chọn nơi lưu; tên file bắt đầu bằng ID tài khoản (ví dụ 12_hoadon.pdf), trùng tên thì thêm (1), (2)
+- Nút Tải về ở chân thanh bên mở một danh sách chung cho mọi tab: xem tài khoản và trang đã tải, tạm dừng, tiếp tục, hủy, mở file hoặc mở thư mục chứa file
+- File chạy được (.exe, .msi, .bat…) được đánh dấu và phải xác nhận trước khi mở
+- Bỏ một dòng khỏi danh sách tải không xóa file trên máy
+
+## 0.13.1 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
+## 0.13.0 — 2026-12-19
+
+- Tab không dùng một lúc sẽ tự ngủ (mặc định sau 20 phút) để đỡ tốn máy; bấm vào là chạy lại ngay.
+- Tab không dùng lâu hơn sẽ tự đóng để trả RAM (mặc định sau 60 phút) nhưng vẫn nằm trong danh sách tab và vẫn giữ đăng nhập; bấm vào là mở lại đúng trang cũ.
+- Có thể đánh dấu tài khoản “Luôn chạy” để luôn nhận tin nhắn: không bao giờ ngủ hay tự đóng, và tự mở sẵn khi mở app.
+- Mỗi tài khoản có thể đặt riêng thời gian ngủ và đóng trong hộp Sửa tài khoản.
+- Thêm mục Cài đặt “Tab và RAM” để chỉnh thời gian ngủ, thời gian đóng, mức RAM tối đa app được dùng và chu kỳ luân phiên.
+- Khi app dùng quá mức RAM cho phép, các tab lâu không dùng nhất sẽ được đóng trước.
+- Khi riêng các tài khoản luôn chạy đã vượt mức RAM, app cho chúng lần lượt chạy để nhận tin; tab đang chờ hiện chữ “chờ lượt”.
+- Danh sách tab hiện rõ tab nào đang ngủ, đã đóng hay luôn chạy; màn Đo RAM hiện mức RAM tối đa và số tab theo từng trạng thái.
+
+## 0.12.0 — 2026-12-19
+
+- Thêm Thùng rác: tài khoản và loại bị xóa nằm ở đây, khôi phục được, hoặc xóa vĩnh viễn (xóa luôn mật khẩu, mã 2FA và dữ liệu đăng nhập của trang)
+- Chọn nhiều tài khoản bằng Ctrl+bấm, Shift+bấm hoặc Ctrl+A rồi xóa cùng lúc; trong Thùng rác cũng chọn nhiều để khôi phục hoặc xóa vĩnh viễn
+- Ô lọc trong thanh bên tìm được theo ghi chú và nhãn, có nút "Chọn tất cả" kết quả; Ctrl+K cũng tìm theo ghi chú, nhãn và chọn được hết kết quả
+- Kéo thả (hoặc Alt+↑/↓) để sắp xếp tài khoản trong một loại và sắp xếp các loại
+- Danh sách 1000 tài khoản cuộn mượt
+
+## 0.11.6 — 2026-12-19
+
+- Cài đặt giờ mở thành một hộp nổi ở giữa màn hình, không chiếm chỗ vùng tab nữa; đóng bằng nút X, phím Esc hoặc bấm ra ngoài
+- Viền các ô nhập rõ hơn, dễ thấy ô cần điền
+- Chữ "Xóa" trong menu thanh bên dễ đọc hơn trên nền tối
+- Câu hỏi khi xóa loại tài khoản nói đúng theo số tài khoản (không còn "cả 0 tài khoản")
+- Ô tên đăng nhập, mã 2FA và địa chỉ trang không còn gạch đỏ kiểm tra chính tả
+
+## 0.11.5 — 2026-12-19
+
+- Cài đặt giờ là một trang riêng, chia mục ở bên trái: Chung (ngôn ngữ), Bảo mật, MCP cho AI, Đo RAM; bấm "Quay lại tab" để về
+- Các hộp thoại thêm loại, thêm tài khoản, xác nhận xóa và màn khóa có giao diện mới, gọn và đồng bộ với thanh bên tối
+
+## 0.11.4 — 2026-12-19
+
+- Màn chính mới: thanh bên tối, các tài khoản đang mở xếp dọc ở mục "Đang mở" nên trang web cao hơn.
+- Bấm Ctrl+K (kể cả khi đang gõ trong trang web) để tìm nhanh tài khoản theo ID, tên hoặc tên đăng nhập, và chạy lệnh như Khóa app, Bảo mật.
+- Thanh trên cùng hiện tên tài khoản đang xem cạnh địa chỉ trang, kèm nút chép tên đăng nhập, mật khẩu, mã 2FA.
+- MCP, Đo RAM, Bảo mật và Ngôn ngữ nằm trong nút Cài đặt ở góc dưới thanh bên.
+
+## 0.11.3 — 2026-12-19
+
+- Giao diện đổi sang bảng màu mới "Than chì" (xanh mòng két), chữ gọn hơn. Bố cục các màn giữ nguyên; các màn sẽ được làm lại lần lượt ở bản sau.
+
+## 0.11.2 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
+## 0.11.1 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
+## 0.11.0 — 2026-12-19
+
+- Màn "Có gì mới" giờ hiện đủ thay đổi của mọi bản bạn chưa xem, không chỉ bản mới nhất.
+- Bản cập nhật trên GitHub chỉ ra khi có tính năng mới hoặc khi có bản sửa lỗi gấp, nên bạn ít phải cập nhật hơn; ghi chú cập nhật gộp đủ các thay đổi từ lần trước.
+
+## 0.10.2 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
+## 0.10.1 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
+## 0.10.0 — 2026-12-19
+
+- Mật khẩu chính khi tạo mới hoặc thay đổi phải gồm đúng 6 chữ số; ô nhập tối đa 6 ký tự.
+- Mật khẩu cũ vẫn sử dụng được cho đến khi bạn thay đổi mật khẩu.
+- Nhập sai mật khẩu 5 lần liên tiếp sẽ bị khóa trong 1 phút; 5 lần sai tiếp theo bị khóa 5 phút và mỗi 5 lần sai sau đó tiếp tục bị khóa 5 phút.
+- Thời gian khóa vẫn được duy trì khi bạn tắt và mở lại ứng dụng.
+- Nhập đúng mật khẩu sẽ đặt lại số lần nhập sai về 0.
+
+## 0.9.0 — 2026-12-19
+
+- Tự động có sẵn hai loại tài khoản Facebook và Muse khi mở app lần đầu, không cần tạo thủ công.
+- Không tạo thêm loại tài khoản trùng tên nếu đã tồn tại.
+- Có thể chỉnh sửa hoặc xóa hai loại tài khoản này như bình thường.
+
+## 0.8.3 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
+## 0.8.2 — 2026-12-19
+
+- File cài đặt .exe và .msi có dung lượng nhỏ hơn: chỉ giữ tiếng Việt và tiếng Anh cho trình duyệt bên trong, nén mạnh hơn.
+- Bộ cài .exe vẫn đầy đủ, có thể cài đặt khi không có mạng mà không cần tải thêm dữ liệu.
+- Khi tự cập nhật, Tabby chỉ tải phần thay đổi thay vì tải lại toàn bộ bộ cài.
+
+## 0.8.1 — 2026-12-19
+
+- Thay biểu tượng tạm chữ T bằng biểu tượng mới hình vòng xoáy ba màu đỏ, tím và vàng.
+- Biểu tượng mới xuất hiện trên file cài đặt, lối tắt màn hình, menu Start và thanh tác vụ Windows.
+
+## 0.8.0 — 2026-12-19
+
+- Đổi tên ứng dụng từ AccManager thành Tabby trên cửa sổ, lối tắt và file cài đặt.
+- Cần gỡ AccManager và cài Tabby lần đầu; dữ liệu cũ không tự động chuyển sang.
+- Bổ sung bản cài MSI dành cho Windows 64-bit.
+- Bổ sung file ZIP mã nguồn và CHECKSUMS.txt để kiểm tra tính toàn vẹn của file tải về.
+- Bản cài EXE tiếp tục tự động cập nhật như trước.
+- Với bản MSI, khi có phiên bản mới, ứng dụng sẽ thông báo và cung cấp nút Tải bản MSI mới để tải về, cài đè mà không mất dữ liệu.
+- Nếu sử dụng Claude Desktop để điều khiển Tabby, cần cập nhật lại cấu hình kết nối trong mục MCP.
+
+## 0.7.0 — 2026-12-18
+
+- Không bắt buộc nhập Tên hiển thị khi thêm hoặc sửa tài khoản.
+- Mỗi tài khoản có một ID là số do ứng dụng tự cấp, tăng dần; ID của tài khoản đã xóa không bao giờ được cấp lại, tài khoản cũ giữ nguyên ID.
+- Tài khoản hiển thị theo dạng "ID (Tên hiển thị) - Tên đăng nhập", ví dụ "12 (Shop A) - a@x.vn"; phần nào để trống sẽ tự động ẩn.
+- Có thể tìm tài khoản bằng cách nhập trực tiếp ID vào ô tìm kiếm.
+- Claude và AI agent cũng nhận diện tài khoản theo ID, Tên hiển thị và Tên đăng nhập.
+
+## 0.6.0 — 2026-12-18
+
+- Thêm tùy chọn đặt, đổi hoặc bỏ PIN 6 số trong mục Bảo mật; cần xác nhận bằng mật khẩu chính.
+- Khi đã đặt PIN, nút "Khóa app", tự khóa khi máy không hoạt động, khóa màn hình Windows hoặc chế độ ngủ chỉ khóa tạm; các tab vẫn chạy và nhận tin nhắn nhưng app bị che và AI agent không thể điều khiển.
+- Có thể mở khóa tạm bằng PIN 6 số, bằng 3 tên đăng nhập khác nhau đã lưu trong app (không phân biệt chữ hoa, chữ thường) hoặc bằng mật khẩu chính.
+- Hiển thị số lần nhập sai còn lại; nhập sai 5 lần sẽ khóa app hoàn toàn và yêu cầu mật khẩu chính.
+- Cho phép tắt mở khóa bằng 3 tên đăng nhập, phù hợp khi sử dụng máy tính chung.
+- Khi chưa đặt PIN, app vẫn khóa theo cách cũ và yêu cầu mật khẩu chính.
+- Mỗi lần thoát và mở lại app đều phải nhập mật khẩu chính.
+
+## 0.5.0 — 2026-12-18
+
+- Lần đầu mở app sau khi cập nhật, bạn cần tạo mật khẩu chính tối thiểu 8 ký tự.
+- Mỗi lần mở app, bạn phải nhập mật khẩu chính để truy cập.
+- Nếu quên mật khẩu chính, bạn không thể khôi phục mật khẩu và mã 2FA đã lưu.
+- Sau 5 lần nhập sai mật khẩu chính liên tiếp, bạn phải chờ 30 giây mới được thử lại.
+- Thông tin tài khoản có thêm các trường ghi chú, nhãn, mật khẩu và khóa 2FA.
+- Khóa 2FA hỗ trợ nhập bằng chuỗi mã hoặc liên kết xác thực.
+- Mật khẩu và khóa 2FA được mã hóa; app không hiển thị lại mật khẩu đã lưu.
+- Khi mở tab tài khoản, bạn có thể sao chép tên đăng nhập, mật khẩu và mã 2FA gồm 6 số đang có hiệu lực.
+- Mã 2FA hiển thị thời gian còn hiệu lực và có nút sao chép riêng.
+- Thông tin đã sao chép sẽ tự động bị xóa khỏi clipboard sau 30 giây.
+- Có thêm nút Khóa app trên thanh bên để khóa ứng dụng ngay lập tức.
+- App tự khóa khi Windows bị khóa, máy chuyển sang chế độ ngủ hoặc không có hoạt động trong 15 phút.
+- Khi app bị khóa, các tab vẫn chạy để nhận tin nhắn nhưng nội dung bị che và AI agent không thể điều khiển app.
+- Có thêm màn hình Bảo mật để đổi mật khẩu chính và điều chỉnh thời gian tự khóa; đặt 0 để tắt tính năng này.
+- Mã truy cập dành cho AI agent được bảo vệ an toàn hơn mà không cần cấu hình lại kết nối hiện có.
+- Claude Desktop chỉ có thể điều khiển app khi app đang mở và đã được mở khóa.
+
 ## 0.4.1 — 2026-12-18
 
-- Ngăn mở nhiều cửa sổ AccManager cùng lúc trên cùng dữ liệu, tránh nguy cơ làm hỏng phiên đăng nhập. Nếu mở app lần nữa, cửa sổ đang chạy sẽ được đưa lên trước.
+- Ngăn mở nhiều cửa sổ Tabby cùng lúc trên cùng dữ liệu, tránh nguy cơ làm hỏng phiên đăng nhập. Nếu mở app lần nữa, cửa sổ đang chạy sẽ được đưa lên trước.
 
 ## 0.4.0 — 2026-12-18
 
-- Kết nối Claude Desktop trực tiếp với acc-manager mà không cần cài thêm công cụ hoặc nhập mã truy cập vào file cấu hình.
+- Kết nối Claude Desktop trực tiếp với tabby mà không cần cài thêm công cụ hoặc nhập mã truy cập vào file cấu hình.
 - Sao chép cấu hình dành riêng cho Claude Desktop ngay tại màn hình "MCP cho AI".
-- Hiển thị thông báo lỗi rõ ràng trong Claude Desktop khi acc-manager chưa mở hoặc kết nối AI đang tắt.
+- Hiển thị thông báo lỗi rõ ràng trong Claude Desktop khi tabby chưa mở hoặc kết nối AI đang tắt.
 - Bảo vệ mã truy cập, không để lộ ra bên ngoài.
 
 ## 0.3.0 — 2026-12-18
@@ -21,7 +177,7 @@
 
 ## 0.2.0 — 2026-12-18
 
-- Có file cài đặt AccManager (.exe) dành cho Windows, có thể tải về và cài đặt trực tiếp từ trang Releases trên GitHub.
+- Có file cài đặt Tabby (.exe) dành cho Windows, có thể tải về và cài đặt trực tiếp từ trang Releases trên GitHub.
 - Mỗi phiên bản mới được tự động đăng tải lên GitHub kèm ghi chú phát hành.
 - Khi cài đặt, Windows SmartScreen có thể cảnh báo ứng dụng chưa được nhận diện do chưa có chữ ký số. Chọn More info → Run anyway để tiếp tục cài đặt.
 
@@ -53,7 +209,7 @@
 - Thêm nút Mở N tab thử (1–60) để mở nhanh nhiều tài khoản đã có, phục vụ kiểm tra mức sử dụng RAM.
 - Thêm chức năng xuất kết quả đo RAM ra file CSV, hỗ trợ tiếng Việt và mở bằng Excel.
 - Cho phép chuyển đổi nhanh giữa màn hình Đo RAM và các tab tài khoản.
-- Thêm màn hình MCP cho AI trên thanh bên, cho phép Claude và các AI agent điều khiển acc-manager.
+- Thêm màn hình MCP cho AI trên thanh bên, cho phép Claude và các AI agent điều khiển tabby.
 - Cho phép AI xem, tìm kiếm, thêm, sửa tài khoản và loại tài khoản.
 - Cho phép AI mở, chuyển đổi, đóng và điều hướng các tab; đọc nội dung trang, chụp ảnh tab đang hiển thị và xem mức sử dụng RAM.
 - Thêm tùy chọn bật/tắt kết nối AI, cấu hình cổng và mã truy cập.

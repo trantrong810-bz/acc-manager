@@ -41,6 +41,7 @@ describe('McpAuditLog', () => {
     await setup([])
     expect(screen.getByRole('heading', { name: 'Nhật ký' })).toBeTruthy()
     expect(screen.getByText('Chưa có lệnh nào.')).toBeTruthy()
+    expect(screen.getByText('Chỉ giữ 90 ngày gần nhất, cũ hơn tự xóa.')).toBeTruthy()
   })
 
   it('lists entries newest first with tool, client, args and result', async () => {

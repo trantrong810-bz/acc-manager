@@ -10,6 +10,7 @@ import {
   isStdioBridge,
   MSG_BAD_TOKEN,
   MSG_MCP_OFF,
+  MSG_LOCKED,
   MSG_NO_DATA,
   MSG_NOT_RUNNING,
   readBridgeConfig,
@@ -37,10 +38,10 @@ function dbWith(settings: Record<string, string>): string {
 
 describe('isStdioBridge', () => {
   it('detects the flag anywhere in argv', () => {
-    expect(isStdioBridge(['AccManager.exe', '--mcp-stdio'])).toBe(true)
+    expect(isStdioBridge(['Tabby.exe', '--mcp-stdio'])).toBe(true)
     expect(isStdioBridge(['electron', '.', '--user-data-dir=x', '--mcp-stdio'])).toBe(true)
-    expect(isStdioBridge(['AccManager.exe'])).toBe(false)
-    expect(isStdioBridge(['AccManager.exe', '--mcp-stdio=1'])).toBe(false)
+    expect(isStdioBridge(['Tabby.exe'])).toBe(false)
+    expect(isStdioBridge(['Tabby.exe', '--mcp-stdio=1'])).toBe(false)
   })
 })
 
@@ -56,7 +57,8 @@ describe('readBridgeConfig', () => {
   it('explains a missing database or MCP being off, without the token', () => {
     expect(() => readBridgeConfig(join(tmpdir(), 'nope', 'data.db'))).toThrow(MSG_NO_DATA)
     expect(() => readBridgeConfig(dbWith({ 'mcp.token': 'tok' }))).toThrow(MSG_MCP_OFF)
-    expect(() => readBridgeConfig(dbWith({ 'mcp.enabled': '1' }))).toThrow(MSG_MCP_OFF)
+    // GĐ 2: token chữ thường chỉ có khi app đang chạy và đã mở khóa.
+    expect(() => readBridgeConfig(dbWith({ 'mcp.enabled': '1' }))).toThrow(MSG_LOCKED)
     try {
       readBridgeConfig(dbWith({ 'mcp.enabled': '0', 'mcp.token': 'secret-tok' }))
     } catch (e) {

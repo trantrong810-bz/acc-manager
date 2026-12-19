@@ -7,6 +7,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { electronPath, passVault } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
 const shots = join(repo, 'docs/screenshots')
@@ -33,13 +34,14 @@ const base = `http://127.0.0.1:${server.address().port}/`
 
 async function launch() {
   const app = await electron.launch({
-    executablePath: join(repo, 'node_modules/electron/dist/electron.exe'),
+    executablePath: electronPath(repo),
     args: [repo, `--user-data-dir=${appData}`],
     env,
   })
   const ud = await app.evaluate(({ app }) => app.getPath('userData'))
   if (!ud.startsWith(appData)) throw new Error('userData not isolated: ' + ud)
   const page = await app.firstWindow()
+  await passVault(page)
   await page.waitForSelector('.sidebar-content')
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0]
@@ -86,6 +88,7 @@ async function shot(app, name) {
   })
   await new Promise((r) => setTimeout(r, 700))
   const out = join(shots, name).replace(/\//g, '\\')
+  if (process.platform !== 'win32') return // ảnh chụp màn hình chỉ làm trên Windows
   execFileSync('powershell', [
     '-NoProfile',
     '-Command',
@@ -124,7 +127,7 @@ let { app, page } = await launch()
 await addType(page, 'Trang thử', base)
 await addAccount(page, 'Trang thử', 'Tài khoản A')
 await addAccount(page, 'Trang thử', 'Tài khoản B')
-await addType(page, 'Facebook', 'https://www.facebook.com')
+// Loại Facebook có sẵn từ lần mở đầu (migration 5).
 await addAccount(page, 'Facebook', 'Facebook 1')
 
 // Tab A: đặt cookie
@@ -164,7 +167,7 @@ await shot(app, 'gd1-dot3-1-tab-B.png')
 
 // UA và quyền
 const ua = await run(app, b.id, 'navigator.userAgent')
-check('user agent has no Electron/app name', !/Electron|AccManager|acc-manager/i.test(ua), ua)
+check('user agent has no Electron/app name', !/Electron|Tabby|tabby/i.test(ua), ua)
 const geo = await run(
   app,
   b.id,
@@ -214,7 +217,7 @@ await shot(app, 'gd1-dot3-3-hop-thoai.png')
 await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()
 
 // Đóng tab A rồi mở lại: vẫn còn cookie
-await page.getByRole('button', { name: 'Đóng tab Tài khoản A' }).click()
+await page.getByRole('button', { name: /^Đóng tab \d+ \(Tài khoản A\)/ }).click()
 await waitFor(async () => !(await webPages(app)).some((p) => p.id === a.id))
 check('closing tab A destroys its page', !(await webPages(app)).some((p) => p.id === a.id))
 const n1 = seen.length

@@ -1,8 +1,14 @@
 // API an toàn cho giao diện. CHỈ CLAUDE sửa file này.
 // Chỉ expose các hàm gọi kênh cố định; không expose ipcRenderer hay bất cứ API Node nào.
 import { contextBridge, ipcRenderer } from 'electron'
-import type { MetricsSample, TabsSnapshot, UpdateState } from '../shared/types'
-import { IPC, IPC_EVENTS, type AppApi } from '../shared/ipc-contract'
+import type {
+  DownloadEntry,
+  MetricsSample,
+  TabsSnapshot,
+  UpdateState,
+  VaultStatus,
+} from '../shared/types'
+import { IPC, IPC_EVENTS, type AppApi, type AppShortcut } from '../shared/ipc-contract'
 
 const api: AppApi = {
   listAccountTypes: () => ipcRenderer.invoke(IPC.accountTypesList),
@@ -14,8 +20,18 @@ const api: AppApi = {
   createAccount: (input) => ipcRenderer.invoke(IPC.accountsCreate, input),
   updateAccount: (id, patch) => ipcRenderer.invoke(IPC.accountsUpdate, id, patch),
   removeAccount: (id) => ipcRenderer.invoke(IPC.accountsRemove, id),
+  removeAccounts: (ids) => ipcRenderer.invoke(IPC.accountsRemoveMany, ids),
+  listTrash: () => ipcRenderer.invoke(IPC.trashList),
+  restoreAccounts: (ids) => ipcRenderer.invoke(IPC.accountsRestore, ids),
+  restoreAccountType: (id) => ipcRenderer.invoke(IPC.accountTypesRestore, id),
+  purgeAccounts: (ids) => ipcRenderer.invoke(IPC.accountsPurge, ids),
+  purgeAccountType: (id) => ipcRenderer.invoke(IPC.accountTypesPurge, id),
+  emptyTrash: () => ipcRenderer.invoke(IPC.trashEmpty),
+  reorderAccounts: (typeId, ids) => ipcRenderer.invoke(IPC.accountsReorder, typeId, ids),
+  reorderAccountTypes: (ids) => ipcRenderer.invoke(IPC.accountTypesReorder, ids),
   setAccountTypeMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountTypesSetMcp, id, enabled),
   setAccountMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountsSetMcp, id, enabled),
+  setAccountLifecycle: (id, patch) => ipcRenderer.invoke(IPC.accountsSetLifecycle, id, patch),
   getMcpStatus: () => ipcRenderer.invoke(IPC.mcpStatus),
   setMcpEnabled: (enabled) => ipcRenderer.invoke(IPC.mcpSetEnabled, enabled),
   setMcpPort: (port) => ipcRenderer.invoke(IPC.mcpSetPort, port),
@@ -35,12 +51,23 @@ const api: AppApi = {
   goForward: (id) => ipcRenderer.invoke(IPC.tabsForward, id),
   reload: (id) => ipcRenderer.invoke(IPC.tabsReload, id),
   setTabArea: (rect) => ipcRenderer.invoke(IPC.tabsSetArea, rect),
+  getTabLifecycle: () => ipcRenderer.invoke(IPC.tabsLifecycleGet),
+  setTabLifecycle: (settings) => ipcRenderer.invoke(IPC.tabsLifecycleSet, settings),
   onTabsChanged: (listener) => {
     // Không đưa event của Electron cho giao diện, chỉ đưa dữ liệu.
     const wrapped = (_event: unknown, snapshot: TabsSnapshot): void => listener(snapshot)
     ipcRenderer.on(IPC_EVENTS.tabsChanged, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_EVENTS.tabsChanged, wrapped)
+    }
+  },
+  onShortcut: (listener) => {
+    const wrapped = (_event: unknown, name: AppShortcut): void => {
+      if (name === 'palette') listener(name)
+    }
+    ipcRenderer.on(IPC_EVENTS.shortcut, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.shortcut, wrapped)
     }
   },
   getMetrics: () => ipcRenderer.invoke(IPC.metricsLatest),
@@ -65,6 +92,43 @@ const api: AppApi = {
   installUpdate: () => ipcRenderer.invoke(IPC.updatesInstall),
   getWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewGet),
   dismissWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewDismiss),
+  getVaultStatus: () => ipcRenderer.invoke(IPC.vaultStatus),
+  onVaultStatus: (listener) => {
+    const wrapped = (_event: unknown, status: VaultStatus): void => listener(status)
+    ipcRenderer.on(IPC_EVENTS.vaultChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.vaultChanged, wrapped)
+    }
+  },
+  setupVault: (password) => ipcRenderer.invoke(IPC.vaultSetup, password),
+  unlockVault: (password) => ipcRenderer.invoke(IPC.vaultUnlock, password),
+  lockVault: () => ipcRenderer.invoke(IPC.vaultLock),
+  changeMasterPassword: (oldPassword, newPassword) =>
+    ipcRenderer.invoke(IPC.vaultChangePassword, oldPassword, newPassword),
+  setAutoLockMinutes: (minutes) => ipcRenderer.invoke(IPC.vaultSetAutoLock, minutes),
+  unlockWithPin: (pin) => ipcRenderer.invoke(IPC.vaultUnlockPin, pin),
+  unlockWithUsernames: (usernames) => ipcRenderer.invoke(IPC.vaultUnlockUsernames, usernames),
+  setPin: (masterPassword, pin) => ipcRenderer.invoke(IPC.vaultSetPin, masterPassword, pin),
+  clearPin: (masterPassword) => ipcRenderer.invoke(IPC.vaultClearPin, masterPassword),
+  setUsernameUnlock: (enabled) => ipcRenderer.invoke(IPC.vaultSetUsernameUnlock, enabled),
+  setAccountSecrets: (id, patch) => ipcRenderer.invoke(IPC.accountsSetSecrets, id, patch),
+  copyAccountField: (id, field) => ipcRenderer.invoke(IPC.accountsCopy, id, field),
+  getTotpCode: (id) => ipcRenderer.invoke(IPC.accountsTotp, id),
+  listDownloads: () => ipcRenderer.invoke(IPC.downloadsList),
+  onDownloads: (listener) => {
+    const wrapped = (_event: unknown, list: DownloadEntry[]): void => listener(list)
+    ipcRenderer.on(IPC_EVENTS.downloadsChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.downloadsChanged, wrapped)
+    }
+  },
+  pauseDownload: (id) => ipcRenderer.invoke(IPC.downloadsPause, id),
+  resumeDownload: (id) => ipcRenderer.invoke(IPC.downloadsResume, id),
+  cancelDownload: (id) => ipcRenderer.invoke(IPC.downloadsCancel, id),
+  openDownload: (id, confirmed) => ipcRenderer.invoke(IPC.downloadsOpen, id, confirmed ?? false),
+  showDownloadInFolder: (id) => ipcRenderer.invoke(IPC.downloadsShowInFolder, id),
+  removeDownload: (id) => ipcRenderer.invoke(IPC.downloadsRemove, id),
+  clearDownloads: () => ipcRenderer.invoke(IPC.downloadsClear),
 }
 
 contextBridge.exposeInMainWorld('api', api)

@@ -1,13 +1,13 @@
 # Phương án: quy trình version, changelog, release note và phát hành
 
-Trạng thái: **đề xuất, chờ chủ dự án duyệt** (2026-12-18). Nguồn: yêu cầu "Dựng quy trình version, changelog, release note và phát hành cho app Electron" của chủ dự án (2026-12-18, 17:43). File này nói cách áp yêu cầu đó vào repo `acc-manager`: điền thông tin dự án, những chỗ phải chỉnh cho hợp, và thứ tự làm.
+Trạng thái: **đề xuất, chờ chủ dự án duyệt** (2026-12-18). Nguồn: yêu cầu "Dựng quy trình version, changelog, release note và phát hành cho app Electron" của chủ dự án (2026-12-18, 17:43). File này nói cách áp yêu cầu đó vào repo `tabby`: điền thông tin dự án, những chỗ phải chỉnh cho hợp, và thứ tự làm.
 
 ## 1. Điền thông tin dự án
 
 | Mục trong yêu cầu | Giá trị đề xuất | Lý do |
 |---|---|---|
 | Công cụ đóng gói | `electron-builder` (NSIS) | Đã chốt trong `docs/quyet-dinh.md`; chưa cài, sẽ thêm ở đợt 9 |
-| Repo phát hành | `trantrong810-bz/acc-manager` (GitHub Releases) | Repo hiện tại |
+| Repo phát hành | `trantrong810-bz/tabby` (GitHub Releases) | Repo hiện tại |
 | Auto-update | `electron-updater` | Đi cùng electron-builder, đọc `latest.yml` và `releaseNotes` |
 | Nhánh chính / remote | `main` / `origin` | Như hiện tại |
 | Hệ điều hành build | **Chỉ Windows** (`windows-latest`) | App chỉ cho Windows 11; bỏ macOS, Linux và phần notarize |

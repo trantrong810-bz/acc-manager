@@ -47,6 +47,78 @@ CREATE TABLE settings (
 UPDATE accounts SET mcp_enabled = 1;
 CREATE INDEX idx_mcp_audit_at ON mcp_audit(at);
 `,
+  // 3 (GĐ 2 đợt 1): ghi chú, nhãn (JSON), mật khẩu và khóa 2FA đã mã hóa (src/main/secrets.ts).
+  `
+ALTER TABLE accounts ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+ALTER TABLE accounts ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE accounts ADD COLUMN password_enc TEXT;
+ALTER TABLE accounts ADD COLUMN totp_enc TEXT;
+`,
+  // 4: ID tài khoản không bao giờ cấp lại (AUTOINCREMENT), kể cả khi xóa hẳn tài khoản mới nhất.
+  // SQLite không đổi được khóa chính tại chỗ nên dựng lại bảng; giữ nguyên ID cũ.
+  `
+CREATE TABLE accounts_new (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  type_id      INTEGER NOT NULL REFERENCES account_types(id),
+  uid          TEXT NOT NULL UNIQUE,
+  label        TEXT NOT NULL DEFAULT '',
+  username     TEXT,
+  sort_order   INTEGER NOT NULL DEFAULT 0,
+  deleted_at   TEXT,
+  mcp_enabled  INTEGER NOT NULL DEFAULT 0,
+  updated_at   TEXT NOT NULL,
+  notes        TEXT NOT NULL DEFAULT '',
+  tags         TEXT NOT NULL DEFAULT '[]',
+  password_enc TEXT,
+  totp_enc     TEXT
+);
+INSERT INTO accounts_new (id, type_id, uid, label, username, sort_order, deleted_at, mcp_enabled,
+  updated_at, notes, tags, password_enc, totp_enc)
+  SELECT id, type_id, uid, label, username, sort_order, deleted_at, mcp_enabled,
+  updated_at, notes, tags, password_enc, totp_enc FROM accounts;
+DROP TABLE accounts;
+ALTER TABLE accounts_new RENAME TO accounts;
+CREATE INDEX idx_accounts_type_id ON accounts(type_id);
+CREATE INDEX idx_accounts_deleted_at ON accounts(deleted_at);
+`,
+  // 5: có sẵn 2 loại tài khoản Facebook và Muse (muse.ai) (chủ dự án, 2026-12-19).
+  // Chỉ thêm khi chưa có loại cùng tên (không phân biệt hoa thường) đang dùng.
+  `
+INSERT INTO account_types (name, home_url, color, sort_order, updated_at)
+  SELECT 'Facebook', 'https://www.facebook.com/', '#1877F2',
+    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM account_types), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'facebook');
+INSERT INTO account_types (name, home_url, color, sort_order, updated_at)
+  SELECT 'Muse', 'https://muse.ai/', '#7C3AED',
+    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM account_types), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'muse');
+`,
+  // 6 (GĐ 2 đợt 4): ghim "luôn chạy", thời gian ngủ/đóng tab riêng từng tài khoản (NULL = theo Cài đặt).
+  `
+ALTER TABLE accounts ADD COLUMN always_on INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE accounts ADD COLUMN sleep_after INTEGER;
+ALTER TABLE accounts ADD COLUMN close_after INTEGER;
+`,
+  // 7 (GĐ 2 đợt 6): danh sách tải file chung (giữ 200 dòng mới nhất). Không có khóa ngoại tới
+  // accounts: tài khoản bị xóa vĩnh viễn thì dòng tải vẫn giữ tên đã ghi lúc tải.
+  `
+CREATE TABLE downloads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id INTEGER,
+  account_label TEXT NOT NULL DEFAULT '',
+  file_name TEXT NOT NULL,
+  path TEXT NOT NULL,
+  host TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL,
+  received_bytes INTEGER NOT NULL DEFAULT 0,
+  total_bytes INTEGER NOT NULL DEFAULT 0,
+  started_at TEXT NOT NULL,
+  ended_at TEXT,
+  dangerous INTEGER NOT NULL DEFAULT 0
+);
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {
@@ -70,6 +142,8 @@ export function migrate(db: DatabaseSync): void {
 export function openDatabase(file: string): DatabaseSync {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA foreign_keys = ON')
+  // Ghi đè số 0 lên dữ liệu bị xóa: bản token MCP chữ thường (xóa khi thoát) không còn sót trên đĩa.
+  db.exec('PRAGMA secure_delete = ON')
   if (file !== ':memory:') {
     db.exec('PRAGMA journal_mode = WAL')
   }

@@ -11,6 +11,8 @@ const sample = (tabCount: number): MetricsSample => ({
   appMemoryKB: 1,
   freeSystemKB: 2,
   totalSystemKB: 3,
+  ramCapKB: 4_194_304,
+  rotating: false,
 })
 
 describe('useMetrics', () => {

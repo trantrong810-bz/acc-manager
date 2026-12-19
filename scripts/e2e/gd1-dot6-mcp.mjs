@@ -11,6 +11,7 @@ import { mkdtempSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { electronPath, passVault } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
 const shots = join(repo, 'docs/screenshots')
@@ -35,7 +36,7 @@ await new Promise((r) => site.listen(0, '127.0.0.1', r))
 const sitePort = site.address().port
 
 const app = await electron.launch({
-  executablePath: join(repo, 'node_modules/electron/dist/electron.exe'),
+  executablePath: electronPath(repo),
   args: [repo, `--user-data-dir=${dataDir}`],
   env,
 })
@@ -43,6 +44,7 @@ const ud = await app.evaluate(({ app }) => app.getPath('userData'))
 if (!ud.startsWith(dataDir)) throw new Error('userData not isolated: ' + ud)
 const page = await app.firstWindow()
 await page.setViewportSize({ width: 1280, height: 860 })
+await passVault(page)
 await page.waitForSelector('.sidebar-content')
 
 async function shot(name) {
@@ -54,6 +56,7 @@ async function shot(name) {
   })
   await new Promise((r) => setTimeout(r, 800))
   const out = join(shots, name).replace(/\//g, '\\')
+  if (process.platform !== 'win32') return // ảnh chụp màn hình chỉ làm trên Windows
   execFileSync('powershell', [
     '-NoProfile',
     '-Command',
@@ -89,6 +92,7 @@ await addType('Riêng tư')
 await addAccount('Riêng tư', 'Bí mật 1')
 
 // Màn MCP: mặc định tắt.
+await page.getByRole('button', { name: 'Cài đặt' }).click()
 await page.getByRole('button', { name: 'MCP cho AI' }).click()
 await page.getByText('Đang tắt').waitFor()
 check('MCP is off by default', true)
@@ -210,7 +214,7 @@ check(
   'screenshot of a hidden tab is refused clearly',
   hiddenShot.error && /not on screen/.test(hiddenShot.text),
 )
-await page.getByRole('button', { name: 'Quay lại tab' }).click()
+await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
 await page.getByTestId('tab-area').waitFor()
 await call('switch_tab', { account_id: id('Thư 1') })
 await page.waitForTimeout(800)
@@ -220,6 +224,7 @@ check(
   shotRes.c.type === 'image' && shotRes.c.data.startsWith('iVBOR'),
   shotRes.c.type === 'image' ? `${shotRes.c.data.length} b64 chars` : shotRes.text,
 )
+await page.getByRole('button', { name: 'Cài đặt' }).click()
 await page.getByRole('button', { name: 'MCP cho AI' }).click()
 await page.getByText('Đang chạy ở').waitFor()
 const tabsRes = (await call('list_tabs')).json()
@@ -304,7 +309,7 @@ check(
     !blob.includes('sk-0123456789abcdef') &&
     !blob.includes(status.token),
 )
-await page.getByRole('button', { name: 'Tải lại' }).click()
+await page.locator('.settings-dialog').getByRole('button', { name: 'Tải lại' }).click()
 await page.getByRole('checkbox', { name: 'Bật MCP server' }).scrollIntoViewIfNeeded()
 await shot('gd1-dot6-1-man-mcp.png')
 await page.locator('.mcp-audit').scrollIntoViewIfNeeded()

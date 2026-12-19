@@ -3,16 +3,28 @@ import { DatabaseSync } from 'node:sqlite'
 import { NotFoundError, type Repository } from '../shared/ipc-contract'
 import type {
   Account,
+  AccountLifecyclePatch,
   AccountPatch,
   AccountType,
   AccountTypePatch,
   NewAccount,
   NewAccountType,
+  Trash,
 } from '../shared/types'
-import { normalizeText } from './text'
+import { accountMatches } from '../shared/text'
 
 const ACCOUNT_TYPE_COLUMNS = 'id, name, home_url, color, sort_order, mcp_enabled, updated_at'
-const ACCOUNT_COLUMNS = 'id, type_id, uid, label, username, sort_order, mcp_enabled, updated_at'
+const ACCOUNT_COLUMNS =
+  'id, type_id, uid, label, username, notes, tags, password_enc IS NOT NULL AS has_password, totp_enc IS NOT NULL AS has_totp, sort_order, mcp_enabled, always_on, sleep_after, close_after, updated_at'
+
+function parseTags(raw: unknown): string[] {
+  try {
+    const v: unknown = JSON.parse(typeof raw === 'string' ? raw : '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
 
 function mapAccountType(row: Record<string, unknown>): AccountType {
   return {
@@ -33,8 +45,15 @@ function mapAccount(row: Record<string, unknown>): Account {
     uid: row.uid as string,
     label: row.label as string,
     username: (row.username as string | null) ?? null,
+    notes: (row.notes as string | null) ?? '',
+    tags: parseTags(row.tags),
+    hasPassword: Number(row.has_password) === 1,
+    hasTotp: Number(row.has_totp) === 1,
     sortOrder: Number(row.sort_order),
     mcpEnabled: Number(row.mcp_enabled) === 1,
+    alwaysOn: Number(row.always_on) === 1,
+    sleepAfterMinutes: row.sleep_after === null ? null : Number(row.sleep_after),
+    closeAfterMinutes: row.close_after === null ? null : Number(row.close_after),
     updatedAt: row.updated_at as string,
   }
 }
@@ -43,6 +62,31 @@ export function createRepository(db: DatabaseSync): Repository {
   function getAccountTypeById(id: number): AccountType | undefined {
     const row = db.prepare(`SELECT ${ACCOUNT_TYPE_COLUMNS} FROM account_types WHERE id = ?`).get(id)
     return row ? mapAccountType(row) : undefined
+  }
+
+  /** Chạy fn trong một transaction. */
+  function tx<T>(fn: () => T): T {
+    db.exec('BEGIN')
+    try {
+      const out = fn()
+      db.exec('COMMIT')
+      return out
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+  }
+
+  const placeholders = (n: number): string => Array.from({ length: n }, () => '?').join(', ')
+
+  /** Xóa hẳn các dòng tài khoản (đã chắc là trong Thùng rác); trả uid. */
+  function hardDeleteAccounts(where: string, ...params: Array<number | string>): string[] {
+    const uids = db
+      .prepare(`SELECT uid FROM accounts WHERE ${where}`)
+      .all(...params)
+      .map((r) => String(r.uid))
+    db.prepare(`DELETE FROM accounts WHERE ${where}`).run(...params)
+    return uids
   }
 
   function getAccountById(id: number): Account | undefined {
@@ -142,25 +186,21 @@ export function createRepository(db: DatabaseSync): Repository {
     },
 
     searchAccounts(query: string): Account[] {
-      const q = normalizeText(query)
+      const q = query.trim()
       if (q === '') return []
 
       const rows = db
         .prepare(
-          `SELECT a.id, a.type_id, a.uid, a.label, a.username, a.sort_order, a.mcp_enabled, a.updated_at
+          `SELECT ${ACCOUNT_COLUMNS.split(', ')
+            .map((c) => `a.${c}`)
+            .join(', ')}
            FROM accounts a
            JOIN account_types t ON t.id = a.type_id
            WHERE a.deleted_at IS NULL AND t.deleted_at IS NULL`,
         )
         .all()
 
-      return rows
-        .map(mapAccount)
-        .filter(
-          (account) =>
-            normalizeText(account.label).includes(q) ||
-            (account.username !== null && normalizeText(account.username).includes(q)),
-        )
+      return rows.map(mapAccount).filter((account) => accountMatches(account, q))
     },
 
     createAccount(input: NewAccount): Account {
@@ -178,9 +218,18 @@ export function createRepository(db: DatabaseSync): Repository {
 
       const result = db
         .prepare(
-          'INSERT INTO accounts (label, username, type_id, uid, sort_order, mcp_enabled, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?)',
+          'INSERT INTO accounts (label, username, notes, tags, type_id, uid, sort_order, mcp_enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)',
         )
-        .run(input.label, input.username ?? null, input.typeId, uid, sortOrder, now)
+        .run(
+          input.label ?? '',
+          input.username ?? null,
+          input.notes ?? '',
+          JSON.stringify(input.tags ?? []),
+          input.typeId,
+          uid,
+          sortOrder,
+          now,
+        )
 
       return getAccountById(Number(result.lastInsertRowid))!
     },
@@ -193,6 +242,8 @@ export function createRepository(db: DatabaseSync): Repository {
       }> = [
         { key: 'label', column: 'label' },
         { key: 'username', column: 'username' },
+        { key: 'notes', column: 'notes' },
+        { key: 'tags', column: 'tags' },
       ]
 
       const setParts: string[] = []
@@ -200,7 +251,8 @@ export function createRepository(db: DatabaseSync): Repository {
       for (const { key, column } of columnByKey) {
         if (key in patch) {
           setParts.push(`${column} = ?`)
-          values.push(patch[key] ?? null)
+          const value = patch[key]
+          values.push(Array.isArray(value) ? JSON.stringify(value) : (value ?? null))
         }
       }
       setParts.push('updated_at = ?')
@@ -235,6 +287,30 @@ export function createRepository(db: DatabaseSync): Repository {
       return getAccountById(id)!
     },
 
+    setAccountLifecycle(id: number, patch: AccountLifecyclePatch): Account {
+      const sets: string[] = []
+      const params: Array<number | string | null> = []
+      if (patch.alwaysOn !== undefined) {
+        sets.push('always_on = ?')
+        params.push(patch.alwaysOn ? 1 : 0)
+      }
+      if (patch.sleepAfterMinutes !== undefined) {
+        sets.push('sleep_after = ?')
+        params.push(patch.sleepAfterMinutes)
+      }
+      if (patch.closeAfterMinutes !== undefined) {
+        sets.push('close_after = ?')
+        params.push(patch.closeAfterMinutes)
+      }
+      sets.push('updated_at = ?')
+      params.push(new Date().toISOString())
+      const result = db
+        .prepare(`UPDATE accounts SET ${sets.join(', ')} WHERE id = ? AND deleted_at IS NULL`)
+        .run(...params, id)
+      if (result.changes === 0) throw new NotFoundError()
+      return getAccountById(id)!
+    },
+
     removeAccount(id: number): void {
       const now = new Date().toISOString()
       const result = db
@@ -244,6 +320,150 @@ export function createRepository(db: DatabaseSync): Repository {
         .run(now, now, id)
 
       if (result.changes === 0) throw new NotFoundError()
+    },
+
+    removeAccounts(ids: number[]): number {
+      const now = new Date().toISOString()
+      return Number(
+        db
+          .prepare(
+            `UPDATE accounts SET deleted_at = ?, updated_at = ? WHERE deleted_at IS NULL AND id IN (${placeholders(ids.length)})`,
+          )
+          .run(now, now, ...ids).changes,
+      )
+    },
+
+    listTrash(): Trash {
+      const types = db
+        .prepare(
+          `SELECT ${ACCOUNT_TYPE_COLUMNS}, deleted_at,
+             (SELECT COUNT(*) FROM accounts a WHERE a.type_id = t.id) AS account_count
+           FROM account_types t WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id DESC`,
+        )
+        .all()
+        .map((row) => ({
+          ...mapAccountType(row),
+          deletedAt: row.deleted_at as string,
+          accountCount: Number(row.account_count),
+        }))
+      const accounts = db
+        .prepare(
+          `SELECT ${ACCOUNT_COLUMNS.split(', ')
+            .map((c) => (c.includes(' ') ? c.replace(/^(\w+)/, 'a.$1') : `a.${c}`))
+            .join(
+              ', ',
+            )}, a.deleted_at, t.name AS type_name, t.deleted_at IS NOT NULL AS type_deleted
+           FROM accounts a JOIN account_types t ON t.id = a.type_id
+           WHERE a.deleted_at IS NOT NULL ORDER BY a.deleted_at DESC, a.id DESC`,
+        )
+        .all()
+        .map((row) => ({
+          ...mapAccount(row),
+          deletedAt: row.deleted_at as string,
+          typeName: row.type_name as string,
+          typeDeleted: Number(row.type_deleted) === 1,
+        }))
+      return { types, accounts }
+    },
+
+    restoreAccounts(ids: number[]): number {
+      const now = new Date().toISOString()
+      return tx(() => {
+        const list = placeholders(ids.length)
+        db.prepare(
+          `UPDATE account_types SET deleted_at = NULL, updated_at = ? WHERE deleted_at IS NOT NULL
+             AND id IN (SELECT type_id FROM accounts WHERE deleted_at IS NOT NULL AND id IN (${list}))`,
+        ).run(now, ...ids)
+        return Number(
+          db
+            .prepare(
+              `UPDATE accounts SET deleted_at = NULL, updated_at = ? WHERE deleted_at IS NOT NULL AND id IN (${list})`,
+            )
+            .run(now, ...ids).changes,
+        )
+      })
+    },
+
+    restoreAccountType(id: number): void {
+      const now = new Date().toISOString()
+      tx(() => {
+        const row = db
+          .prepare('SELECT deleted_at FROM account_types WHERE id = ? AND deleted_at IS NOT NULL')
+          .get(id)
+        if (!row) throw new NotFoundError()
+        db.prepare('UPDATE account_types SET deleted_at = NULL, updated_at = ? WHERE id = ?').run(
+          now,
+          id,
+        )
+        // Chỉ khôi phục tài khoản bị xóa cùng lúc với loại (tài khoản xóa riêng trước đó vẫn ở Thùng rác).
+        db.prepare(
+          'UPDATE accounts SET deleted_at = NULL, updated_at = ? WHERE type_id = ? AND deleted_at = ?',
+        ).run(now, id, row.deleted_at as string)
+      })
+    },
+
+    purgeAccounts(ids: number[]): string[] {
+      return tx(() =>
+        hardDeleteAccounts(
+          `deleted_at IS NOT NULL AND id IN (${placeholders(ids.length)})`,
+          ...ids,
+        ),
+      )
+    },
+
+    purgeAccountType(id: number): string[] {
+      return tx(() => {
+        const row = db
+          .prepare('SELECT 1 FROM account_types WHERE id = ? AND deleted_at IS NOT NULL')
+          .get(id)
+        if (!row) throw new NotFoundError()
+        // Loại đã xóa thì mọi tài khoản của nó cũng đã xóa (khôi phục tài khoản kéo theo khôi phục loại).
+        const uids = hardDeleteAccounts('type_id = ?', id)
+        db.prepare('DELETE FROM account_types WHERE id = ?').run(id)
+        return uids
+      })
+    },
+
+    emptyTrash(): string[] {
+      return tx(() => {
+        const uids = hardDeleteAccounts(
+          'deleted_at IS NOT NULL OR type_id IN (SELECT id FROM account_types WHERE deleted_at IS NOT NULL)',
+        )
+        db.prepare('DELETE FROM account_types WHERE deleted_at IS NOT NULL').run()
+        return uids
+      })
+    },
+
+    reorderAccounts(typeId: number, ids: number[]): void {
+      tx(() => {
+        const current = db
+          .prepare('SELECT id FROM accounts WHERE type_id = ? AND deleted_at IS NULL')
+          .all(typeId)
+          .map((r) => Number(r.id))
+        const given = new Set(ids)
+        if (current.length !== ids.length || current.some((id) => !given.has(id)))
+          throw new NotFoundError('ids must be exactly the accounts of the type')
+        const now = new Date().toISOString()
+        const update = db.prepare('UPDATE accounts SET sort_order = ?, updated_at = ? WHERE id = ?')
+        ids.forEach((id, i) => update.run(i + 1, now, id))
+      })
+    },
+
+    reorderAccountTypes(ids: number[]): void {
+      tx(() => {
+        const current = db
+          .prepare('SELECT id FROM account_types WHERE deleted_at IS NULL')
+          .all()
+          .map((r) => Number(r.id))
+        const given = new Set(ids)
+        if (current.length !== ids.length || current.some((id) => !given.has(id)))
+          throw new NotFoundError('ids must be exactly the account types')
+        const now = new Date().toISOString()
+        const update = db.prepare(
+          'UPDATE account_types SET sort_order = ?, updated_at = ? WHERE id = ?',
+        )
+        ids.forEach((id, i) => update.run(i + 1, now, id))
+      })
     },
   }
 }

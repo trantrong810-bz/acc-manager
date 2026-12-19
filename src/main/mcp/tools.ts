@@ -13,6 +13,7 @@ import {
 } from '../../shared/validation'
 import type { ApprovalResult } from './approval'
 import type { AuditRecord } from './audit'
+import { accountDisplayName } from '../../shared/account-name'
 
 export const MAX_PAGE_TEXT = 20_000
 
@@ -33,7 +34,11 @@ export interface ToolDeps {
   screenshot(accountId: number): Promise<string>
   metrics(): MetricsSample | null
   approve(message: string): Promise<ApprovalResult>
+  /** App đang khóa (mật khẩu chính, sau này cả PIN): mọi tool trả lỗi. */
+  isLocked(): boolean
 }
+
+export const LOCKED_MESSAGE = 'Tabby is locked. Ask the user to unlock the app, then try again.'
 
 /** Những gì agent được thấy: loại đã bật MCP, và tài khoản (chưa tắt riêng) thuộc các loại đó. */
 export function visibleScope(repo: Repository): { types: AccountType[]; accounts: Account[] } {
@@ -53,6 +58,7 @@ const publicType = (t: AccountType) => ({
 const publicAccount = (a: Account) => ({
   id: a.id,
   type_id: a.typeId,
+  name: accountDisplayName(a),
   label: a.label,
   username: a.username,
 })
@@ -133,7 +139,11 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'create_account',
     description: 'Create an account in a visible type. Never send passwords.',
-    input: { type_id: id, label: z.string().max(100), username: z.string().max(200).optional() },
+    input: {
+      type_id: id,
+      label: z.string().max(100).optional(),
+      username: z.string().max(200).optional(),
+    },
     run: (a, d) => {
       visibleType(d.repo, a.type_id as number)
       const input = validateNewAccount({ typeId: a.type_id, label: a.label, username: a.username })
@@ -164,7 +174,7 @@ export const TOOLS: ToolDef[] = [
     input: { account_id: id },
     run: async (a, d) => {
       const acc = visibleAccount(d.repo, a.account_id as number)
-      const answer = await d.approve(`Agent muốn xóa tài khoản "${acc.label}".`)
+      const answer = await d.approve(`Agent muốn xóa tài khoản "${accountDisplayName(acc)}".`)
       if (answer !== 'allowed')
         throw new DeniedError(`user ${answer === 'timeout' ? 'did not answer' : 'denied'}`)
       d.repo.removeAccount(acc.id)
@@ -320,6 +330,7 @@ export async function callTool(
   onDataChanged: () => void = () => undefined,
 ): Promise<CallResult> {
   try {
+    if (deps.isLocked()) throw new Error(LOCKED_MESSAGE)
     const value = await tool.run(args, deps)
     audit({ client, tool: tool.name, args, result: 'ok' })
     if (DATA_TOOLS.has(tool.name)) onDataChanged()

@@ -1,8 +1,11 @@
 // Render và chèn mục mới vào CHANGELOG.md / RELEASE_NOTES.md.
+import { NO_USER_CHANGES } from '../../../src/shared/release-notes.ts'
 
 export const CHANGELOG_TITLE = '# Changelog'
 export const NOTES_TITLE = '# Ghi chú phát hành'
-export const NO_USER_CHANGES = 'Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.'
+export { NO_USER_CHANGES }
+/** Dòng trong mục CHANGELOG.md báo bản patch này phải phát hành ngay (fragment có `release: true`). */
+export const URGENT_MARK = 'Release: urgent'
 export const RELEASE_TIME_ZONE = 'Asia/Bangkok' // UTC+7
 
 export interface Commit {
@@ -63,8 +66,11 @@ export function renderChangelogEntry(
   date: string,
   developer: string[],
   commits: Commit[],
+  urgent = false,
 ): string {
-  const lines = [entryHeading(version, date), '', '### Developer', '']
+  const lines = [entryHeading(version, date), '']
+  if (urgent) lines.push(URGENT_MARK, '')
+  lines.push('### Developer', '')
   lines.push(...developer.map((d) => `- ${d}`), '')
   const groups = renderCommitGroups(commits)
   if (groups.length > 0) lines.push('### Commits', '', ...groups)
@@ -90,3 +96,15 @@ export function insertEntry(text: string, title: string, entry: string): string 
 
 /** Các bullet của mục <version> trong RELEASE_NOTES.md (bỏ dòng tiêu đề), hoặc null. */
 export { extractNotes } from '../../../src/shared/release-notes.ts'
+
+/** Mục <version> trong CHANGELOG.md có dòng URGENT_MARK. */
+export function hasUrgentMark(changelog: string, version: string): boolean {
+  const lines = changelog.replace(/\r\n/g, '\n').split('\n')
+  const start = lines.findIndex((l) => l.startsWith(`## ${version} — `))
+  if (start < 0) return false
+  for (const line of lines.slice(start + 1)) {
+    if (/^## /.test(line)) break
+    if (line.trim() === URGENT_MARK) return true
+  }
+  return false
+}

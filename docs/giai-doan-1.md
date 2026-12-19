@@ -61,7 +61,7 @@ Phiên bản cụ thể được khóa trong `package-lock.json` khi bắt đầ
 ## 4. Cấu trúc thư mục dự kiến
 
 ```
-acc-manager/
+tabby/
   docs/                      tài liệu (file này, ke-hoach.md, quyet-dinh.md…)
   src/
     main/                    tiến trình chính (Node)
@@ -83,7 +83,7 @@ acc-manager/
   package.json
 ```
 
-## 5. Dữ liệu (SQLite, file `%APPDATA%\acc-manager\data.db`)
+## 5. Dữ liệu (SQLite, file `%APPDATA%\Tabby\data.db`)
 
 ```sql
 CREATE TABLE account_types (
@@ -140,7 +140,7 @@ App chạy kèm một MCP server ngay trên máy anh. Claude Desktop, Claude Cod
 
 - MCP server chạy kiểu Streamable HTTP, chỉ nghe ở `127.0.0.1` (máy khác trong mạng không kết nối được), cổng chỉnh trong Cài đặt.
 - Mỗi lần kết nối cần mã truy cập (token) do app tạo, hiện trong Cài đặt, có nút tạo lại để vô hiệu mã cũ.
-- Cho agent chỉ chạy MCP kiểu stdio (vd Claude Desktop với cấu hình `command`), app có lệnh cầu nối `AccManager.exe --mcp-stdio`, chuyển tiếp sang app đang chạy. Cầu nối không mở cửa sổ, tự đọc cổng và token trong `data.db` trên máy (chỉ đọc), không in token ra đâu; app chưa mở, MCP đang tắt hay token sai thì trả lỗi JSON-RPC nói rõ cần làm gì. Đoạn cấu hình Claude Desktop trên màn "MCP cho AI" vì thế không chứa token. Kiểm tra: `scripts/e2e/gd1-dot8-stdio.mjs`.
+- Cho agent chỉ chạy MCP kiểu stdio (vd Claude Desktop với cấu hình `command`), app có lệnh cầu nối `Tabby.exe --mcp-stdio`, chuyển tiếp sang app đang chạy. Cầu nối không mở cửa sổ, tự đọc cổng và token trong `data.db` trên máy (chỉ đọc), không in token ra đâu; app chưa mở, MCP đang tắt hay token sai thì trả lỗi JSON-RPC nói rõ cần làm gì. Đoạn cấu hình Claude Desktop trên màn "MCP cho AI" vì thế không chứa token. Kiểm tra: `scripts/e2e/gd1-dot8-stdio.mjs`.
 - Màn hình Cài đặt MCP có sẵn đoạn cấu hình để sao chép cho Claude Desktop và Claude Code.
 
 ### Tool trong giai đoạn 1
@@ -216,7 +216,7 @@ App chạy kèm một MCP server ngay trên máy anh. Claude Desktop, Claude Cod
 
 ## 12. Bàn giao cuối giai đoạn 1
 
-- Code trong repo `acc-manager`, nhánh riêng và pull request để chủ dự án xem.
-- File cài `AccManager-Setup-<version>.exe` trên GitHub Releases (đợt R2 tự đăng sau mỗi lần merge).
+- Code trong repo `tabby`, nhánh riêng và pull request để chủ dự án xem.
+- File cài `Tabby-Setup-<version>.exe` trên GitHub Releases (đợt R2 tự đăng sau mỗi lần merge).
 - `docs/huong-dan-thu-gd1.md` và kết quả đo RAM trong `docs/do-ram-gd1.md`.
 - Cập nhật `docs/quyet-dinh.md` với các con số RAM đã chốt.

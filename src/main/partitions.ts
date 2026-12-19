@@ -53,3 +53,58 @@ export function setupAccountSession(ses: Session, appName: string): void {
   ses.setDevicePermissionHandler(() => false)
   ses.setUserAgent(cleanUserAgent(ses.getUserAgent(), appName))
 }
+
+/** Phần session của Electron mà việc xóa dữ liệu cần. */
+export interface ClearableSession {
+  clearStorageData(): Promise<void>
+  clearCache(): Promise<void>
+  clearAuthCache(): Promise<void>
+  /** Thư mục dữ liệu của partition (`Partitions/acc-<uid>`), null nếu partition không lưu đĩa. */
+  readonly storagePath: string | null
+}
+
+export interface PartitionCleanerDeps {
+  fromPartition(partition: string): ClearableSession
+  /** Xóa thư mục và mọi thứ bên trong; ném lỗi nếu không xóa được (file đang mở trên Windows). */
+  removeDir(path: string): Promise<void>
+  log?(message: string, error?: unknown): void
+}
+
+/**
+ * Xóa dữ liệu trang web (cookie, bộ nhớ trang, cache, đăng nhập) của tài khoản bị xóa vĩnh viễn.
+ * Thư mục trên đĩa xóa ngay nếu được; còn sót (Windows giữ file đang mở) thì
+ * `sweepOrphanPartitions` dọn ở lần mở app sau.
+ */
+export function createPartitionCleaner(deps: PartitionCleanerDeps): {
+  clear(uids: string[]): Promise<void>
+} {
+  return {
+    async clear(uids) {
+      for (const uid of uids) {
+        try {
+          const ses = deps.fromPartition(partitionFor(uid))
+          await ses.clearStorageData()
+          await ses.clearCache()
+          await ses.clearAuthCache()
+          if (ses.storagePath) await deps.removeDir(ses.storagePath).catch(() => undefined)
+        } catch (err) {
+          deps.log?.(`clear partition failed`, err)
+        }
+      }
+    },
+  }
+}
+
+const PARTITION_DIR = /^acc-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
+
+/**
+ * Tên thư mục trong `Partitions/` cần xóa: thư mục tài khoản (`acc-<uid>`) mà uid không còn trong
+ * dữ liệu (kể cả Thùng rác). Thư mục khác không đụng tới.
+ */
+export function orphanPartitionDirs(dirNames: string[], knownUids: Iterable<string>): string[] {
+  const known = new Set([...knownUids].map((uid) => uid.toLowerCase()))
+  return dirNames.filter((name) => {
+    const m = PARTITION_DIR.exec(name)
+    return m !== null && !known.has(m[1]!.toLowerCase())
+  })
+}

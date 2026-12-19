@@ -1,0 +1,91 @@
+---
+name: tabby-ui
+description: Dùng khi làm hoặc sửa giao diện app Tabby (src/renderer: component React, styles.css, chữ i18n vi/en). Quy tắc thiết kế, token màu/khoảng cách, mẫu component, chữ hiển thị, trợ năng và cách tự kiểm tra bằng ảnh chụp.
+---
+
+# Giao diện Tabby
+
+Tabby là app desktop Windows 11 để mở song song nhiều tài khoản web. Người dùng nhìn danh sách tới 1000 tài khoản và 20–40 tab cùng lúc, nên giao diện phải **gọn, dễ quét mắt, ổn định**, giống một app Windows 11 chứ không giống trang web marketing.
+
+Đọc skill này trước khi sửa bất cứ file nào trong `src/renderer/`. Làm xong thì chạy hết mục "Tự kiểm tra" ở cuối.
+
+## 1. Hướng thiết kế
+
+Design system **"Than chì"** (chủ dự án chọn 2026-12-19). Chi tiết đầy đủ và lý do: `DESIGN.md` ở gốc repo. Trang mẫu mọi thành phần: `docs/design/ui-3/gallery.html` (ảnh `gallery.png`); bản mẫu màn chính: `docs/design/ui-2/mockups/Chot-*.html`.
+
+- **Thanh bên tối, nội dung sáng.** Tab đang mở xếp dọc trong thanh bên (không có thanh tab ngang), trang web của tài khoản cao tối đa.
+- **Một màu nhấn xanh mòng két** cho nút chính, mục đang chọn, viền focus. Không gradient, không bóng màu, không icon trang trí.
+- **Mật độ cao:** chữ 13 px, hàng 30 px, nút/ô nhập 32 px, khoảng cách bội số 4 px.
+- **Tìm nhanh Ctrl+K** là đường chính để mở tài khoản, lệnh, cài đặt.
+- **Nhất quán hơn sáng tạo:** dùng class dùng chung (mục 3) trước khi viết CSS mới.
+
+## 2. Token
+
+Token khai báo trong `:root` của `src/renderer/src/styles.css`, giá trị chép lại ở frontmatter `DESIGN.md`. **Mã màu chỉ được viết trong `:root`**: test `scripts/checks/styles.test.ts` báo lỗi nếu có mã màu ở chỗ khác hoặc dùng token chưa khai báo. Code mới chỉ dùng `var(--...)`.
+
+| Nhóm               | Token chính                                                                                                                                                                                                 | Dùng cho                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Nền                | `--color-bg`, `--color-surface`, `--color-surface-muted`, `--color-surface-hover`, `--color-surface-pressed`                                                                                                | nền vùng, thẻ/ô nhập, di chuột, đang bấm   |
+| Chữ                | `--color-text`, `--color-text-muted`, `--color-text-disabled`                                                                                                                                               | chữ chính, chú thích, chữ tắt              |
+| Viền               | `--color-border`, `--color-border-subtle`, `--color-border-strong`                                                                                                                                          | ô nhập/nút phụ, đường chia, viền khi hover |
+| Nhấn               | `--color-accent` (+ `-hover`, `-pressed`, `-soft`, `-disabled`), `--color-accent-text`                                                                                                                      | nút chính, mục chọn, focus                 |
+| Đang chọn          | `--color-selected`                                                                                                                                                                                          | hàng/tab đang chọn                         |
+| Trạng thái         | `--color-danger`, `--color-danger-strong`, `--color-success`, `--color-warning` (+ `-soft`), `--color-running`                                                                                              | lỗi, nút xóa, thông báo, chấm đang chạy    |
+| Thanh bên          | `--sidebar-bg`, `--sidebar-raised`, `--sidebar-hover`, `--sidebar-input`, `--sidebar-border`, `--sidebar-text`, `--sidebar-text-secondary`, `--sidebar-text-muted`, `--sidebar-selected`, `--sidebar-focus` | chỉ dùng qua class `.theme-sidebar`        |
+| Lớp phủ/bóng       | `--color-overlay`, `--shadow-menu`, `--shadow-dialog`                                                                                                                                                       | sau hộp thoại, menu, hộp thoại             |
+| Chữ                | `--font-family`, `--font-mono`, `--font-size-xs/sm/md/lg/xl/2xl` (11/12/13/15/18/22), `--font-weight-regular/semibold/bold`, `--line-height`, `--line-height-tight`, `--letter-spacing-caps`                |                                            |
+| Kích thước         | `--space-1` … `--space-6` (4…32), `--control-height-sm/md` (28/32), `--row-height` (30), `--radius-sm/md/lg/full` (4/6/10), `--border-width`                                                                |                                            |
+| Focus, chuyển động | `--focus-ring`, `--duration-fast`, `--ease-out`                                                                                                                                                             | `:focus-visible`, chuyển màu nút           |
+
+Vùng tối: đặt class `.theme-sidebar` lên phần tử; nó gán lại token ngữ nghĩa nên thành phần bên trong tự đổi màu. Thêm token mới chỉ khi không token nào khớp, ghi vào bảng này và `DESIGN.md` trong cùng commit.
+
+## 3. Mẫu component
+
+Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (bảng đầy đủ ở `DESIGN.md` › Components). Class cũ phía trên được thay dần ở UI-4; khi sửa một màn, chuyển nó sang class dùng chung.
+
+- **Nút**: `.btn` (phụ), `.btn-primary`, `.btn-danger` (chỉ cho xóa), `.btn-ghost`, `.btn-icon`, `.btn-sm`. Mỗi màn tối đa một nút chính. Đang lưu: `aria-busy="true"` (tự hiện vòng xoay). Nút chỉ có icon phải có `aria-label` và `title`.
+- **Ô nhập**: `.field` > `label.field-label` + `.input` (cả `select`, `textarea`) + `.field-hint` hoặc `.field-error` (`role="alert"`, ô có `aria-invalid="true"` và `aria-describedby`). "(không bắt buộc)" đặt trong `span.optional`. Viền ô nhập dùng `--color-border-strong` (≥ 3:1). Ô tên đăng nhập, mã 2FA, URL, nhãn: `spellCheck={false}`; ô không phải mật khẩu của chính Tabby: `autoComplete="off"`. Thông báo thành công dùng `.notice-success` với `role="status"`. Không dùng `alert()`/`confirm()`: dùng `ConfirmDialog`.
+- **Hộp thoại**: dùng `Dialog.tsx` (thẻ `<dialog>` modal: tiêu đề, focus vào ô đầu tiên, Esc để đóng). Khi hộp thoại mở, trang web của tab bị ẩn (main làm sẵn).
+- **Cài đặt**: hộp modal `SettingsScreen.tsx` (`<dialog class="settings-dialog">`, 880×620, co lại ở 900×600): đầu hộp có tiêu đề và nút X (`settings.close`), menu mục bên trái (`.settings-nav`, mục đang xem `aria-current="page"`), nội dung cuộn bên phải. Đóng bằng X, Esc hoặc bấm ra nền mờ. Màn cài đặt mới thêm thành một mục ở đây, không làm trang riêng.
+- **Thanh bên**: `.theme-sidebar`; hàng dùng `.nav-row` (cao 30 px) với `.type-mark` (màu loại), `.nav-row-label` (cắt "…"), `.nav-row-meta`; tab đang xem `aria-current="true"`; tab ngủ thêm `.sleeping` và chữ "ngủ". Nhãn nhóm `.nav-heading`. Danh sách tài khoản hiện `ID (tên hiển thị) - tên đăng nhập`, phải cuộn mượt với 1000 hàng.
+- **Tìm nhanh Ctrl+K**: `<dialog class="palette theme-sidebar">` với `.palette-search`, `.palette-results` (`role="listbox"`, mục `role="option"` + `aria-selected`), `.palette-footer`.
+- **Menu, bảng, thông báo**: `.menu-list`/`.menu-item`, `table.table` (cột số `.num`), `.notice` (+ `-success`, `-error`, `-warning`).
+- **Trạng thái trống / đang tải / lỗi**: `.empty-state` (+ `.empty-state-title`, một câu nói làm gì tiếp, tối đa một nút), `.spinner`, `.notice-error`.
+- **Icon**: SVG nội tuyến 16 px, nét 1.4–1.6, `stroke="currentColor"`; không thêm thư viện icon (file cài phải nhỏ), không dùng emoji/ký tự Unicode làm icon ở màn mới.
+
+## 4. Chữ hiển thị
+
+- Mọi chữ qua i18next, thêm khóa **cùng lúc** vào `src/renderer/src/i18n/vi.json` và `en.json` (cùng tên khóa, test kiểm tra hai file khớp nhau).
+- Tiếng Việt là bản chính: câu ngắn, viết hoa chữ đầu câu, không thuật ngữ kỹ thuật (không "partition", "IPC", "token" trừ màn MCP dành cho người dùng nâng cao).
+- Dấu ngoặc kép cong “…”, dấu ba chấm `…` (một ký tự). Câu có số đếm dùng số nhiều i18next (`_zero`, `_one`, `_other`) để không ra câu kiểu "cả 0 tài khoản".
+- Nút là động từ: "Lưu", "Thêm tài khoản", "Xóa vĩnh viễn". Lỗi nói chuyện gì sai và cách sửa: "Mật khẩu chính phải gồm đúng 6 chữ số."
+- Nếu có skill `design:ux-copy` thì dùng nó để rà chữ của màn hình mới.
+
+## 5. Trợ năng
+
+- Đi được toàn bộ bằng bàn phím: Tab theo thứ tự đọc, Enter gửi form, Esc đóng hộp thoại, `:focus-visible` luôn thấy rõ (`--focus-ring`).
+- Tương phản chữ thường ≥ 4.5:1 với nền (token đã đạt, kể cả trong `.theme-sidebar`; đừng làm nhạt thêm `--color-text-muted`).
+- Không dùng màu là cách duy nhất để báo trạng thái (thêm chữ hoặc icon).
+- Test component tìm phần tử theo vai trò và nhãn (`getByRole`, `getByLabelText`), như các file `*.test.tsx` hiện có. Nếu có skill `design:accessibility-review` thì chạy cho màn hình mới.
+
+## 6. Giới hạn kỹ thuật
+
+- React 19 + CSS thuần trong `styles.css`; không thêm framework CSS hay thư viện UI (giữ file cài nhỏ).
+- Cửa sổ nhỏ nhất 900×600 (`src/main/window-options.ts`): giao diện không được tràn hay chồng chữ ở kích thước này.
+- `src/renderer/src/env.d.ts` và `src/preload/index.ts` là file chỉ Claude sửa (xem `CLAUDE.md`). DeepSeek làm UI thì dán mục 2–5 của skill này vào đề bài.
+
+## 7. Skill hỗ trợ trong repo
+
+Bốn skill ngoài nằm cạnh skill này (nguồn và quy tắc ở `.claude/skills/README.md`). Skill này đứng trên hết khi chúng gợi ý khác.
+
+- `frontend-design`: khi dựng màn mới, để bố cục và chữ có chủ đích.
+- `ui-ux-pro-max`: tra quy tắc UX, màu, chữ, trợ năng; không dùng để đổi phong cách Than chì.
+- `impeccable`: critique và polish màn đã làm.
+- `web-design-guidelines`: rà code giao diện theo quy tắc trợ năng và tương tác.
+
+## 8. Tự kiểm tra
+
+1. `npm run lint && npm run typecheck && npm test && npm run build` xanh.
+2. Chụp ảnh màn hình đã sửa: chạy app bằng Playwright `_electron` dưới `xvfb-run -a` như `scripts/e2e/*.mjs` (cài tạm `npm i --no-save playwright-core`), chụp ở 1280×860 và 900×600, xem ảnh và so với mục 1–5. Ảnh cho chủ dự án xem dùng `deviceScaleFactor: 2`.
+3. Xem cả hai ngôn ngữ (chữ tiếng Anh thường dài hơn) và trạng thái trống/lỗi.
+4. Nếu e2e ghi đè `docs/screenshots/`, chạy `git checkout docs/screenshots` trừ khi cố ý cập nhật ảnh.

@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { UpdateState } from '../shared/types'
-import { UpdateController, WHATS_NEW_KEY, WhatsNewStore } from './updates'
+import { join } from 'node:path'
+import {
+  isMsiInstall,
+  msiDownloadUrl,
+  UpdateController,
+  WHATS_NEW_KEY,
+  WhatsNewStore,
+} from './updates'
 
 function setup(over: { check?: () => Promise<unknown>; download?: () => Promise<unknown> } = {}) {
   const published: UpdateState[] = []
@@ -15,6 +22,49 @@ function setup(over: { check?: () => Promise<unknown>; download?: () => Promise<
   })
   return { c, published, quitAndInstall, log }
 }
+
+describe('MSI installs', () => {
+  it('only offers to open the .msi of the new version, never downloads or installs itself', async () => {
+    const download = vi.fn()
+    const quitAndInstall = vi.fn()
+    const openManualDownload = vi.fn()
+    const c = new UpdateController({
+      check: vi.fn().mockResolvedValue(null),
+      download,
+      quitAndInstall,
+      publish: () => undefined,
+      log: vi.fn(),
+      openManualDownload,
+    })
+    c.onAvailable({ version: '0.9.0', releaseNotes: '<ul><li>Mới</li></ul>' })
+    expect(c.state()).toEqual({
+      status: 'available',
+      version: '0.9.0',
+      notes: ['Mới'],
+      manual: true,
+    })
+    await c.download()
+    expect(openManualDownload).toHaveBeenCalledWith('0.9.0')
+    expect(download).not.toHaveBeenCalled()
+    expect(c.state().status).toBe('available')
+    c.install()
+    expect(quitAndInstall).not.toHaveBeenCalled()
+  })
+
+  it('builds the GitHub link of the x64 .msi and refuses odd versions', () => {
+    expect(msiDownloadUrl('0.8.0')).toBe(
+      'https://github.com/trantrong810-bz/tabby/releases/download/v0.8.0/Tabby-0.8.0-x64.msi',
+    )
+    expect(() => msiDownloadUrl('0.8.0/../../x')).toThrow()
+  })
+
+  it('tells an MSI install from the .exe (NSIS) install by its uninstaller', () => {
+    const dir = join('C:', 'Apps', 'Tabby')
+    const nsis = new Set([join(dir, 'Uninstall Tabby.exe')])
+    expect(isMsiInstall(dir, 'Tabby', (p) => nsis.has(p))).toBe(false)
+    expect(isMsiInstall(dir, 'Tabby', () => false)).toBe(true)
+  })
+})
 
 describe('UpdateController', () => {
   it('starts idle and never downloads on its own', async () => {
@@ -93,6 +143,17 @@ describe('WhatsNewStore', () => {
     })
     expect(s.pending()).toBeNull()
     expect(settings.data.get(WHATS_NEW_KEY)).toBe('0.3.0')
+  })
+
+  it('merges notes of every version since the last one shown', () => {
+    const settings = memorySettings({ [WHATS_NEW_KEY]: '0.1.0' })
+    const s = new WhatsNewStore({
+      current: '0.3.0',
+      freshInstall: false,
+      readNotes: () => NOTES,
+      settings,
+    })
+    expect(s.pending()).toEqual({ version: '0.3.0', notes: ['Mới a', 'Mới b', 'Cũ'] })
   })
 
   it('shows the current entry once after an update', () => {

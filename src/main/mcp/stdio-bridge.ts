@@ -1,4 +1,4 @@
-// Cầu nối `AccManager.exe --mcp-stdio`: Claude Desktop (chỉ chạy MCP kiểu stdio) nói chuyện với
+// Cầu nối `Tabby.exe --mcp-stdio`: Claude Desktop (chỉ chạy MCP kiểu stdio) nói chuyện với
 // MCP server HTTP của app đang chạy trên cùng máy. CHỈ CLAUDE sửa file này (chuyển token).
 //
 // - Không mở cửa sổ, không đụng hồ sơ trình duyệt thật của app.
@@ -27,13 +27,15 @@ export class BridgeConfigError extends Error {
 }
 
 export const MSG_NO_DATA =
-  'AccManager has no data on this machine yet: install and open AccManager, then turn on "MCP cho AI".'
+  'Tabby has no data on this machine yet: install and open Tabby, then turn on "MCP cho AI".'
 export const MSG_MCP_OFF =
-  'MCP is turned off in AccManager: open AccManager → "MCP cho AI" and tick "Bật MCP server".'
+  'MCP is turned off in Tabby: open Tabby → "MCP cho AI" and tick "Bật MCP server".'
 export const MSG_NOT_RUNNING =
-  'AccManager is not running (or its MCP server is not listening): open AccManager and keep it running.'
+  'Tabby is not running (or its MCP server is not listening): open Tabby and keep it running.'
+export const MSG_LOCKED =
+  'Tabby is not running or has not been unlocked yet: open Tabby and enter the master password.'
 export const MSG_BAD_TOKEN =
-  'AccManager rejected the bridge (the token changed or the port is used by another program): open AccManager → "MCP cho AI" and check the server state.'
+  'Tabby rejected the bridge (the token changed or the port is used by another program): open Tabby → "MCP cho AI" and check the server state.'
 
 /** Đọc cổng và token từ bảng settings (chỉ đọc). Ném BridgeConfigError với thông báo cho người dùng. */
 export function readBridgeConfig(dbPath: string): BridgeConfig {
@@ -54,8 +56,9 @@ export function readBridgeConfig(dbPath: string): BridgeConfig {
       }
     }
     if (get('mcp.enabled') !== '1') throw new BridgeConfigError(MSG_MCP_OFF)
+    // Token chữ thường chỉ có khi app đang chạy và đã mở khóa (GĐ 2: token lưu mã hóa).
     const token = get('mcp.token')
-    if (!token) throw new BridgeConfigError(MSG_MCP_OFF)
+    if (!token) throw new BridgeConfigError(MSG_LOCKED)
     const n = Number(get('mcp.port'))
     const port = Number.isInteger(n) && n >= 1024 && n <= 65535 ? n : DEFAULT_PORT
     return { url: `http://${MCP_HOST}:${port}${MCP_PATH}`, token }
@@ -115,7 +118,7 @@ export async function runBridge(deps: BridgeDeps): Promise<void> {
     u.onmessage = (m) => {
       void deps.stdio.send(m).catch(() => undefined)
     }
-    u.onerror = (e) => deps.log(`[acc-manager bridge] upstream error: ${friendly(e)}`)
+    u.onerror = (e) => deps.log(`[tabby bridge] upstream error: ${friendly(e)}`)
     u.onclose = () => {
       if (upstream === u) {
         upstream = null
@@ -138,7 +141,7 @@ export async function runBridge(deps: BridgeDeps): Promise<void> {
       text = error instanceof BridgeConfigError ? error.message : friendly(error)
       dropUpstream()
     }
-    deps.log(`[acc-manager bridge] ${text}`)
+    deps.log(`[tabby bridge] ${text}`)
     const reply = errorReply(message, text)
     if (reply) await deps.stdio.send(reply).catch(() => undefined)
   }
@@ -155,7 +158,7 @@ export async function runBridge(deps: BridgeDeps): Promise<void> {
         resolve()
       })
     }
-    deps.stdio.onerror = (e) => deps.log(`[acc-manager bridge] stdin error: ${e.message}`)
+    deps.stdio.onerror = (e) => deps.log(`[tabby bridge] stdin error: ${e.message}`)
     void deps.stdio.start()
   })
 }

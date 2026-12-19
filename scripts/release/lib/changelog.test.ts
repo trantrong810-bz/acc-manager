@@ -4,6 +4,7 @@ import {
   extractNotes,
   hasAnyEntry,
   hasEntry,
+  hasUrgentMark,
   insertEntry,
   NO_USER_CHANGES,
   releaseDate,
@@ -113,5 +114,19 @@ describe('extractNotes', () => {
     expect(extractNotes(notes, '0.2.0')).toBe('- Mới b\n- Mới c')
     expect(extractNotes(notes, '0.1.0')).toBe('- Mới a')
     expect(extractNotes(notes, '9.9.9')).toBeNull()
+  })
+})
+
+describe('hasUrgentMark', () => {
+  const text = '# Changelog\n\n## 0.2.1 — 2026-12-20\n\nRelease: urgent\n\n### Developer\n\n- a\n\n## 0.2.0 — 2026-12-19\n\n### Developer\n\n- b\n'
+  it('finds the mark only inside that entry', () => {
+    expect(hasUrgentMark(text, '0.2.1')).toBe(true)
+    expect(hasUrgentMark(text, '0.2.0')).toBe(false)
+    expect(hasUrgentMark(text, '0.3.0')).toBe(false)
+  })
+
+  it('is written by renderChangelogEntry when urgent', () => {
+    const entry = renderChangelogEntry('0.2.1', '2026-12-20', ['a'], [], true)
+    expect(hasUrgentMark(`# Changelog\n\n${entry}`, '0.2.1')).toBe(true)
   })
 })

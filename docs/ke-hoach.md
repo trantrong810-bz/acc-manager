@@ -20,13 +20,14 @@ Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là
 | Tổ chức | Thanh bên trái: cây Loại tài khoản → danh sách tài khoản; thêm, sửa, xóa (vào Thùng rác, khôi phục được), đổi tên, kéo thả sắp xếp | Có |
 | Tổ chức | Chọn nhiều tài khoản (ô tick, Ctrl/Shift + bấm, "Chọn tất cả" theo loại hoặc kết quả tìm) để xóa hàng loạt; trong Thùng rác chọn nhiều để khôi phục hoặc xóa vĩnh viễn | Có |
 | Tổ chức | Mỗi loại có trang chủ mặc định (vd facebook.com, muse.ai), biểu tượng, màu riêng; thêm loại mới chỉ cần nhập tên và địa chỉ | Có |
-| Tổ chức | Tìm kiếm tức thì theo tên, nhãn, ghi chú; danh sách phân trang mượt với 1000 tài khoản | Có |
+| Tổ chức | Mỗi tài khoản có ID số tự nhiên app tự cấp, tăng dần, không bao giờ cấp lại; tên hiển thị không bắt buộc; tên hiện dạng `ID (tên hiển thị) - tên đăng nhập` (bỏ phần trống) | Có |
+| Tổ chức | Tìm kiếm tức thì theo ID, tên, nhãn, ghi chú; danh sách phân trang mượt với 1000 tài khoản | Có |
 | Duyệt web | Mở tài khoản thành một tab; mỗi tab là trình duyệt Chromium đầy đủ (Electron) | Có |
 | Duyệt web | Cách ly hoàn toàn: cookie, localStorage, cache, lịch sử riêng từng tài khoản | Có |
 | Duyệt web | Phiên đăng nhập được giữ sau khi tắt app | Có |
-| Duyệt web | Thanh địa chỉ, lùi, tiến, tải lại, tải file, popup trong cùng hồ sơ | Có |
-| Song song | Mở nhiều tab, chế độ lưới xem 4–9 tài khoản trên một màn hình | Có |
-| Song song | Ghim 20–40 tài khoản "luôn chạy"; số tin chưa đọc cạnh tên tài khoản và thông báo Windows | Có |
+| Duyệt web | Thanh địa chỉ, lùi, tiến, tải lại, tải file, popup trong cùng hồ sơ. File tải tự lưu vào `Downloads\Tabby\` tên `ID_tên gốc`, một danh sách tải chung cho mọi tab (2026-12-19) | Có |
+| Song song | Mở nhiều tab, chế độ lưới xem 4–9 tài khoản trên một màn hình (lưới hoãn 2026-12-19, xem xét sau) | Có |
+| Song song | Ghim 20–40 tài khoản "luôn chạy"; số tin chưa đọc cạnh tên tài khoản và thông báo Windows (số tin và thông báo hoãn 2026-12-19, xem xét sau) | Có |
 | Song song | Tab tự "ngủ" sau X phút không dùng (mặc định 20 phút, tối đa 3 tháng, có thể riêng từng tài khoản), đánh thức khi bấm | Có |
 | Thông tin | Lưu tên đăng nhập, mật khẩu (mã hóa), mã 2FA, ghi chú, nhãn | Có |
 | Thông tin | Nút sao chép tên/mật khẩu; tự xóa clipboard sau 30 giây | Có |
@@ -39,13 +40,13 @@ Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là
 
 ## 3. Công nghệ và kiến trúc cách ly tài khoản
 
-Đã chọn **Electron** (giao diện HTML/CSS + React, lõi Node.js), đóng gói file cài `.exe` bằng electron-builder, có tự cập nhật. Electron kèm Chromium nên Facebook và muse.ai chạy đầy đủ, và có sẵn cơ chế partition để tách phiên cho từng tài khoản.
+Đã chọn **Electron** (giao diện HTML/CSS + React, lõi Node.js), đóng gói file cài `.exe` (tự cập nhật) và `.msi` x64 (cập nhật tay, app báo có bản mới) bằng electron-builder; mỗi bản phát hành kèm zip mã nguồn và `CHECKSUMS.txt`. GitHub Release chỉ đăng tự động cho bản tăng minor trở lên (bản patch chỉ gắn tag, trừ khi đánh dấu phát hành gấp; xem `docs/quyet-dinh.md` 2026-12-19). File cài được làm gọn: thư viện gói sẵn vào app, chỉ giữ ngôn ngữ Chromium vi/en, nén tối đa; tự cập nhật chỉ tải phần đã đổi. Electron kèm Chromium nên Facebook và muse.ai chạy đầy đủ, và có sẵn cơ chế partition để tách phiên cho từng tài khoản.
 
 | Hạng mục | Cách làm |
 |---|---|
 | Tab tài khoản | Mỗi tab là một `WebContentsView` gắn partition riêng `persist:<ID tài khoản>` |
-| Lưu dữ liệu quản lý | SQLite (better-sqlite3) |
-| Mã hóa | `crypto` của Node: AES-256-GCM, khóa sinh bằng scrypt/Argon2 |
+| Lưu dữ liệu quản lý | SQLite (`node:sqlite`) |
+| Mã hóa | AES-256-GCM (`crypto` của Node), khóa sinh bằng Argon2id (`hash-wasm`) |
 | Ngủ tab | Background throttling; hết thời gian thì đóng view để trả RAM, partition vẫn giữ đăng nhập |
 | Đồng bộ | Google Drive API + đăng nhập Google (OAuth) |
 | Song ngữ | i18next, file dịch vi/en |
@@ -70,8 +71,9 @@ Giới hạn thật là RAM, không phải xung đột. Máy 8–16 GB chạy đ
 | Ngủ | Không dùng quá X phút (mặc định 20, tối đa 3 tháng) | Giảm mạnh, gần 0 CPU | Không |
 | Đóng | Không dùng quá Y phút (mặc định 60, luôn > X) hoặc vượt trần RAM | 0 MB | Không |
 
-- Bấm vào tài khoản đang ngủ/đã đóng: mở lại trong 1–3 giây, vẫn đăng nhập.
-- Trần RAM tự đặt theo máy (mặc định 50% RAM): khi vượt, đóng tab lâu không dùng nhất, trừ tab đã ghim.
+- Bấm vào tài khoản đang ngủ/đã đóng: mở lại trong 1–3 giây, vẫn đăng nhập. Tab đã đóng vẫn ở danh sách tab (chữ "đã đóng").
+- Ngủ = đóng băng trang (Page Lifecycle "frozen"). Tài khoản "luôn chạy" tự mở ở nền khi mở khóa app. Cài đặt ở Cài đặt > Tab và RAM; riêng từng tài khoản ở hộp Sửa tài khoản (GĐ 2 đợt 4).
+- Trần RAM tự đặt theo máy (mặc định 50% RAM, chỉnh 10–90%): khi vượt, đóng tab lâu không dùng nhất tới khi dưới 90% trần, trừ tab đã ghim.
 - Bảng điều khiển hiển thị số tab theo từng mức và RAM đang dùng.
 
 | Máy | RAM còn cho app | Tab "chạy nền" ước tính |
@@ -79,13 +81,13 @@ Giới hạn thật là RAM, không phải xung đột. Máy 8–16 GB chạy đ
 | 8 GB | ~4 GB | 15–20 |
 | 16 GB | ~11 GB | 35–40 |
 
-**Chế độ luân phiên (máy 8 GB):** tự đánh thức từng tài khoản vài phút một lần để kiểm tra tin mới rồi cho ngủ lại. Tin đến chậm vài phút (đã chấp nhận). Tự bật khi số tab chạy nền vượt trần RAM.
+**Chế độ luân phiên (máy 8 GB):** tự đánh thức từng tài khoản vài phút một lần để kiểm tra tin mới rồi cho ngủ lại. Tin đến chậm vài phút (đã chấp nhận). Tự bật khi riêng các tài khoản "luôn chạy" đã vượt trần RAM: mỗi N phút (mặc định 5) mở tài khoản chờ lâu nhất, đóng tài khoản đã chạy lâu nhất.
 
 ## 5. Bảo mật dữ liệu
 
 Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa bằng **mã PIN 6 số**. Đây là mật khẩu duy nhất của app (không có "mật khẩu chính").
-- Mở app phải nhập mã PIN; tự khóa sau 15 phút không dùng (chỉnh được). Khi khóa, các tab vẫn chạy.
-- Mật khẩu tài khoản và 2FA mã hóa AES-256-GCM, khóa sinh từ mã PIN bằng Argon2id (tham số nặng, vì PIN chỉ có 1 triệu khả năng).
+- Mở app phải nhập mã PIN (sai 5 lần chờ 1 phút, thêm 5 lần chờ 5 phút); tự khóa sau 15 phút không dùng (chỉnh được). Khi khóa, các tab vẫn chạy và nhận tin; app và MCP bị chặn.
+- Mật khẩu tài khoản và 2FA mã hóa AES-256-GCM; khóa dữ liệu ngẫu nhiên được bọc bằng khóa sinh từ mã PIN bằng Argon2id (đổi PIN không mã hóa lại dữ liệu).
 - Thư mục profile (cookie) được Chromium bảo vệ bằng Windows DPAPI; nên bật BitLocker.
 - Quên mã PIN thì không khôi phục được mật khẩu đã lưu; app nhắc tạo sao lưu mã hóa.
 
@@ -96,8 +98,8 @@ Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa
 - Đổi PIN gồm 3 bước trong cùng hộp thoại: PIN hiện tại → PIN mới → nhập lại PIN mới; hai lần không khớp thì báo lỗi ngay dưới ô nhập.
 
 **Khi app đang khóa:**
-- Mở bằng PIN, hoặc nhập đúng 3 tên đăng nhập bất kỳ đang có trong app (không phân biệt hoa thường, không tính Thùng rác).
-- Sai 5 lần liên tiếp → chờ 1 phút; mỗi lần sai tiếp, thời gian chờ gấp đôi (đề xuất, chờ chủ dự án xác nhận).
+- Mở bằng PIN, hoặc nhập đúng 3 tên đăng nhập khác nhau đang có trong app (không phân biệt hoa thường, không tính Thùng rác).
+- Sai 5 lần liên tiếp (PIN và 3 tên cộng dồn) → chờ 1 phút, thêm 5 lần sai nữa chờ 5 phút, sau đó mỗi 5 lần sai chờ 5 phút.
 - Tắt app rồi mở lại luôn cần mã PIN (3 tên đăng nhập không mở được vì chưa có khóa giải mã).
 - Lưu ý: tên đăng nhập thường người khác cũng biết nên cách mở bằng 3 tên yếu hơn PIN. Có công tắc trong Cài đặt để tắt.
 
@@ -123,7 +125,7 @@ App chỉ tách phiên đăng nhập, giống nhiều profile Chrome; không tha
 
 ## 7b. MCP cho Claude và AI agent khác
 
-App chạy kèm MCP server trên máy (chỉ 127.0.0.1, cần token) để Claude Desktop, Claude Code và agent khác quản lý tài khoản, mở/đóng tab và đọc trang. Tắt mặc định, bật theo loại/tài khoản; không có tool đọc cookie hay mật khẩu; xóa phải được duyệt trên app; mọi lệnh ghi nhật ký; khóa theo PIN từ giai đoạn 2. Thao tác trên trang (bấm, gõ) để sau vì rủi ro điều khoản chống tự động hóa. Chi tiết trong `giai-doan-1.md` mục 7.
+App chạy kèm MCP server trên máy (chỉ 127.0.0.1, cần token) để Claude Desktop, Claude Code và agent khác quản lý tài khoản, mở/đóng tab và đọc trang. Tắt mặc định, bật theo loại/tài khoản; không có tool đọc cookie hay mật khẩu; xóa phải được duyệt trên app; mọi lệnh ghi nhật ký (giữ 90 ngày, từ 2026-12-19); khóa theo PIN từ giai đoạn 2. Thao tác trên trang (bấm, gõ) để sau vì rủi ro điều khoản chống tự động hóa. Chi tiết trong `giai-doan-1.md` mục 7.
 
 ## 8. Lộ trình
 
@@ -132,7 +134,7 @@ Tổng ~6–7 tuần (ước lượng). Mỗi giai đoạn kết thúc bằng m�
 | Giai đoạn | Thời gian | Nội dung | Kiểm tra cuối |
 |---|---|---|---|
 | 1. Bản mẫu | ~2 tuần | Thêm loại, tài khoản; tab, cách ly profile; đo RAM máy 8 GB; MCP cho Claude/AI agent (quản lý, tab, đọc trang); quy trình phiên bản, file cài `.exe` tự đăng lên GitHub Releases, tự cập nhật và màn "Có gì mới" (đợt R1–R3). Chi tiết: `giai-doan-1.md` | Thử 10 tài khoản Facebook + điều khiển qua Claude |
-| 2. Bản dùng được | ~2 tuần | Mã hóa mật khẩu; ngủ tab, trần RAM; lưới, tìm kiếm, song ngữ; Thùng rác, chọn nhiều, khóa PIN | Dùng thật 1 tuần |
+| 2. Bản dùng được | ~2 tuần + ~4,5 ngày làm mới giao diện | Mã hóa mật khẩu; ngủ tab, trần RAM; tìm kiếm, song ngữ (lưới hoãn); Thùng rác, chọn nhiều, khóa PIN. Làm mới giao diện (đợt UI-1…UI-5, `docs/plans/ui-ux-ke-hoach.md`) chen trước đợt 3. Chi tiết và 7 đợt: `giai-doan-2.md` (đang làm) | Dùng thật 1 tuần |
 | 3. Đồng bộ | ~1–2 tuần | Thư mục Google Drive; xuất/nhập cookie; khóa theo máy | Thử trên 2 máy |
 | 4. Hoàn thiện | ~1 tuần | Sao lưu, nhập Excel; trạng thái tài khoản; ký số file cài | — |
 

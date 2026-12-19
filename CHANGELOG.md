@@ -1,5 +1,312 @@
 # Changelog
 
+## 0.14.1 — 2026-12-19
+
+### Developer
+
+- `AuditLog.prune()` deletes `mcp_audit` rows older than 90 days; run at startup and daily (`AUDIT_PRUNE_INTERVAL_MS`); MCP screen shows the retention note
+- Add `docs/huong-dan-thu-gd2.md` (owner test guide) and `docs/ra-soat-gd2.md` (phase 2 security review and remaining risks)
+
+### Commits
+
+#### Features
+
+- 7b63068 feat(mcp): keep the MCP audit log for 90 days
+
+## 0.14.0 — 2026-12-19
+
+### Developer
+
+- Add `src/main/downloads.ts` (DownloadManager): `will-download` per account session, save path `Downloads\Tabby\<accountId>_<sanitized name>` with ` (n)` suffix, dangerous-extension flag, progress publish throttled to 500 ms
+- Migration 7: `downloads` table (keeps newest 200 rows, stores only the host of the download URL); downloads left running at quit become `interrupted`
+- IPC `downloads:list|pause|resume|cancel|open|showInFolder|remove|clear` + event `downloads:changed`; `open` requires `confirmed` for executables (`ConfirmRequiredError`)
+- Renderer: `DownloadsDialog`, `useDownloads`, `formatBytes`, sidebar footer button with active count, Ctrl+K command
+- E2E `scripts/e2e/gd2-dot6-downloads.mjs` (`TABBY_E2E_DOWNLOADS_DIR` only when not packaged)
+- Batch 6 scope reduced by owner to downloads only; notifications, unread counts and per-account permission prompts deferred (`docs/to-do.md`)
+
+### Commits
+
+#### Features
+
+- a8bd315 feat(main): save downloads to the Tabby folder with a shared download list
+- c3ba3c6 feat(ui): add downloads dialog and sidebar button
+
+## 0.13.1 — 2026-12-19
+
+### Developer
+
+- Postpone phase 2 batch 5 (grid view) at the owner's request; record the decision and keep the unfinished main-process work as docs/plans/wip/gd2-dot5-grid-wip.patch (apply with git apply).
+
+## 0.13.0 — 2026-12-19
+
+### Developer
+
+- Add TabState.status (active/running/sleeping/unloaded); TabManager gains sleep/wake/unload/reloadInBackground/openInBackground/ensureRunning/usage and keeps unloaded tabs in the list with their last URL/title.
+- Sleep freezes the page via webContents.debugger Page.setWebLifecycleState (src/main/freeze.ts), muted, after HeapProfiler.collectGarbage; MCP reads wake sleeping tabs and throw TabUnloadedError on unloaded ones.
+- New src/main/lifecycle.ts: pure planLifecycle (idle sleep/close, RAM cap with 90% target, always-on rotation queue, refill under 80%) run every 30 s by TabLifecycle; always-on accounts open staggered on unlock.
+- Migration 6: accounts.always_on, sleep_after, close_after; Repository.setAccountLifecycle; settings keys tabs.sleepAfterMinutes/closeAfterMinutes/ramCapPercent/rotationMinutes.
+- IPC tabs:lifecycleGet, tabs:lifecycleSet, accounts:setLifecycle with validateTabLifecycleSettings / validateAccountLifecyclePatch; MetricsSample gains ramCapKB and rotating.
+- UI: Settings section "Tab và RAM" (TabSettings), lifecycle fields in AccountForm, TabBar status text and pin icon, MetricsPanel counts by state; sidebar green dot only for running tabs.
+- E2E scripts/e2e/gd2-dot4-lifecycle.mjs (Playwright, TABBY_E2E_MINUTE_MS/TICK_MS/TOTAL_MB honoured only when unpackaged) and scripts/e2e/gd2-dot4-freeze.mjs (plain Electron, because Playwright forces pages visible so Chromium never freezes them).
+
+### Commits
+
+#### Features
+
+- 1183cf5 feat(tabs): sleep, unload, RAM cap, always-on and rotation
+
+## 0.12.0 — 2026-12-19
+
+### Developer
+
+- Repository: trash listing, bulk soft delete, restore (type comes back with the accounts deleted together), purge and empty trash returning uids, reorder accounts/types; shared `accountMatches` (id, label, username, notes, tags)
+- IPC: new channels validated with `validateIdList`; purge channels wipe partition data via `createPartitionCleaner` and return only a count; startup sweep removes orphan `Partitions/acc-<uid>` folders
+- Sidebar: flat windowed list (fixed 30 px rows), filter input, multi-select, HTML5 drag-and-drop and Alt+arrow reordering; selection bar in App
+- TrashDialog modal; CommandPalette "select all results" item and Trash command; ConfirmDialog takes `confirmLabel`
+- E2E `scripts/e2e/gd2-dot3-trash.mjs` (1000 accounts, scroll frame timing, purge removes partition folder)
+
+### Commits
+
+#### Features
+
+- c16aa35 feat(db): trash, bulk delete/restore, purge, reorder and note/tag search
+- a74681d feat(ui): trash dialog, multi-select, drag-and-drop and a windowed account list
+
+## 0.11.6 — 2026-12-19
+
+### Developer
+
+- SettingsScreen is now a modal `<dialog class="settings-dialog">` (header with close button, Esc and backdrop click close); App drops the 'settings' view and hides the tab page while it is open
+- Input borders use --color-border-strong (>= 3:1); add --sidebar-danger and --radius-xs tokens (DESIGN.md updated)
+- i18n: settings.close, confirm.deleteType plural forms (_zero/_one/_other), curly quotes
+- spellCheck/autoComplete off on username, 2FA, tags, URL and address inputs; overscroll-behavior contain on dialogs; text-wrap balance on headings
+- Record decision "settings as modal" in docs/quyet-dinh.md; update tabby-ui skill and docs/screenshots/ui-audit (UI-5)
+
+### Commits
+
+#### Features
+
+- 783a43d feat(ui): open settings as a modal dialog
+- a90c05a feat(ui): polish contrast, copy and inputs after review (UI-5)
+
+## 0.11.5 — 2026-12-19
+
+### Developer
+
+- Add SettingsScreen with left section nav; App view state 'tabs' | 'settings' replaces the temporary settings popover; palette commands open settings sections
+- Restyle dialogs, forms, lock screen, Security, MCP and Metrics screens with Graphite tokens and shared classes; drop legacy CSS blocks
+- i18n: settings.title, settings.general, settings.nav; remove sidebar.settings
+- Screenshots in docs/screenshots/ui-4b/ (UI-4b)
+
+### Commits
+
+#### Features
+
+- f9fa671 feat(ui): settings page, dialogs and lock screen in Graphite style (UI-4b)
+
+## 0.11.4 — 2026-12-19
+
+### Developer
+
+- UI wave UI-4a: Sidebar (dark .theme-sidebar, tree with nav-row, hover actions, outside-click/Esc closes menus), TabBar now a vertical tablist in the sidebar, AddressBar + CredentialBar in one toolbar, sidebar footer (RAM via formatMemory, lock, settings popover with MCP/RAM/Security/language), empty state
+- New CommandPalette (Ctrl+K): combobox + listbox, open tabs and commands when empty, debounced searchAccounts, accent-insensitive command filter, arrow keys/Enter/Esc
+- Ctrl+K from inside a tab page: before-input-event in src/main/index.ts (isPaletteShortcut in src/main/shortcuts.ts) sends IPC_EVENTS.shortcut; AppApi.onShortcut in preload/ipc-contract
+- Inline sidebar search removed (replaced by the palette); app.title is now "Tabby"; old sidebar/tab/address CSS removed
+- Tests updated (App, Sidebar, TabBar) and added (CommandPalette, shortcuts, formatMemory); e2e scripts open Settings before MCP/RAM/Security; ui-audit adds the settings menu state; screenshots in docs/screenshots/ui-4a/
+
+### Commits
+
+#### Features
+
+- 59c21c1 feat(ui): rebuild main screen with dark sidebar, vertical tabs and Ctrl+K
+
+## 0.11.3 — 2026-12-19
+
+### Developer
+
+- UI wave UI-3: design system "Than chì". New tokens in `:root` of styles.css (content, accent, status, sidebar, overlay/shadow, type scale, sizes, focus, motion); every colour literal outside `:root` replaced by a token
+- Shared component classes: .btn (+ primary/danger/ghost/icon/sm, aria-busy), .field/.input, .check, .menu-list/.menu-item, .table, .notice, .empty-state, .spinner, .kbd, .nav-row/.nav-heading, .palette (Ctrl+K); .theme-sidebar remaps tokens for dark areas
+- Add scripts/checks/styles.test.ts (no colour literal outside :root, no undeclared token)
+- Add DESIGN.md and component gallery docs/design/ui-3/gallery.html (+ gallery.png); tabby-ui skill sections 1-3 rewritten; CLAUDE.md, plan, to-do updated
+
+### Commits
+
+#### Features
+
+- 74a2c88 feat(ui): add Graphite design system tokens and shared components
+
+## 0.11.2 — 2026-12-19
+
+### Developer
+
+- UI wave UI-2: three static design directions (A Fluent light, B Graphite, C Paper and ink) in docs/design/ui-2/ (HTML mockups + screenshots + README) for the owner to choose
+- Add PRODUCT.md (product facts for the design skills, Impeccable schema)
+- Owner decision 2026-12-19: direction B "Graphite" with vertical tabs plus the Ctrl+K quick search from C, confirmed on combined mockups Chot-Main/Chot-CtrlK (quyet-dinh, plan, README, PRODUCT.md, to-do)
+
+## 0.11.1 — 2026-12-19
+
+### Developer
+
+- UI wave UI-1 (audit): add scripts/e2e/ui-audit.mjs (Playwright + Xvfb, captures 15 states x vi/en x 1280x860/900x600 with the X screen so tab pages are included) and the before-redesign screenshots in docs/screenshots/ui-audit/
+- Add docs/ra-soat-ui.md: findings by screen with severity and priorities for the redesign
+- Owner decisions 2026-12-19: full redesign before phase 2 wave 3; plan rewritten as UI-1..UI-5 (docs/plans/ui-ux-ke-hoach.md, quyet-dinh, ke-hoach, to-do)
+- .claude/skills/README.md: note Impeccable's call to impeccable.style and the hooks reminder
+
+## 0.11.0 — 2026-12-19
+
+### Developer
+
+- release.yml: tag every version, but build and publish a GitHub Release only for a minor/major bump over the latest published Release, a patch whose CHANGELOG entry has `Release: urgent`, or a manual workflow_dispatch run
+- Fragment front matter accepts `release: true|false`; `npm run release` writes `Release: urgent` into the CHANGELOG entry
+- New `npm run release:should-publish` (scripts/release/lib/publish.ts) and `release:notes -- <v> --since <v>` merging notes of all versions since the last Release
+- src/shared/release-notes.ts: `collectNotes` and shared `NO_USER_CHANGES`; WhatsNewStore merges notes since the last version shown
+- Docs: release-conventions §1/§4/§5/§6, changes/README, quy-dinh-git, quyet-dinh, ke-hoach
+
+## 0.10.2 — 2026-12-19
+
+### Developer
+
+- Add docs/plans/ui-ux-ke-hoach.md: plan to apply the owner's UI/UX guidelines (adaptation to desktop, quick audit, waves UI-1..UI-4, done criteria, open questions)
+- Vendor four external UI skills into .claude/skills (frontend-design, ui-ux-pro-max, impeccable, web-design-guidelines); sources, pinned commits and licenses in .claude/skills/README.md
+- Exclude vendored skills from Prettier and ESLint; keep *.cmd files CRLF via .gitattributes
+- tabby-ui skill: add section on the supporting skills and precedence
+
+## 0.10.1 — 2026-12-19
+
+### Developer
+
+- Add the project UI skill `.claude/skills/tabby-ui/SKILL.md` (Windows 11 style, tokens, component patterns, vi/en copy, accessibility, screenshot self-check) and link it from CLAUDE.md and docs/chien-luoc-ai.md (DeepSeek UI tasks read it).
+- Declare design tokens (`--color-*`, `--space-*`, `--radius-*`, `--font-size-*`, `--focus-ring`) in `:root` of `styles.css`; values match the current colors, so nothing changes visually yet.
+- `docs/to-do.md`: the three top-priority items are done.
+
+## 0.10.0 — 2026-12-19
+
+### Developer
+
+- `validateMasterPassword` now requires exactly 6 ASCII digits (`MASTER_PASSWORD_DIGITS`, `isMasterPassword`); unlock attempts keep the old length-only check so existing vaults still open.
+- Vault retry policy: `retryDelayAfter(n)` = 60 s after 5 consecutive failures, 300 s after every further 5; counter and deadline persisted in settings (`vault.failures`, `vault.blockedUntil`), deadline clamped to now + 5 min if the clock moves back.
+- LockScreen/SecurityScreen new-password fields: `inputMode="numeric"`, `maxLength={6}`; i18n texts updated. E2E master password is now `246813`; vault e2e waits up to 75 s.
+- No Windows/DPAPI binding and no recovery code (owner decision 2026-12-19).
+
+### Commits
+
+#### Features
+
+- 6924094 feat(security): six-digit master password with persisted retry delays
+
+## 0.9.0 — 2026-12-19
+
+### Developer
+
+- Migration 5 seeds account types Facebook (`https://www.facebook.com/`, `#1877F2`) and Muse (`https://muse.ai/`, `#7C3AED`) after existing types, skipping a non-deleted type with the same name (case-insensitive).
+- Repository/db tests and the isolation e2e use the built-in Facebook type.
+- Docs: decisions for built-in types and the 6-digit master password (retry delay 1 min after 5 wrong, then 5 min per 5 wrong, persisted); `docs/to-do.md` updated.
+
+### Commits
+
+#### Features
+
+- 24cd3bd feat(db): ship built-in Facebook and Muse account types
+
+## 0.8.3 — 2026-12-19
+
+### Developer
+
+- Add `docs/to-do.md` with the owner's top-priority items (6-digit numeric master password, a UI skill, built-in Facebook and Muse account types) and the pending queue; link it from CLAUDE.md.
+
+## 0.8.2 — 2026-12-19
+
+### Developer
+
+- Main process bundles every runtime library (`build.externalizeDeps: false`); all packages moved to `devDependencies`, so the installer ships no `node_modules` (app.asar ~2.3 MB).
+- `electronLanguages: [vi, en-US]` and `compression: maximum` in `electron-builder.yml`; targets stay full NSIS `.exe` + MSI x64 (owner rejected the nsis-web stub).
+- CI package step also checks `Tabby-Setup-<version>.exe.blockmap`.
+
+## 0.8.1 — 2026-12-19
+
+### Developer
+
+- Replace placeholder `build/icon.ico`/`icon.png` with the owner's swirl icon (transparent background, 16-256 px).
+
+### Commits
+
+#### Features
+
+- 5e7e092 feat(build): use the owner's swirl icon for the app
+
+## 0.8.0 — 2026-12-19
+
+### Developer
+
+- Rename AccManager/acc-manager to Tabby: productName, appId `vn.trantrong.tabby`, npm name, window title, MCP server name, bridge messages, docs; userData is now `%APPDATA%\Tabby` (no migration, app not released to anyone yet).
+- electron-builder: x64 MSI target (`Tabby-<version>-x64.msi`, per-user), explicit NSIS artifactName, placeholder icon `build/icon.ico`, ASCII author/description (WiX code page 1252).
+- release.yml: attach `tabby-<version>-source.zip` (git archive) and `CHECKSUMS.txt` (sha256 of all assets); notes explain Get-FileHash. CI now packages both installers on every PR.
+- Updater: MSI installs (no `Uninstall Tabby.exe` next to the exe) get `available.manual`, and "download" opens the .msi URL instead of electron-updater.
+- Fix flaky App.updates test (wait for the onUpdateState subscription).
+
+### Commits
+
+#### Features
+
+- 93ae76e feat(build): rename the app to Tabby and add MSI, source zip and checksums to releases
+
+#### Fixes
+
+- 6e7dc65 fix(build): add an app icon and author so the MSI can be built
+- f8a41e5 fix(build): keep MSI metadata in ASCII (WiX code page 1252)
+- 4a6aaf9 fix(build): name the NSIS installer explicitly next to the MSI target
+
+## 0.7.0 — 2026-12-18
+
+### Developer
+
+- DB migration 4: rebuild `accounts` with `INTEGER PRIMARY KEY AUTOINCREMENT` (IDs kept, `label` default '') so IDs are never reused after hard delete (needed for trash in batch 3).
+- `label` optional in `NewAccount`, validation (`optionalLabel`), AccountForm and MCP `create_account`.
+- `src/shared/account-name.ts` `accountDisplayName()` used in sidebar, tab bar, delete dialog, MCP settings, RAM CSV, MCP delete approval; MCP account results gain `name`.
+- `searchAccounts` matches an exact account ID; e2e `gd1-dot3-isolation` close-tab selector updated.
+
+### Commits
+
+#### Features
+
+- c90e78a feat(db): optional display name, accounts shown by never-reused ID
+
+## 0.6.0 — 2026-12-18
+
+### Developer
+
+- Security: new `pin` state (DEK kept, `isUnlocked()` false so IPC gating and MCP `isLocked()` block); `lock()` uses it when a PIN is set, `hardLock()` drops the key; 5 combined PIN/username failures → hard lock.
+- PIN stored as `pin.enc` (AES-256-GCM with the DEK, AAD `pin`), compared with `timingSafeEqual`; `pin.usernameUnlock` switch (default on), 3-name path needs ≥3 distinct saved usernames (trimmed, case-insensitive).
+- `Vault.verify()` checks the master password without changing lock state, sharing the 5-tries/30 s throttle (`check()` refactor); setPin/clearPin require it.
+- IPC `vault:unlockPin|unlockUsernames` (allowed while locked), `vault:setPin|clearPin|setUsernameUnlock`; `validatePin`, `validateUsernameAttempt`; `VaultStatus` adds `pinSet`, `usernameUnlock`, `usernameUnlockAvailable`, `attemptsLeft`.
+- Renderer: LockScreen PIN/names/master modes, SecurityScreen PIN form and username toggle (bodies by DeepSeek flash, 2 calls, ~45k tokens); `vaultStatus()` test helper.
+- e2e `scripts/e2e/gd2-dot2-pin.mjs` (19 checks); plan `docs/plans/gd2-dot-2.md`.
+
+### Commits
+
+#### Features
+
+- c568717 feat(security): add temporary PIN lock with 3-username unlock
+
+## 0.5.0 — 2026-12-18
+
+### Developer
+
+- Add `src/main/vault.ts`: Argon2id (hash-wasm, 64 MiB, 3 passes) wraps a random 32-byte data key; AES-256-GCM blobs `v1.<base64url>` with owner-bound AAD; 30 s delay from the 5th wrong try in a row
+- Add `secrets.ts` (encrypted `password_enc`/`totp_enc` per account), `totp.ts` (RFC 6238), `clipboard.ts` (auto-clear after 30 s), `security.ts` (lock/unlock, idle auto-lock, lock on Windows lock-screen and suspend)
+- DB migration 3: `accounts.notes`, `tags` (JSON), `password_enc`, `totp_enc`; `Account` gains `notes`, `tags`, `hasPassword`, `hasTotp`; SQLite `secure_delete` on
+- IPC `vault:*`, `accounts:setSecrets|copy|totp`; every other channel throws `LockedError` while locked (`IPC_WHEN_LOCKED`); every MCP tool errors while locked (`ToolDeps.isLocked`)
+- MCP token encrypted at rest (`mcp.tokenEnc`, migrated from the 0.4.x plaintext token); server starts after the first unlock; plaintext `mcp.token` for the stdio bridge only while running and unlocked
+- Renderer: lock screen, credential bar, Security screen, account form fields (UI bodies by DeepSeek flash via `scripts/ds-task.mjs`)
+- E2E `scripts/e2e/gd2-dot1-vault.mjs` (24 checks); older e2e pass the lock screen via `scripts/e2e/helpers.mjs` and run on Linux too
+
+### Commits
+
+#### Features
+
+- c9c9b71 feat(security): add master password vault, encrypted secrets and app lock
+- bbc4177 feat(security): finish master password UI, docs and e2e
+
 ## 0.4.1 — 2026-12-18
 
 ### Developer
@@ -60,7 +367,7 @@
 
 ### Developer
 
-- Add electron-builder 26 with electron-builder.yml: NSIS x64 per-user installer `AccManager-Setup-<version>.exe`, appId `vn.trantrong.accmanager`, output in /release/, RELEASE_NOTES.md shipped as an extraResource for the R3 "Có gì mới" screen, GitHub publish config for electron-updater (app-update.yml)
+- Add electron-builder 26 with electron-builder.yml: NSIS x64 per-user installer `Tabby-Setup-<version>.exe`, appId `vn.trantrong.tabby`, output in /release/, RELEASE_NOTES.md shipped as an extraResource for the R3 "Có gì mới" screen, GitHub publish config for electron-updater (app-update.yml)
 - Add `npm run dist:win` to build the installer locally without publishing; renderer-only packages (react, i18next) are left out of app.asar because Vite already bundles them
 - Add .github/workflows/release.yml on push to main: tag `v<version>` on the merge commit, build on windows-latest, publish the GitHub Release directly with `.exe`, `.blockmap` and `latest.yml`; body from `npm run release:notes`
 - Release workflow is safe to re-run: it skips when the tag points at another commit or the release already has latest.yml, and otherwise rebuilds and overwrites assets without bumping the version

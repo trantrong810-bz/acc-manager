@@ -26,6 +26,7 @@ bump: minor
   - `major` cho thay đổi phá vỡ;
   - `minor` cho khả năng mới;
   - `patch` cho sửa lỗi, tài liệu, công cụ hoặc refactor.
+- `release: true` (tùy chọn, chỉ cho bản patch sửa lỗi gấp): sau khi merge, workflow đăng GitHub Release ngay dù chỉ là patch. Bản minor/major luôn được đăng nên không cần dòng này. Không có dòng này thì bản patch chỉ được gắn tag; ghi chú của nó sẽ gộp vào lần phát hành sau.
 - `## User`: gạch đầu dòng bằng lời thường, tiếng Việt, chỉ những gì người dùng nhận thấy. Để trống nếu thay đổi chỉ là nội bộ; khi đó ghi chú phát hành ghi "Cải thiện bên trong app, không có thay đổi bạn nhìn thấy."
   - Mục này do ChatGPT soạn theo `docs/prompts/fragment-user-chatgpt.md`.
 - `## Developer`: gạch đầu dòng kỹ thuật (module, IPC, API, migration, việc cần làm tiếp). Cần ít nhất một dòng; Claude viết.

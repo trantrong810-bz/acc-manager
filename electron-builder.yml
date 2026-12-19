@@ -1,18 +1,22 @@
 # Đóng gói bằng electron-builder (đợt R2). Version lấy từ package.json; code dùng app.getVersion().
 # Quy trình phát hành: docs/conventions/release-conventions.md
-appId: vn.trantrong.accmanager
-productName: AccManager
+appId: vn.trantrong.tabby
+productName: Tabby
 copyright: Copyright © 2026 Trọng Trần
 directories:
   output: release
   buildResources: build
 files:
+  # Mọi thư viện đã được gói vào out/ (electron.vite.config.ts), package.json không còn
+  # `dependencies`, nên bộ cài không chép node_modules.
   - out/**
   - package.json
-  # Thư viện chỉ dùng cho giao diện đã được gói vào out/renderer; không cần chép lại.
-  - '!node_modules/react{,-dom}/**'
-  - '!node_modules/i18next/**'
-  - '!node_modules/react-i18next/**'
+# Chỉ giữ ngôn ngữ Chromium cho giao diện tiếng Việt và tiếng Anh (bỏ ~50 locale khác).
+electronLanguages:
+  - vi
+  - en-US
+# Nén mạnh nhất cho cả .exe và .msi (đóng gói chậm hơn, file nhỏ hơn).
+compression: maximum
 extraResources:
   # Màn "Có gì mới" (đợt R3) đọc mục của app.getVersion() từ file này.
   - from: RELEASE_NOTES.md
@@ -20,19 +24,33 @@ extraResources:
 asar: true
 win:
   target:
+    # Bộ cài .exe đầy đủ, cài offline (chủ dự án không muốn bộ cài web tải thêm).
+    # Tự cập nhật chỉ tải các khối đã đổi nhờ .exe.blockmap.
     - target: nsis
+      arch: [x64]
+    # Bản MSI: cài tay, không tự cập nhật (app chỉ báo có bản mới và mở link tải .msi).
+    - target: msi
       arch: [x64]
   artifactName: ${productName}-Setup-${version}.${ext}
 nsis:
+  # Đặt riêng cho từng bộ cài: khi có cả msi, tên chung ở `win` không áp cho nsis.
+  artifactName: ${productName}-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: AccManager
+  shortcutName: Tabby
   deleteAppDataOnUninstall: false
+msi:
+  artifactName: ${productName}-${version}-x64.${ext}
+  oneClick: false
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Tabby
 publish:
   - provider: github
     owner: trantrong810-bz
-    repo: acc-manager
+    repo: tabby
     releaseType: release

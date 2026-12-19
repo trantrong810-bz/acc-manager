@@ -13,7 +13,7 @@ const status: McpStatus = {
   url: 'http://127.0.0.1:47821/mcp',
   token: 'SECRET-TOKEN',
   error: null,
-  bridge: { command: 'C:\\AccManager\\AccManager.exe', args: ['--mcp-stdio'] },
+  bridge: { command: 'C:\\Tabby\\Tabby.exe', args: ['--mcp-stdio'] },
 }
 const type = (id: number, name: string, mcpEnabled: boolean): AccountType => ({
   id,
@@ -30,6 +30,13 @@ const account = (id: number, typeId: number, label: string, mcpEnabled = true): 
   uid: `u${id}`,
   label,
   username: null,
+  notes: '',
+  tags: [],
+  hasPassword: false,
+  hasTotp: false,
+  alwaysOn: false,
+  sleepAfterMinutes: null,
+  closeAfterMinutes: null,
   sortOrder: id,
   mcpEnabled,
   updatedAt: '',
@@ -98,7 +105,7 @@ describe('McpSettings', () => {
       screen.getByRole('button', { name: 'Sao chép: Claude Code (chạy trong terminal)' }),
     )
     expect(onCopy).toHaveBeenCalledWith(
-      'claude mcp add --transport http acc-manager http://127.0.0.1:47821/mcp --header "Authorization: Bearer SECRET-TOKEN"',
+      'claude mcp add --transport http tabby http://127.0.0.1:47821/mcp --header "Authorization: Bearer SECRET-TOKEN"',
     )
     await user.click(
       screen.getByRole('button', {
@@ -122,11 +129,13 @@ describe('McpSettings', () => {
     expect([fb.checked, muse.checked]).toEqual([true, false])
     await user.click(muse)
     expect(onSetTypeMcp).toHaveBeenCalledWith(2, true)
-    const fb2 = screen.getByRole<HTMLInputElement>('checkbox', { name: 'FB 2' })
+    const fb2 = screen.getByRole<HTMLInputElement>('checkbox', { name: '11 (FB 2)' })
     expect(fb2.checked).toBe(false)
     await user.click(fb2)
     expect(onSetAccountMcp).toHaveBeenCalledWith(11, true)
-    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Muse 1' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: '20 (Muse 1)' }).disabled).toBe(
+      true,
+    )
   })
 
   it('says when there are no types and shows the safety note', async () => {
