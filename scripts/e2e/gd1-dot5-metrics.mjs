@@ -62,6 +62,7 @@ for (let i = 1; i <= 10; i++) {
   await d.waitFor({ state: 'detached' })
 }
 
+await page.getByRole('button', { name: 'Cài đặt' }).click()
 await page.getByRole('button', { name: 'Đo RAM' }).click()
 await page.getByRole('button', { name: 'Mở 10 tab thử' }).click()
 await page.getByText('Đã mở thêm 10 tab.').waitFor()

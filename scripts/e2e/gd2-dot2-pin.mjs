@@ -76,6 +76,7 @@ await client.connect(
 )
 
 // Đặt PIN ở màn Bảo mật (sai mật khẩu chính thì không đặt được).
+await page.getByRole('button', { name: 'Cài đặt' }).click()
 await page.getByRole('button', { name: 'Bảo mật' }).click()
 const pinForm = page.getByRole('form', { name: 'Khóa tạm bằng PIN' })
 await pinForm.getByLabel('Mật khẩu chính (để xác nhận)').fill('sai-mat-khau')

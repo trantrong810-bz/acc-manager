@@ -86,7 +86,8 @@ const T = {
     typeName: 'Tên loại',
     home: 'Trang chủ',
     label: 'Tên hiển thị',
-    search: 'Tìm theo tên',
+    search: 'Tìm tài khoản hoặc lệnh',
+    settings: 'Cài đặt',
     mcp: 'MCP cho AI',
     metrics: 'Đo RAM',
     security: 'Bảo mật',
@@ -103,7 +104,8 @@ const T = {
     typeName: 'Type name',
     home: 'Home page',
     label: 'Display name',
-    search: 'Search by name',
+    search: 'Search accounts or commands',
+    settings: 'Settings',
     mcp: 'MCP for AI',
     metrics: 'RAM usage',
     security: 'Security',
@@ -172,17 +174,16 @@ async function tour() {
   await shot('07-danh-sach-tai-khoan')
 
   await tryStep('search', async () => {
-    await page
-      .getByRole('searchbox', { name: t.search })
-      .or(page.getByLabel(t.search))
-      .first()
-      .fill('Thư 2')
-    await page.waitForTimeout(300)
+    // Tìm nhanh Ctrl+K (UI-4a).
+    await page.keyboard.press('Control+K')
+    const box = page.getByRole('combobox', { name: t.search })
+    await box.fill('Thư')
+    await page.waitForTimeout(400)
     await shot('08-tim-kiem')
-    await page.getByLabel(t.search).first().fill('khongcoai')
-    await page.waitForTimeout(300)
+    await box.fill('khongcoai')
+    await page.waitForTimeout(400)
     await shot('09-tim-khong-thay')
-    await page.getByLabel(t.search).first().fill('')
+    await page.keyboard.press('Escape')
   })
 
   await tryStep('more menu', async () => {
@@ -211,6 +212,8 @@ async function tour() {
     ['security', '15-bao-mat'],
   ]) {
     await tryStep(key, async () => {
+      await page.getByRole('button', { name: t.settings }).click()
+      if (key === 'metrics') await shot('17-menu-cai-dat')
       await page.getByRole('button', { name: t[key] }).click()
       await page.waitForTimeout(500)
       await shot(name)
@@ -249,7 +252,9 @@ await page.evaluate(async (port) => {
 }, sitePort)
 
 await tour()
+await page.getByRole('button', { name: T.vi.settings }).click()
 await page.selectOption('#language-select', 'en')
+await page.keyboard.press('Escape')
 lang = 'en'
 await page.waitForTimeout(300)
 await tour()

@@ -93,6 +93,8 @@ export const IPC_EVENTS = {
   updatesChanged: 'updates:changed',
   /** Khóa/mở khóa (kể cả tự khóa): renderer hiện hoặc bỏ màn khóa. */
   vaultChanged: 'vault:changed',
+  /** Phím tắt bấm khi trang web của tab đang giữ bàn phím (main bắt rồi chuyển cho giao diện). */
+  shortcut: 'app:shortcut',
 } as const
 
 /**
@@ -143,7 +145,12 @@ export interface TabsApi {
   setTabArea: (rect: Rect | null) => Promise<void>
   /** Trả hàm hủy đăng ký. */
   onTabsChanged: (listener: (snapshot: TabsSnapshot) => void) => () => void
+  /** Phím tắt của app bấm trong trang web (hiện chỉ có Ctrl+K = 'palette'). Trả hàm hủy đăng ký. */
+  onShortcut: (listener: (name: AppShortcut) => void) => () => void
 }
+
+/** Phím tắt main chuyển cho giao diện. */
+export type AppShortcut = 'palette'
 
 /** Đo RAM. */
 export interface MetricsApi {

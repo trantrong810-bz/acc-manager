@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.11.4 — 2026-12-19
+
+### Developer
+
+- UI wave UI-4a: Sidebar (dark .theme-sidebar, tree with nav-row, hover actions, outside-click/Esc closes menus), TabBar now a vertical tablist in the sidebar, AddressBar + CredentialBar in one toolbar, sidebar footer (RAM via formatMemory, lock, settings popover with MCP/RAM/Security/language), empty state
+- New CommandPalette (Ctrl+K): combobox + listbox, open tabs and commands when empty, debounced searchAccounts, accent-insensitive command filter, arrow keys/Enter/Esc
+- Ctrl+K from inside a tab page: before-input-event in src/main/index.ts (isPaletteShortcut in src/main/shortcuts.ts) sends IPC_EVENTS.shortcut; AppApi.onShortcut in preload/ipc-contract
+- Inline sidebar search removed (replaced by the palette); app.title is now "Tabby"; old sidebar/tab/address CSS removed
+- Tests updated (App, Sidebar, TabBar) and added (CommandPalette, shortcuts, formatMemory); e2e scripts open Settings before MCP/RAM/Security; ui-audit adds the settings menu state; screenshots in docs/screenshots/ui-4a/
+
+### Commits
+
+#### Features
+
+- 59c21c1 feat(ui): rebuild main screen with dark sidebar, vertical tabs and Ctrl+K
+
 ## 0.11.3 — 2026-12-19
 
 ### Developer

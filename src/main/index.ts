@@ -26,6 +26,7 @@ import { AccountSecrets } from './secrets'
 import { Security } from './security'
 import { Vault } from './vault'
 import { TabManager } from './tabs'
+import { isPaletteShortcut } from './shortcuts'
 import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
 import { AuditLog } from './mcp/audit'
@@ -105,7 +106,16 @@ void app.whenReady().then(() => {
     },
     createView: (partition) => {
       setupAccountSession(session.fromPartition(partition), appName)
-      return new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
+      const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
+      // Ctrl+K khi trang web đang giữ bàn phím: mở bảng tìm nhanh của app thay vì gửi cho trang.
+      view.webContents.on('before-input-event', (event, input) => {
+        if (isPaletteShortcut(input) && !win.isDestroyed()) {
+          event.preventDefault()
+          win.webContents.focus()
+          win.webContents.send(IPC_EVENTS.shortcut, 'palette')
+        }
+      })
+      return view
     },
     resolveAccount: (accountId) => {
       const account = repo.listAccounts().find((a) => a.id === accountId)

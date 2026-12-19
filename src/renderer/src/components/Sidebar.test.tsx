@@ -1,5 +1,5 @@
 import { createMockApi } from '../test-api'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -96,36 +96,6 @@ describe('Sidebar', () => {
     expect(screen.getByText('10 (acc1) - u1')).toBeTruthy()
   })
 
-  it('debounces search, shows flat results, and clearing returns to the tree', async () => {
-    const type = makeType({ id: 1, name: 'Facebook' })
-    const treeAccount = makeAccount({ id: 10, typeId: 1, label: 'tree-acc', username: null })
-    const searchResult = makeAccount({ id: 99, label: 'search-acc', username: null })
-    const searchAccounts = vi.fn().mockResolvedValue([searchResult])
-    window.api.searchAccounts = searchAccounts
-
-    await renderSidebar({ types: [type], accounts: [treeAccount] })
-    expect(screen.getByText('10 (tree-acc)')).toBeTruthy()
-
-    vi.useFakeTimers()
-    const input = screen.getByLabelText('Tìm theo tên')
-    fireEvent.change(input, { target: { value: 'search' } })
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(200)
-    })
-
-    expect(searchAccounts).toHaveBeenCalledWith('search')
-    expect(screen.getByText('99 (search-acc)')).toBeTruthy()
-    expect(screen.queryByText('10 (tree-acc)')).toBeNull()
-
-    fireEvent.change(input, { target: { value: '' } })
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(200)
-    })
-
-    expect(screen.getByText('10 (tree-acc)')).toBeTruthy()
-    expect(screen.queryByText('99 (search-acc)')).toBeNull()
-  })
-
   it('collapses and expands a type to hide and show its accounts', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
@@ -134,12 +104,14 @@ describe('Sidebar', () => {
     await renderSidebar({ types: [type], accounts: [account] })
     expect(screen.getByText('10 (acc1) - user1')).toBeTruthy()
 
-    const collapse = screen.getByRole('button', { name: 'Thu gọn' })
+    const collapse = screen.getByRole('button', { name: /Facebook/ })
+    expect(collapse.getAttribute('title')).toBe('Thu gọn')
     expect(collapse.getAttribute('aria-expanded')).toBe('true')
     await user.click(collapse)
     expect(screen.queryByText('10 (acc1) - user1')).toBeNull()
 
-    const expand = screen.getByRole('button', { name: 'Mở rộng' })
+    const expand = screen.getByRole('button', { name: /Facebook/ })
+    expect(expand.getAttribute('title')).toBe('Mở rộng')
     expect(expand.getAttribute('aria-expanded')).toBe('false')
     await user.click(expand)
     expect(screen.getByText('10 (acc1) - user1')).toBeTruthy()
