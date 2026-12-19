@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.14.1 — 2026-12-19
+
+### Developer
+
+- `AuditLog.prune()` deletes `mcp_audit` rows older than 90 days; run at startup and daily (`AUDIT_PRUNE_INTERVAL_MS`); MCP screen shows the retention note
+- Add `docs/huong-dan-thu-gd2.md` (owner test guide) and `docs/ra-soat-gd2.md` (phase 2 security review and remaining risks)
+
+### Commits
+
+#### Features
+
+- 7b63068 feat(mcp): keep the MCP audit log for 90 days
+
 ## 0.14.0 — 2026-12-19
 
 ### Developer

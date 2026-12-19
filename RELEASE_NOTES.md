@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.14.1 — 2026-12-19
+
+- Nhật ký lệnh MCP chỉ giữ 90 ngày gần nhất, cũ hơn tự xóa, để dữ liệu app không phình mãi
+- Thêm hướng dẫn thử giai đoạn 2 và kết quả rà soát cuối giai đoạn 2
+
 ## 0.14.0 — 2026-12-19
 
 - File tải từ mọi tab tự lưu vào thư mục Downloads\Tabby, không cần chọn nơi lưu; tên file bắt đầu bằng ID tài khoản (ví dụ 12_hoadon.pdf), trùng tên thì thêm (1), (2)
