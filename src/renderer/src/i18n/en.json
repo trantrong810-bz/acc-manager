@@ -16,7 +16,6 @@
     "collapse": "Collapse",
     "expand": "Expand",
     "allAccounts": "All accounts",
-    "settings": "Settings",
     "ram": "RAM {{value}}"
   },
   "main": {
@@ -240,5 +239,10 @@
     "hintRun": "Enter open",
     "hintClose": "Esc close",
     "tabOpen": "open"
+  },
+  "settings": {
+    "title": "Settings",
+    "general": "General",
+    "nav": "Settings sections"
   }
 }

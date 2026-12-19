@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.5 — 2026-12-19
+
+### Developer
+
+- Add SettingsScreen with left section nav; App view state 'tabs' | 'settings' replaces the temporary settings popover; palette commands open settings sections
+- Restyle dialogs, forms, lock screen, Security, MCP and Metrics screens with Graphite tokens and shared classes; drop legacy CSS blocks
+- i18n: settings.title, settings.general, settings.nav; remove sidebar.settings
+- Screenshots in docs/screenshots/ui-4b/ (UI-4b)
+
+### Commits
+
+#### Features
+
+- f9fa671 feat(ui): settings page, dialogs and lock screen in Graphite style (UI-4b)
+
 ## 0.11.4 — 2026-12-19
 
 ### Developer

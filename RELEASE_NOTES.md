@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.11.5 — 2026-12-19
+
+- Cài đặt giờ là một trang riêng, chia mục ở bên trái: Chung (ngôn ngữ), Bảo mật, MCP cho AI, Đo RAM; bấm "Quay lại tab" để về
+- Các hộp thoại thêm loại, thêm tài khoản, xác nhận xóa và màn khóa có giao diện mới, gọn và đồng bộ với thanh bên tối
+
 ## 0.11.4 — 2026-12-19
 
 - Màn chính mới: thanh bên tối, các tài khoản đang mở xếp dọc ở mục "Đang mở" nên trang web cao hơn.

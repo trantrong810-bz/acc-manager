@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountType, VaultStatus, WhatsNew } from '../../shared/types'
 import { AccountForm } from './components/AccountForm'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { AddressBar } from './components/AddressBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
-import { LanguageSwitcher } from './components/LanguageSwitcher'
+import { SettingsScreen, type SettingsSection } from './components/SettingsScreen'
 import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
 import { Sidebar } from './components/Sidebar'
@@ -68,7 +68,8 @@ function UnlockedApp({
   const metricsSample = useMetrics()
   const [modal, setModal] = useState<Modal | null>(null)
   // Vùng chính: tab, màn đo RAM hoặc màn MCP (hai màn sau ẩn trang web).
-  const [view, setView] = useState<'tabs' | 'metrics' | 'mcp' | 'security'>('tabs')
+  const [view, setView] = useState<'tabs' | 'settings'>('tabs')
+  const [section, setSection] = useState<SettingsSection>('general')
   const update = useUpdateState()
   // "Để sau" giấu hộp thoại cập nhật tới khi có bản khác hoặc tải xong.
   const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(null)
@@ -116,8 +117,6 @@ function UnlockedApp({
   }
 
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const settingsRef = useRef<HTMLDivElement>(null)
 
   // Ctrl+K: trong giao diện bắt bằng keydown, trong trang web thì main chuyển qua onShortcut.
   useEffect(() => {
@@ -140,28 +139,12 @@ function UnlockedApp({
     }
   }, [])
 
-  useEffect(() => {
-    if (!settingsOpen) return
-    const onPointer = (event: PointerEvent): void => {
-      if (!settingsRef.current?.contains(event.target as Node)) setSettingsOpen(false)
-    }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setSettingsOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointer)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [settingsOpen])
-
   const lock = (): void => {
     void window.api.lockVault().then(onVault)
   }
-  const openView = (next: 'metrics' | 'mcp' | 'security'): void => {
-    setSettingsOpen(false)
-    setView(next)
+  const openSettings = (next: SettingsSection): void => {
+    setSection(next)
+    setView('settings')
   }
 
   const openIds = useMemo(() => snapshot.tabs.map((tab) => tab.id), [snapshot.tabs])
@@ -174,9 +157,10 @@ function UnlockedApp({
   const commands: PaletteCommand[] = [
     { id: 'add-type', label: t('sidebar.addType'), run: () => setModal({ kind: 'type' }) },
     { id: 'lock', label: t('lock.lockNow'), run: lock },
-    { id: 'mcp', label: t('mcp.open'), run: () => setView('mcp') },
-    { id: 'metrics', label: t('metrics.open'), run: () => setView('metrics') },
-    { id: 'security', label: t('security.open'), run: () => setView('security') },
+    { id: 'mcp', label: t('mcp.open'), run: () => openSettings('mcp') },
+    { id: 'metrics', label: t('metrics.open'), run: () => openSettings('metrics') },
+    { id: 'security', label: t('security.open'), run: () => openSettings('security') },
+    { id: 'settings', label: t('settings.title'), run: () => openSettings('general') },
   ]
 
   const pageHidden = modal !== null || whatsNew !== null || showUpdate || paletteOpen
@@ -240,60 +224,54 @@ function UnlockedApp({
           >
             <LockIcon />
           </button>
-          <div className="settings-menu" ref={settingsRef}>
-            <button
-              type="button"
-              className="btn btn-icon"
-              aria-label={t('sidebar.settings')}
-              title={t('sidebar.settings')}
-              aria-expanded={settingsOpen}
-              onClick={() => setSettingsOpen((prev) => !prev)}
-            >
-              <SettingsIcon />
-            </button>
-            {settingsOpen && (
-              <div className="menu-list settings-popover">
-                <button type="button" className="menu-item" onClick={() => openView('mcp')}>
-                  {t('mcp.open')}
-                </button>
-                <button type="button" className="menu-item" onClick={() => openView('metrics')}>
-                  {t('metrics.open')}
-                </button>
-                <button type="button" className="menu-item" onClick={() => openView('security')}>
-                  {t('security.open')}
-                </button>
-                <div className="menu-separator" role="separator" />
-                <LanguageSwitcher />
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label={t('settings.title')}
+            title={t('settings.title')}
+            aria-pressed={view === 'settings'}
+            onClick={() => (view === 'settings' ? setView('tabs') : openSettings(section))}
+          >
+            <SettingsIcon />
+          </button>
         </div>
       </aside>
       <main className="main">
-        {view !== 'tabs' && (
-          <div className="view-header">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setView('tabs')}>
-              <BackIcon />
-              {t('mcp.close')}
-            </button>
-          </div>
-        )}
-        {view === 'security' ? (
-          <SecurityScreen status={vault} onStatus={onVault} />
-        ) : view === 'mcp' ? (
-          <McpScreen
-            types={types}
-            accounts={accounts}
-            onDataChanged={() => {
-              void reload()
-            }}
-          />
-        ) : view === 'metrics' ? (
-          <MetricsPanel
-            sample={metricsSample}
-            onOpenTestTabs={(n) => window.api.openTestTabs(n)}
-            onExport={() => window.api.exportMetricsCsv()}
-          />
+        {view === 'settings' ? (
+          <>
+            <div className="view-header">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setView('tabs')}
+              >
+                <BackIcon />
+                {t('mcp.close')}
+              </button>
+              <h1 className="view-title">{t('settings.title')}</h1>
+            </div>
+            <SettingsScreen
+              section={section}
+              onSection={setSection}
+              security={<SecurityScreen status={vault} onStatus={onVault} />}
+              mcp={
+                <McpScreen
+                  types={types}
+                  accounts={accounts}
+                  onDataChanged={() => {
+                    void reload()
+                  }}
+                />
+              }
+              metrics={
+                <MetricsPanel
+                  sample={metricsSample}
+                  onOpenTestTabs={(n) => window.api.openTestTabs(n)}
+                  onExport={() => window.api.exportMetricsCsv()}
+                />
+              }
+            />
+          </>
         ) : snapshot.tabs.length === 0 ? (
           <div className="empty-state main-empty">
             <p className="empty-state-title">{t('main.emptyTitle')}</p>
