@@ -25,6 +25,7 @@ export function McpAuditLog({ entries, onRefresh }: McpAuditLogProps) {
           {t('mcp.refresh')}
         </button>
       </div>
+      <p className="mcp-audit-hint">{t('mcp.auditRetention', { days: 90 })}</p>
       {entries.length === 0 ? (
         <p>{t('mcp.auditEmpty')}</p>
       ) : (

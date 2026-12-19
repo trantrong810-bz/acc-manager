@@ -1,6 +1,12 @@
-// Nhật ký MCP: chỉ thêm, không sửa/xóa; che bí mật trước khi ghi. CHỈ CLAUDE sửa file này.
+// Nhật ký MCP: chỉ thêm, không sửa; che bí mật trước khi ghi; tự xóa dòng cũ hơn 90 ngày.
+// CHỈ CLAUDE sửa file này.
 import type { DatabaseSync } from 'node:sqlite'
 import type { McpAuditEntry } from '../../shared/types'
+
+/** Giữ nhật ký bấy nhiêu ngày gần nhất (GĐ 2 đợt 7). */
+export const AUDIT_RETENTION_DAYS = 90
+/** Dọn nhật ký lúc mở app và mỗi bấy nhiêu ms (1 ngày). */
+export const AUDIT_PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000
 
 export const REDACTED = '[đã che]'
 const SECRET_KEY = /pass|token|secret|cookie|auth|otp|2fa|totp|session|bearer|api.?key|private/i
@@ -52,6 +58,12 @@ export class AuditLog {
         JSON.stringify(redact(entry.args ?? {})),
         String(redact(entry.result)).slice(0, MAX_STRING),
       )
+  }
+
+  /** Xóa dòng cũ hơn `days` ngày tính tới `now`. Trả số dòng đã xóa. */
+  prune(now = new Date(), days = AUDIT_RETENTION_DAYS): number {
+    const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString()
+    return Number(this.db.prepare('DELETE FROM mcp_audit WHERE at < ?').run(cutoff).changes)
   }
 
   /** Mới nhất trước. */

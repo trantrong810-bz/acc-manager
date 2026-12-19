@@ -161,6 +161,7 @@
     "audit": "Nhật ký",
     "refresh": "Tải lại",
     "auditEmpty": "Chưa có lệnh nào.",
+    "auditRetention": "Chỉ giữ {{days}} ngày gần nhất, cũ hơn tự xóa.",
     "time": "Thời điểm",
     "client": "Agent",
     "tool": "Lệnh",

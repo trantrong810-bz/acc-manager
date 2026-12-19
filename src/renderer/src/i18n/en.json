@@ -161,6 +161,7 @@
     "audit": "Log",
     "refresh": "Refresh",
     "auditEmpty": "No calls yet.",
+    "auditRetention": "Only the last {{days}} days are kept; older entries are deleted automatically.",
     "time": "Time",
     "client": "Agent",
     "tool": "Tool",
