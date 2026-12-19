@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1 — 2026-12-19
+
+### Developer
+
+- Postpone phase 2 batch 5 (grid view) at the owner's request; record the decision and keep the unfinished main-process work as docs/plans/wip/gd2-dot5-grid-wip.patch (apply with git apply).
+
 ## 0.13.0 — 2026-12-19
 
 ### Developer
