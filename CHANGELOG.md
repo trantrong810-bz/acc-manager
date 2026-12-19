@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.11.6 — 2026-12-19
+
+### Developer
+
+- SettingsScreen is now a modal `<dialog class="settings-dialog">` (header with close button, Esc and backdrop click close); App drops the 'settings' view and hides the tab page while it is open
+- Input borders use --color-border-strong (>= 3:1); add --sidebar-danger and --radius-xs tokens (DESIGN.md updated)
+- i18n: settings.close, confirm.deleteType plural forms (_zero/_one/_other), curly quotes
+- spellCheck/autoComplete off on username, 2FA, tags, URL and address inputs; overscroll-behavior contain on dialogs; text-wrap balance on headings
+- Record decision "settings as modal" in docs/quyet-dinh.md; update tabby-ui skill and docs/screenshots/ui-audit (UI-5)
+
+### Commits
+
+#### Features
+
+- 783a43d feat(ui): open settings as a modal dialog
+- a90c05a feat(ui): polish contrast, copy and inputs after review (UI-5)
+
 ## 0.11.5 — 2026-12-19
 
 ### Developer

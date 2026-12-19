@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.11.6 — 2026-12-19
+
+- Cài đặt giờ mở thành một hộp nổi ở giữa màn hình, không chiếm chỗ vùng tab nữa; đóng bằng nút X, phím Esc hoặc bấm ra ngoài
+- Viền các ô nhập rõ hơn, dễ thấy ô cần điền
+- Chữ "Xóa" trong menu thanh bên dễ đọc hơn trên nền tối
+- Câu hỏi khi xóa loại tài khoản nói đúng theo số tài khoản (không còn "cả 0 tài khoản")
+- Ô tên đăng nhập, mã 2FA và địa chỉ trang không còn gạch đỏ kiểm tra chính tả
+
 ## 0.11.5 — 2026-12-19
 
 - Cài đặt giờ là một trang riêng, chia mục ở bên trái: Chung (ngôn ngữ), Bảo mật, MCP cho AI, Đo RAM; bấm "Quay lại tab" để về
