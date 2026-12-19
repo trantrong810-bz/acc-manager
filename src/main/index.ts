@@ -11,7 +11,8 @@ import {
 } from 'electron'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import electronUpdater from 'electron-updater'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { freemem, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
@@ -19,7 +20,12 @@ import { openDatabase } from './db'
 import { registerIpc } from './ipc'
 import { IPC_EVENTS } from '../shared/ipc-contract'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
-import { cleanUserAgent, setupAccountSession } from './partitions'
+import {
+  cleanUserAgent,
+  createPartitionCleaner,
+  orphanPartitionDirs,
+  setupAccountSession,
+} from './partitions'
 import { createRepository } from './repository'
 import { ClipboardGuard } from './clipboard'
 import { AccountSecrets } from './secrets'
@@ -85,6 +91,12 @@ void app.whenReady().then(() => {
   const freshInstall = !existsSync(dbPath)
   const db = openDatabase(dbPath)
   const repo = createRepository(db)
+  sweepOrphanPartitions(
+    db
+      .prepare('SELECT uid FROM accounts')
+      .all()
+      .map((row) => String(row.uid)),
+  )
   const appName = app.getName()
   // Mặc định cho mọi trang (kể cả popup): không có "Electron/x" trong user agent.
   app.userAgentFallback = cleanUserAgent(app.userAgentFallback, appName)
@@ -272,6 +284,11 @@ void app.whenReady().then(() => {
       dismissWhatsNew: () => whatsNew.dismiss(),
     },
     security,
+    createPartitionCleaner({
+      fromPartition: (partition) => session.fromPartition(partition),
+      removeDir: (path) => rm(path, { recursive: true, force: true }),
+      log: (message, error) => console.error(`[partitions] ${message}`, error ?? ''),
+    }),
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()
@@ -289,6 +306,26 @@ void app.whenReady().then(() => {
     db.close()
   })
 })
+
+/**
+ * Xóa thư mục dữ liệu trang của tài khoản đã xóa vĩnh viễn mà lần trước chưa xóa được
+ * (Windows giữ file khi session còn mở). Chạy trước khi mở bất kỳ tab nào.
+ * Không có tài khoản nào thì bỏ qua, để không xóa nhầm khi file dữ liệu bị mất hay hỏng.
+ */
+function sweepOrphanPartitions(knownUids: string[]): void {
+  if (knownUids.length === 0) return
+  const dir = join(app.getPath('userData'), 'Partitions')
+  if (!existsSync(dir)) return
+  try {
+    for (const name of orphanPartitionDirs(readdirSync(dir), knownUids)) {
+      void rm(join(dir, name), { recursive: true, force: true }).catch((err: unknown) => {
+        console.error('[partitions] sweep failed', err)
+      })
+    }
+  } catch (err) {
+    console.error('[partitions] sweep failed', err)
+  }
+}
 
 /**
  * Nối UpdateController với electron-updater. Chỉ bản cài mới kiểm tra (chạy dev không có app-update.yml).

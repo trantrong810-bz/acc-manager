@@ -5,6 +5,7 @@ import {
   validateAccountTypePatch,
   validateHomeUrl,
   validateId,
+  validateIdList,
   validateNewAccount,
   validateNewAccountType,
   validateNavUrl,
@@ -250,5 +251,16 @@ describe('vault input', () => {
       ['a', 'b', 'x'.repeat(201)],
     ])
       expect(() => validateUsernameAttempt(v)).toThrow()
+  })
+})
+
+describe('validateIdList', () => {
+  it('accepts unique positive ids and rejects everything else', () => {
+    expect(validateIdList([3, 1])).toEqual([3, 1])
+    expect(() => validateIdList([])).toThrow(/ids/)
+    expect(() => validateIdList([1, 1])).toThrow(/repeat/)
+    expect(() => validateIdList([0])).toThrow(/ids/)
+    expect(() => validateIdList('1')).toThrow(/ids/)
+    expect(() => validateIdList(Array.from({ length: 5001 }, (_, i) => i + 1))).toThrow(/5000/)
   })
 })

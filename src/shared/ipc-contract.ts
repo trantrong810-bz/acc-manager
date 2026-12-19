@@ -14,6 +14,7 @@ import type {
   Rect,
   TabsSnapshot,
   TotpCode,
+  Trash,
   UpdateState,
   VaultStatus,
   WhatsNew,
@@ -29,6 +30,15 @@ export const IPC = {
   accountsCreate: 'accounts:create',
   accountsUpdate: 'accounts:update',
   accountsRemove: 'accounts:remove',
+  accountsRemoveMany: 'accounts:removeMany',
+  trashList: 'trash:list',
+  accountsRestore: 'accounts:restore',
+  accountTypesRestore: 'accountTypes:restore',
+  accountsPurge: 'accounts:purge',
+  accountTypesPurge: 'accountTypes:purge',
+  trashEmpty: 'trash:empty',
+  accountsReorder: 'accounts:reorder',
+  accountTypesReorder: 'accountTypes:reorder',
   tabsList: 'tabs:list',
   tabsOpen: 'tabs:open',
   tabsClose: 'tabs:close',
@@ -110,23 +120,50 @@ export interface Repository {
   removeAccountType(id: number): void
   /** Không truyền typeId thì trả mọi tài khoản. Sắp theo sort_order rồi id. */
   listAccounts(typeId?: number): Account[]
-  /** Tìm không phân biệt hoa thường, có dấu hay không dấu, trong label và username. */
+  /**
+   * Tìm không phân biệt hoa thường, có dấu hay không dấu: đúng ID, hoặc trong tên, tên đăng nhập,
+   * ghi chú, nhãn (`accountMatches` ở shared/text.ts). Chuỗi rỗng trả [].
+   */
   searchAccounts(query: string): Account[]
   /** Ném NotFoundError nếu typeId không có hoặc đã xóa. */
   createAccount(input: NewAccount): Account
   updateAccount(id: number, patch: AccountPatch): Account
   removeAccount(id: number): void
+  /** Chuyển nhiều tài khoản vào Thùng rác; bỏ qua id không có hoặc đã xóa. Trả số đã chuyển. */
+  removeAccounts(ids: number[]): number
+  /** Loại và tài khoản đã xóa, mới xóa trước. */
+  listTrash(): Trash
+  /** Khôi phục tài khoản (kèm loại của nó nếu loại cũng đã xóa). Trả số đã khôi phục. */
+  restoreAccounts(ids: number[]): number
+  /** Khôi phục loại và các tài khoản bị xóa cùng lúc với loại. Ném NotFoundError nếu không có trong Thùng rác. */
+  restoreAccountType(id: number): void
+  /** Xóa vĩnh viễn tài khoản đang trong Thùng rác (bỏ qua tài khoản chưa xóa). Trả uid đã xóa. */
+  purgeAccounts(ids: number[]): string[]
+  /** Xóa vĩnh viễn loại đang trong Thùng rác và mọi tài khoản của nó. Trả uid đã xóa. */
+  purgeAccountType(id: number): string[]
+  /** Xóa vĩnh viễn mọi thứ trong Thùng rác. Trả uid đã xóa. */
+  emptyTrash(): string[]
+  /** Sắp xếp lại tài khoản của một loại; `ids` phải đúng là mọi tài khoản đang có của loại. */
+  reorderAccounts(typeId: number, ids: number[]): void
+  /** Sắp xếp lại các loại; `ids` phải đúng là mọi loại đang có. */
+  reorderAccountTypes(ids: number[]): void
   /** Bật/tắt MCP cho cả loại (mặc định tắt). Ném NotFoundError nếu không có. */
   setAccountTypeMcp(id: number, enabled: boolean): AccountType
   /** Bật/tắt MCP riêng một tài khoản (mặc định bật; chỉ có tác dụng khi loại đã bật). */
   setAccountMcp(id: number, enabled: boolean): Account
 }
 
+/** Hàm xóa vĩnh viễn: trong main trả uid (để xóa dữ liệu trang), giao diện chỉ nhận số đã xóa. */
+type PurgeKeys = 'purgeAccounts' | 'purgeAccountType' | 'emptyTrash'
+
 /** API renderer gọi qua `window.api` (preload). Giống Repository nhưng bất đồng bộ. */
 export type AccApi = {
-  [K in keyof Repository]: (
+  [K in Exclude<keyof Repository, PurgeKeys>]: (
     ...args: Parameters<Repository[K]>
   ) => Promise<ReturnType<Repository[K]>>
+} & {
+  /** Xóa vĩnh viễn (kể cả cookie, dữ liệu đăng nhập của trang). Trả số tài khoản đã xóa. */
+  [K in PurgeKeys]: (...args: Parameters<Repository[K]>) => Promise<number>
 }
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */
