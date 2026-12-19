@@ -39,7 +39,7 @@ import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './l
 import { isPaletteShortcut } from './shortcuts'
 import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
-import { AuditLog } from './mcp/audit'
+import { AUDIT_PRUNE_INTERVAL_MS, AuditLog } from './mcp/audit'
 import { McpController, Settings } from './mcp/controller'
 import { startMcpHttp } from './mcp/server'
 import { registerTools, type ToolDeps } from './mcp/tools'
@@ -196,6 +196,16 @@ void app.whenReady().then(() => {
     },
   }
   const audit = new AuditLog(db)
+  // Nhật ký MCP chỉ giữ 90 ngày: dọn lúc mở app và mỗi ngày.
+  const pruneAudit = (): void => {
+    try {
+      audit.prune()
+    } catch (err) {
+      console.error('[mcp] audit prune failed', err)
+    }
+  }
+  pruneAudit()
+  setInterval(pruneAudit, AUDIT_PRUNE_INTERVAL_MS).unref()
   const approvals = new ApprovalQueue(async (message, signal) => {
     if (win.isDestroyed()) return false
     if (win.isMinimized()) win.restore()

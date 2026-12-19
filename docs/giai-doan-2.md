@@ -20,7 +20,7 @@ Quy định chung như giai đoạn 1: trước mỗi đợt Claude báo tóm t�
 | 4 | Ngủ tab sau X phút, đóng sau Y phút, trần RAM, ghim "luôn chạy", chế độ luân phiên | Xong (0.13.0), `docs/plans/gd2-dot-4.md`; mặc định chỉnh lại khi có số đo RAM 10/20/40 tab |
 | 5 | Chế độ lưới 4–9 ô | **Hoãn** (chủ dự án, 2026-12-19): xem xét lại sau. Phần đã làm dở: `docs/plans/wip/gd2-dot5-grid-wip.patch` |
 | 6 | Tải file: tự lưu vào `Downloads\Tabby\` tên `ID_tên gốc`, một danh sách tải chung | Xong (0.14.0), `docs/plans/gd2-dot-6.md`. Chủ dự án 2026-12-19: chỉ làm phần tải file; thông báo Windows, số tin chưa đọc, hỏi quyền theo tài khoản **hoãn** (`docs/to-do.md`) |
-| 7 | Nhật ký MCP giữ N ngày; hướng dẫn thử `docs/huong-dan-thu-gd2.md`; rà soát cuối giai đoạn | |
+| 7 | Nhật ký MCP giữ 90 ngày; hướng dẫn thử `docs/huong-dan-thu-gd2.md`; rà soát cuối giai đoạn `docs/ra-soat-gd2.md` | Xong (0.14.1). Chờ chủ dự án thử và dùng thật 1 tuần |
 
 Song ngữ vi/en đã có từ giai đoạn 1; mọi chữ mới thêm cả hai file.
 
