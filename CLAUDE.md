@@ -31,11 +31,11 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 ## Tóm tắt kỹ thuật đã chốt
 - **Electron** (React + Node.js), đóng gói `.exe` và `.msi` bằng electron-builder, tự cập nhật. Thư viện chạy lúc runtime khai báo ở `devDependencies` (được gói vào `out/`), không thêm vào `dependencies`.
 - Mỗi tài khoản = một `WebContentsView` với partition riêng `persist:<accountId>`; popup/OAuth ép mở trong cùng partition.
-- SQLite (`node:sqlite` có sẵn trong Electron) cho dữ liệu quản lý; mật khẩu/2FA mã hóa AES-256-GCM, khóa từ mật khẩu chính bằng Argon2id.
+- SQLite (`node:sqlite` có sẵn trong Electron) cho dữ liệu quản lý; mật khẩu/2FA mã hóa AES-256-GCM, khóa từ mã PIN 6 số bằng Argon2id.
 - Tab ngủ sau X phút (mặc định 20, tối đa 3 tháng), đóng sau Y phút (mặc định 60, luôn > X) hoặc khi vượt trần RAM; chế độ luân phiên trên máy 8 GB.
 - Đồng bộ qua **shared folder Google Drive** (dán link + đăng nhập Google một lần, scope `drive.file`, không cần Drive for desktop), mã hóa trước khi rời máy; mỗi tài khoản chỉ mở trên một máy tại một thời điểm.
 - Thùng rác có khôi phục; chọn nhiều để xóa/khôi phục hàng loạt.
-- Khóa tạm bằng PIN 6 số; mở bằng PIN hoặc nhập đúng 3 tên đăng nhập đã lưu (có thể tắt); sai 5 lần → mật khẩu chính.
+- Mật khẩu duy nhất là mã PIN 6 số (không có mật khẩu chính), mọi chỗ nhập/đổi PIN dùng chung một hộp thoại 6 ô số, không có nút Hủy; khi app đang khóa có thể mở bằng 3 tên đăng nhập đã lưu (có thể tắt); sai 5 lần → chờ, thời gian chờ tăng dần.
 - Giao diện tiếng Việt + tiếng Anh (i18next).
 - MCP server trên 127.0.0.1 (token) cho Claude/AI agent: quản lý, tab, đọc trang; tắt mặc định, bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký. Thao tác trên trang để sau.
 
