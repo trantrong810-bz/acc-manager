@@ -115,3 +115,29 @@ export const PinIcon = () => (
     <path d="M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5" />
   </Icon>
 )
+
+/** Tải về: mũi tên xuống khay. */
+export const DownloadIcon = () => (
+  <Icon>
+    <path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" />
+  </Icon>
+)
+
+export const PauseIcon = () => (
+  <Icon>
+    <path d="M5.5 3.5v9M10.5 3.5v9" />
+  </Icon>
+)
+
+export const PlayIcon = () => (
+  <Icon>
+    <path d="M5 3.5v9l7-4.5z" />
+  </Icon>
+)
+
+/** Mở thư mục chứa file. */
+export const FolderIcon = () => (
+  <Icon>
+    <path d="M2 4.5V12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H8L6.5 3.5H3a1 1 0 0 0-1 1z" />
+  </Icon>
+)

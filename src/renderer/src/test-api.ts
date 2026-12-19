@@ -97,6 +97,15 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     setAccountSecrets: vi.fn(),
     copyAccountField: vi.fn().mockResolvedValue(undefined),
     getTotpCode: vi.fn().mockResolvedValue({ code: '123456', secondsLeft: 20 }),
+    listDownloads: vi.fn().mockResolvedValue([]),
+    onDownloads: vi.fn(() => () => undefined),
+    pauseDownload: vi.fn().mockResolvedValue(undefined),
+    resumeDownload: vi.fn().mockResolvedValue(undefined),
+    cancelDownload: vi.fn().mockResolvedValue(undefined),
+    openDownload: vi.fn().mockResolvedValue(undefined),
+    showDownloadInFolder: vi.fn().mockResolvedValue(undefined),
+    removeDownload: vi.fn().mockResolvedValue(undefined),
+    clearDownloads: vi.fn().mockResolvedValue(0),
     ...overrides,
   }
 }

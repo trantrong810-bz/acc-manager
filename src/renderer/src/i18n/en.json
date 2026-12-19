@@ -338,5 +338,36 @@
       "rotationMinutes": "Rotation minutes must be a whole number from 1 to 60.",
       "generic": "Could not save. Please try again."
     }
+  },
+  "downloads": {
+    "title": "Downloads",
+    "close": "Close downloads",
+    "button_zero": "Downloads",
+    "button_one": "Downloads (1 in progress)",
+    "button_other": "Downloads ({{count}} in progress)",
+    "emptyTitle": "No downloads yet",
+    "emptyHint": "Files downloaded in any tab are saved to Downloads\\Tabby, named with the account ID first.",
+    "folderNote": "Files are saved in Downloads\\Tabby. Removing an entry does not delete the file.",
+    "clear": "Clear finished",
+    "state": {
+      "progressing": "Downloading",
+      "paused": "Paused",
+      "completed": "Done",
+      "cancelled": "Cancelled",
+      "interrupted": "Failed",
+      "missing": "File was deleted or moved"
+    },
+    "progress": "{{received}} of {{total}}",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel download",
+    "openFile": "Open file",
+    "showInFolder": "Show in folder",
+    "remove": "Remove from list",
+    "dangerous": "Executable file",
+    "dangerousTitle": "Open an executable file?",
+    "dangerousMessage": "“{{name}}” is a program or script that can change your computer. Open it only if you trust where it came from ({{host}}).",
+    "dangerousConfirm": "Open anyway",
+    "openFailed": "Couldn't open the file. It may have been deleted, or no app can open this file type."
   }
 }

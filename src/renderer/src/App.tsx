@@ -13,7 +13,9 @@ import { TabArea } from './components/TabArea'
 import { TabBar } from './components/TabBar'
 import { TabSettings } from './components/TabSettings'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
-import { LockIcon, SearchIcon, SettingsIcon, TrashIcon } from './components/icons'
+import { DownloadIcon, LockIcon, SearchIcon, SettingsIcon, TrashIcon } from './components/icons'
+import { DownloadsDialog } from './components/DownloadsDialog'
+import { useDownloads } from './hooks/useDownloads'
 import { TrashDialog } from './components/TrashDialog'
 import { formatMemory } from './format'
 import { UpdateDialog } from './components/UpdateDialog'
@@ -78,6 +80,12 @@ function UnlockedApp({
   const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(null)
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
+  // Danh sách tải chung (mọi tab); nút ở chân thanh bên hiện số file đang tải.
+  const downloads = useDownloads()
+  const [downloadsOpen, setDownloadsOpen] = useState(false)
+  const activeDownloads = downloads.filter(
+    (d) => d.state === 'progressing' || d.state === 'paused',
+  ).length
   // Lọc thanh bên và chọn nhiều (Ctrl/Shift + bấm, Ctrl+A, "Chọn tất cả kết quả").
   const [filter, setFilter] = useState('')
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
@@ -185,10 +193,17 @@ function UnlockedApp({
     { id: 'security', label: t('security.open'), run: () => openSettings('security') },
     { id: 'settings', label: t('settings.title'), run: () => openSettings('general') },
     { id: 'trash', label: t('trash.title'), run: () => setTrashOpen(true) },
+    { id: 'downloads', label: t('downloads.title'), run: () => setDownloadsOpen(true) },
   ]
 
   const pageHidden =
-    modal !== null || whatsNew !== null || showUpdate || paletteOpen || settingsOpen || trashOpen
+    modal !== null ||
+    whatsNew !== null ||
+    showUpdate ||
+    paletteOpen ||
+    settingsOpen ||
+    trashOpen ||
+    downloadsOpen
 
   return (
     <div className="app">
@@ -265,6 +280,21 @@ function UnlockedApp({
               ? t('sidebar.ram', { value: formatMemory(metricsSample.appMemoryKB, i18n.language) })
               : ''}
           </span>
+          <button
+            type="button"
+            className="btn btn-icon downloads-button"
+            aria-label={t('downloads.button', { count: activeDownloads })}
+            title={t('downloads.button', { count: activeDownloads })}
+            aria-haspopup="dialog"
+            onClick={() => setDownloadsOpen(true)}
+          >
+            <DownloadIcon />
+            {activeDownloads > 0 && (
+              <span className="downloads-count" aria-hidden="true">
+                {activeDownloads}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             className="btn btn-icon"
@@ -414,6 +444,9 @@ function UnlockedApp({
           }}
           onCancel={close}
         />
+      )}
+      {downloadsOpen && (
+        <DownloadsDialog downloads={downloads} onClose={() => setDownloadsOpen(false)} />
       )}
       {trashOpen && (
         <TrashDialog
