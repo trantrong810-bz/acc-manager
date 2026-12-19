@@ -21,6 +21,7 @@ import {
   validateSecretsPatch,
   validateCopyField,
   validatePin,
+  validateIdList,
   validateUsernameAttempt,
 } from '../shared/validation'
 import type { Security } from './security'
@@ -66,6 +67,11 @@ export interface UpdatesController {
   dismissWhatsNew(): void
 }
 
+/** Xóa dữ liệu trang web (cookie, cache…) của tài khoản bị xóa vĩnh viễn (main/partitions.ts). */
+export interface PartitionCleaner {
+  clear(uids: string[]): Promise<void>
+}
+
 /** Phần Security (main/security.ts) mà IPC dùng. */
 export type SecurityController = Pick<
   Security,
@@ -103,6 +109,7 @@ export function registerIpc(
   mcp: McpSettingsController,
   updates: UpdatesController,
   security: SecurityController,
+  partitions: PartitionCleaner,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -137,6 +144,28 @@ export function registerIpc(
     repo.removeAccount(accountId)
     tabs.close(accountId)
   })
+
+  handle(IPC.accountsRemoveMany, (ids) => {
+    const list = validateIdList(ids)
+    const count = repo.removeAccounts(list)
+    tabs.closeMany(list)
+    return count
+  })
+  handle(IPC.trashList, () => repo.listTrash())
+  handle(IPC.accountsRestore, (ids) => repo.restoreAccounts(validateIdList(ids)))
+  handle(IPC.accountTypesRestore, (id) => repo.restoreAccountType(validateId(id)))
+  // Xóa vĩnh viễn: xóa dòng trong DB (kể cả mật khẩu/2FA đã mã hóa) rồi xóa dữ liệu trang web.
+  const purged = async (uids: string[]): Promise<number> => {
+    await partitions.clear(uids)
+    return uids.length
+  }
+  handle(IPC.accountsPurge, (ids) => purged(repo.purgeAccounts(validateIdList(ids))))
+  handle(IPC.accountTypesPurge, (id) => purged(repo.purgeAccountType(validateId(id))))
+  handle(IPC.trashEmpty, () => purged(repo.emptyTrash()))
+  handle(IPC.accountsReorder, (typeId, ids) =>
+    repo.reorderAccounts(validateId(typeId, 'typeId'), validateIdList(ids)),
+  )
+  handle(IPC.accountTypesReorder, (ids) => repo.reorderAccountTypes(validateIdList(ids)))
 
   handle(IPC.tabsList, () => tabs.snapshot())
   handle(IPC.tabsOpen, (id) => tabs.open(validateId(id)))

@@ -346,3 +346,15 @@ export function validateUsernameAttempt(v: unknown): string[] {
     return item
   })
 }
+
+/** Tối đa số id trong một lệnh hàng loạt (tổng tài khoản dự kiến < 1000). */
+export const MAX_BULK_IDS = 5000
+
+/** Danh sách id cho thao tác hàng loạt: mảng số nguyên dương, không trùng, 1..MAX_BULK_IDS phần tử. */
+export function validateIdList(v: unknown, field = 'ids'): number[] {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_BULK_IDS)
+    throw new ValidationError(field, `must be an array of 1 to ${MAX_BULK_IDS} ids`)
+  const ids = v.map((item) => validateId(item, field))
+  if (new Set(ids).size !== ids.length) throw new ValidationError(field, 'must not repeat ids')
+  return ids
+}

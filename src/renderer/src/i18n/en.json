@@ -16,7 +16,15 @@
     "collapse": "Collapse",
     "expand": "Expand",
     "allAccounts": "All accounts",
-    "ram": "RAM {{value}}"
+    "ram": "RAM {{value}}",
+    "filter": "Filter accounts",
+    "filterPlaceholder": "Filter by name, notes, tags…",
+    "clearFilter": "Clear filter",
+    "matches_zero": "No matching accounts",
+    "matches_one": "1 matching account",
+    "matches_other": "{{count}} matching accounts",
+    "selectAllMatches": "Select all",
+    "picked": "selected"
   },
   "main": {
     "placeholder": "Pick an account in the sidebar to open it.",
@@ -71,11 +79,15 @@
   },
   "confirm": {
     "deleteTypeTitle": "Delete account type",
-    "deleteType_zero": "Delete “{{name}}”? It has no accounts.",
-    "deleteType_one": "Delete “{{name}}” and the 1 account in it?",
-    "deleteType_other": "Delete “{{name}}” and all {{count}} accounts in it?",
+    "deleteType_zero": "Move type “{{name}}” to the Trash? It has no accounts.",
+    "deleteType_one": "Move type “{{name}}” and its 1 account to the Trash?",
+    "deleteType_other": "Move type “{{name}}” and all {{count}} of its accounts to the Trash?",
     "deleteAccountTitle": "Delete account",
-    "deleteAccount": "Delete account “{{name}}”?"
+    "deleteAccount": "Move account “{{name}}” to the Trash? Its tab will close.",
+    "deleteManyTitle": "Delete accounts",
+    "deleteMany_one": "Move the selected account to the Trash? Its tab will close.",
+    "deleteMany_other": "Move {{count}} selected accounts to the Trash? Their tabs will close.",
+    "moveToTrash": "Move to Trash"
   },
   "tabs": {
     "label": "Open tabs",
@@ -240,12 +252,51 @@
     "hintMove": "↑↓ select",
     "hintRun": "Enter open",
     "hintClose": "Esc close",
-    "tabOpen": "open"
+    "tabOpen": "open",
+    "selectAll_other": "Select all {{count}} results in the sidebar",
+    "selectAll_one": "Select this result in the sidebar"
   },
   "settings": {
     "title": "Settings",
     "general": "General",
     "nav": "Settings sections",
     "close": "Close settings"
+  },
+  "selection": {
+    "label": "Selected accounts",
+    "count_one": "1 selected",
+    "count_other": "{{count}} selected",
+    "clear": "Clear"
+  },
+  "trash": {
+    "title": "Trash",
+    "close": "Close Trash",
+    "filter": "Filter by name, notes, tags…",
+    "emptyTitle": "Trash is empty",
+    "emptyHint": "Deleted accounts and types stay here until you delete them permanently.",
+    "emptyAll": "Empty Trash",
+    "colName": "Name",
+    "colKind": "In",
+    "colDeleted": "Deleted",
+    "selectAll_one": "Select all (1 item)",
+    "selectAll_other": "Select all ({{count}} items)",
+    "selectItem": "Select “{{name}}”",
+    "kindType": "Account type · {{detail}}",
+    "typeDetail_zero": "no accounts",
+    "typeDetail_one": "1 account",
+    "typeDetail_other": "{{count}} accounts",
+    "typeAlsoDeleted": "{{name}} (type also deleted)",
+    "selected_zero": "Nothing selected",
+    "selected_one": "1 item selected",
+    "selected_other": "{{count}} items selected",
+    "restore": "Restore",
+    "purge": "Delete permanently",
+    "purgeTitle": "Delete permanently",
+    "purgeConfirm_zero": "Permanently delete the selected items? This cannot be undone.",
+    "purgeConfirm_one": "Permanently delete 1 account, including its password, 2FA key and website sign-in data? This cannot be undone.",
+    "purgeConfirm_other": "Permanently delete {{count}} accounts, including their passwords, 2FA keys and website sign-in data? This cannot be undone.",
+    "emptyConfirm_zero": "Permanently delete everything in the Trash? This cannot be undone.",
+    "emptyConfirm_one": "Permanently delete everything in the Trash (1 account, including website sign-in data)? This cannot be undone.",
+    "emptyConfirm_other": "Permanently delete everything in the Trash ({{count}} accounts, including website sign-in data)? This cannot be undone."
   }
 }

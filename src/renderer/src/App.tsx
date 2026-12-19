@@ -12,7 +12,8 @@ import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
 import { TabBar } from './components/TabBar'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
-import { LockIcon, SearchIcon, SettingsIcon } from './components/icons'
+import { LockIcon, SearchIcon, SettingsIcon, TrashIcon } from './components/icons'
+import { TrashDialog } from './components/TrashDialog'
 import { formatMemory } from './format'
 import { UpdateDialog } from './components/UpdateDialog'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
@@ -31,6 +32,7 @@ type Modal =
   | { kind: 'account'; typeId?: number; account?: Account }
   | { kind: 'deleteType'; type: AccountType }
   | { kind: 'deleteAccount'; account: Account }
+  | { kind: 'deleteMany'; ids: number[] }
 
 /** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
 export default function App() {
@@ -74,6 +76,10 @@ function UnlockedApp({
   // "Để sau" giấu hộp thoại cập nhật tới khi có bản khác hoặc tải xong.
   const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(null)
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null>(null)
+  const [trashOpen, setTrashOpen] = useState(false)
+  // Lọc thanh bên và chọn nhiều (Ctrl/Shift + bấm, Ctrl+A, "Chọn tất cả kết quả").
+  const [filter, setFilter] = useState('')
+  const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
@@ -150,6 +156,17 @@ function UnlockedApp({
     return types.find((type) => type.id === account?.typeId)?.color ?? null
   }
 
+  // Bỏ khỏi lựa chọn các tài khoản không còn (đã xóa, đổi từ MCP).
+  const pickedIds = useMemo(
+    () => accounts.filter((account) => picked.has(account.id)).map((account) => account.id),
+    [accounts, picked],
+  )
+  const pickedSet = useMemo(() => new Set(pickedIds), [pickedIds])
+
+  const reorder = (work: Promise<void>): void => {
+    void work.catch(() => undefined).then(() => reload())
+  }
+
   const commands: PaletteCommand[] = [
     { id: 'add-type', label: t('sidebar.addType'), run: () => setModal({ kind: 'type' }) },
     { id: 'lock', label: t('lock.lockNow'), run: lock },
@@ -157,10 +174,11 @@ function UnlockedApp({
     { id: 'metrics', label: t('metrics.open'), run: () => openSettings('metrics') },
     { id: 'security', label: t('security.open'), run: () => openSettings('security') },
     { id: 'settings', label: t('settings.title'), run: () => openSettings('general') },
+    { id: 'trash', label: t('trash.title'), run: () => setTrashOpen(true) },
   ]
 
   const pageHidden =
-    modal !== null || whatsNew !== null || showUpdate || paletteOpen || settingsOpen
+    modal !== null || whatsNew !== null || showUpdate || paletteOpen || settingsOpen || trashOpen
 
   return (
     <div className="app">
@@ -179,6 +197,12 @@ function UnlockedApp({
           onDeleteType={(type) => setModal({ kind: 'deleteType', type })}
           onEditAccount={(account) => setModal({ kind: 'account', account })}
           onDeleteAccount={(account) => setModal({ kind: 'deleteAccount', account })}
+          filter={filter}
+          onFilterChange={setFilter}
+          selectedIds={pickedSet}
+          onSelectionChange={setPicked}
+          onReorderAccounts={(typeId, ids) => reorder(window.api.reorderAccounts(typeId, ids))}
+          onReorderTypes={(ids) => reorder(window.api.reorderAccountTypes(ids))}
         >
           <button
             type="button"
@@ -204,12 +228,40 @@ function UnlockedApp({
             />
           )}
         </Sidebar>
+        {pickedIds.length > 0 && (
+          <div className="selection-bar" role="region" aria-label={t('selection.label')}>
+            <span className="selection-bar-count" role="status">
+              {t('selection.count', { count: pickedIds.length })}
+            </span>
+            <button
+              type="button"
+              className="btn btn-delete"
+              onClick={() => setModal({ kind: 'deleteMany', ids: pickedIds })}
+            >
+              <TrashIcon />
+              {t('common.delete')}
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setPicked(new Set())}>
+              {t('selection.clear')}
+            </button>
+          </div>
+        )}
         <div className="sidebar-footer">
           <span className="sidebar-ram">
             {metricsSample
               ? t('sidebar.ram', { value: formatMemory(metricsSample.appMemoryKB, i18n.language) })
               : ''}
           </span>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label={t('trash.title')}
+            title={t('trash.title')}
+            aria-haspopup="dialog"
+            onClick={() => setTrashOpen(true)}
+          >
+            <TrashIcon />
+          </button>
           <button
             type="button"
             className="btn btn-icon"
@@ -301,6 +353,10 @@ function UnlockedApp({
           onOpenAccount={(account) => {
             void window.api.openTab(account.id)
           }}
+          onSelectResults={(query, found) => {
+            setFilter(query)
+            setPicked(new Set(found.map((account) => account.id)))
+          }}
           onClose={() => setPaletteOpen(false)}
         />
       )}
@@ -323,6 +379,7 @@ function UnlockedApp({
             name: modal.type.name,
             count: accounts.filter((a) => a.typeId === modal.type.id).length,
           })}
+          confirmLabel={t('confirm.moveToTrash')}
           onConfirm={async () => {
             await window.api.removeAccountType(modal.type.id)
             done()
@@ -330,10 +387,32 @@ function UnlockedApp({
           onCancel={close}
         />
       )}
+      {modal?.kind === 'deleteMany' && (
+        <ConfirmDialog
+          title={t('confirm.deleteManyTitle')}
+          message={t('confirm.deleteMany', { count: modal.ids.length })}
+          confirmLabel={t('confirm.moveToTrash')}
+          onConfirm={async () => {
+            await window.api.removeAccounts(modal.ids)
+            setPicked(new Set())
+            done()
+          }}
+          onCancel={close}
+        />
+      )}
+      {trashOpen && (
+        <TrashDialog
+          onClose={() => setTrashOpen(false)}
+          onChanged={() => {
+            void reload()
+          }}
+        />
+      )}
       {modal?.kind === 'deleteAccount' && (
         <ConfirmDialog
           title={t('confirm.deleteAccountTitle')}
           message={t('confirm.deleteAccount', { name: accountDisplayName(modal.account) })}
+          confirmLabel={t('confirm.moveToTrash')}
           onConfirm={async () => {
             await window.api.removeAccount(modal.account.id)
             done()

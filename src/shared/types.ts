@@ -182,3 +182,23 @@ export interface VaultStatus {
   /** Khi `pin`: còn bao nhiêu lần thử trước khi phải nhập mật khẩu chính. */
   attemptsLeft: number
 }
+
+/** Tài khoản trong Thùng rác. */
+export interface TrashAccount extends Account {
+  deletedAt: string
+  typeName: string
+  /** Loại của tài khoản cũng đang trong Thùng rác (khôi phục tài khoản sẽ khôi phục cả loại). */
+  typeDeleted: boolean
+}
+
+/** Loại tài khoản trong Thùng rác. */
+export interface TrashType extends AccountType {
+  deletedAt: string
+  /** Số tài khoản của loại (đều đang trong Thùng rác). */
+  accountCount: number
+}
+
+export interface Trash {
+  types: TrashType[]
+  accounts: TrashAccount[]
+}

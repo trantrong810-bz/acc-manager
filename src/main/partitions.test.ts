@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   cleanUserAgent,
+  createPartitionCleaner,
   isPermissionAllowed,
+  orphanPartitionDirs,
   isWebUrl,
   partitionFor,
   setupAccountSession,
@@ -81,5 +83,41 @@ describe('setupAccountSession', () => {
     const cb = vi.fn()
     request(null, 'media', cb)
     expect(cb).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('createPartitionCleaner', () => {
+  it('clears site data and removes the folder of each purged account', async () => {
+    const ses = {
+      clearStorageData: vi.fn(() => Promise.resolve()),
+      clearCache: vi.fn(() => Promise.resolve()),
+      clearAuthCache: vi.fn(() => Promise.resolve()),
+      storagePath: `/data/Partitions/acc-${UID}`,
+    }
+    const fromPartition = vi.fn(() => ses)
+    const removeDir = vi.fn(() => Promise.reject(new Error('EBUSY')))
+    await createPartitionCleaner({ fromPartition, removeDir }).clear([UID])
+    expect(fromPartition).toHaveBeenCalledWith(`persist:acc-${UID}`)
+    expect(ses.clearStorageData).toHaveBeenCalled()
+    expect(ses.clearCache).toHaveBeenCalled()
+    expect(removeDir).toHaveBeenCalledWith(`/data/Partitions/acc-${UID}`)
+  })
+
+  it('skips invalid uids without throwing', async () => {
+    const log = vi.fn()
+    const fromPartition = vi.fn()
+    await createPartitionCleaner({ fromPartition, removeDir: vi.fn(), log }).clear(['../x'])
+    expect(fromPartition).not.toHaveBeenCalled()
+    expect(log).toHaveBeenCalled()
+  })
+})
+
+describe('orphanPartitionDirs', () => {
+  it('returns only account folders whose uid is unknown', () => {
+    const other = '11111111-2222-3333-4444-555555555555'
+    expect(
+      orphanPartitionDirs([`acc-${UID}`, `acc-${other}`, 'acc-x', 'google', `ACC-${other}`], [UID]),
+    ).toEqual([`acc-${other}`, `ACC-${other}`])
+    expect(orphanPartitionDirs([`acc-${UID.toUpperCase()}`], [UID])).toEqual([])
   })
 })

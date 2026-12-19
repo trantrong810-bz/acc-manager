@@ -190,7 +190,7 @@ describe('account forms', () => {
     const dialog = screen.getByRole('dialog', { name: 'Xóa loại tài khoản' })
     expect(dialog.textContent).toContain('cả 2 tài khoản')
     expect(window.api.removeAccountType).not.toHaveBeenCalled()
-    await user.click(within(dialog).getByRole('button', { name: 'Xóa' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Chuyển vào Thùng rác' }))
     expect(window.api.removeAccountType).toHaveBeenCalledWith(1)
   })
 

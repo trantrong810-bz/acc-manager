@@ -18,7 +18,17 @@ function setup() {
     removeAccount: vi.fn(),
     setAccountTypeMcp: vi.fn(),
     setAccountMcp: vi.fn(),
+    removeAccounts: vi.fn(() => 2),
+    listTrash: vi.fn(() => ({ types: [], accounts: [] })),
+    restoreAccounts: vi.fn(() => 1),
+    restoreAccountType: vi.fn(),
+    purgeAccounts: vi.fn(() => ['uid-a', 'uid-b']),
+    purgeAccountType: vi.fn(() => ['uid-c']),
+    emptyTrash: vi.fn(() => []),
+    reorderAccounts: vi.fn(),
+    reorderAccountTypes: vi.fn(),
   }
+  const partitions = { clear: vi.fn(() => Promise.resolve()) }
   const tabs = {
     snapshot: vi.fn(() => ({ tabs: [], activeId: null })),
     open: vi.fn(),
@@ -74,10 +84,11 @@ function setup() {
     mcp,
     updates,
     security as never,
+    partitions,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
-  return { handlers, repo, tabs, metrics, mcp, updates, security, unlocked, call }
+  return { handlers, repo, tabs, metrics, mcp, updates, security, unlocked, partitions, call }
 }
 
 describe('registerIpc', () => {
@@ -300,5 +311,44 @@ describe('update channels', () => {
     expect(security.copy).toHaveBeenCalledWith(3, 'totp')
     call(IPC.vaultSetAutoLock, 'app://ok', 0)
     expect(security.setAutoLockMinutes).toHaveBeenCalledWith(0)
+  })
+
+  it('moves many accounts to the trash and closes their tabs', () => {
+    const { call, repo, tabs } = setup()
+    expect(call(IPC.accountsRemoveMany, 'app://ok', [3, 4])).toBe(2)
+    expect(repo.removeAccounts).toHaveBeenCalledWith([3, 4])
+    expect(tabs.closeMany).toHaveBeenCalledWith([3, 4])
+    expect(() => call(IPC.accountsRemoveMany, 'app://ok', [])).toThrow(/ids/)
+    expect(() => call(IPC.accountsRemoveMany, 'app://ok', [3, 3])).toThrow(/ids/)
+    expect(() => call(IPC.accountsRemoveMany, 'app://ok', 'x')).toThrow(/ids/)
+  })
+
+  it('purges accounts, wipes their site data and returns only a count', async () => {
+    const { call, repo, partitions } = setup()
+    await expect(call(IPC.accountsPurge, 'app://ok', [1, 2])).resolves.toBe(2)
+    expect(repo.purgeAccounts).toHaveBeenCalledWith([1, 2])
+    expect(partitions.clear).toHaveBeenCalledWith(['uid-a', 'uid-b'])
+    await expect(call(IPC.accountTypesPurge, 'app://ok', 9)).resolves.toBe(1)
+    expect(partitions.clear).toHaveBeenLastCalledWith(['uid-c'])
+    await expect(call(IPC.trashEmpty, 'app://ok')).resolves.toBe(0)
+  })
+
+  it('validates reorder and restore input', () => {
+    const { call, repo } = setup()
+    call(IPC.accountsReorder, 'app://ok', 5, [2, 1])
+    expect(repo.reorderAccounts).toHaveBeenCalledWith(5, [2, 1])
+    call(IPC.accountTypesReorder, 'app://ok', [7, 6])
+    expect(repo.reorderAccountTypes).toHaveBeenCalledWith([7, 6])
+    expect(() => call(IPC.accountsReorder, 'app://ok', 'x', [1])).toThrow(/typeId/)
+    expect(call(IPC.accountsRestore, 'app://ok', [4])).toBe(1)
+    expect(() => call(IPC.accountTypesRestore, 'app://ok', -1)).toThrow(/id/)
+  })
+
+  it('blocks trash channels while locked', () => {
+    const { call, repo, unlocked } = setup()
+    unlocked.value = false
+    expect(() => call(IPC.trashList, 'app://ok')).toThrow(/locked/)
+    expect(() => call(IPC.accountsPurge, 'app://ok', [1])).toThrow(/locked/)
+    expect(repo.purgeAccounts).not.toHaveBeenCalled()
   })
 })

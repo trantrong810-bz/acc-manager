@@ -309,3 +309,94 @@ describe('account notes and tags (GĐ 2)', () => {
     expect(repo.searchAccounts('B')[0]).toMatchObject({ tags: ['vip', 'shop'] })
   })
 })
+
+describe('trash, bulk actions and ordering (GĐ 2 đợt 3)', () => {
+  function seed() {
+    const db = openDatabase(':memory:')
+    const repo = createRepository(db)
+    const fb = repo.createAccountType({ name: 'FB', homeUrl: 'https://facebook.com/' })
+    const muse = repo.createAccountType({ name: 'Muse2', homeUrl: 'https://muse.ai/' })
+    const a = repo.createAccount({ typeId: fb.id, label: 'An', notes: 'Khách sỉ', tags: ['VIP'] })
+    const b = repo.createAccount({ typeId: fb.id, label: 'Bình' })
+    const c = repo.createAccount({ typeId: muse.id, username: 'c@x.vn' })
+    return { db, repo, fb, muse, a, b, c }
+  }
+
+  it('finds accounts by notes and tags, ignoring case and diacritics', () => {
+    const { repo, a } = seed()
+    expect(repo.searchAccounts('khach si').map((x) => x.id)).toEqual([a.id])
+    expect(repo.searchAccounts('vip').map((x) => x.id)).toEqual([a.id])
+    expect(repo.searchAccounts('   ')).toEqual([])
+  })
+
+  it('moves many accounts to the trash, skipping missing ids', () => {
+    const { repo, a, b, c } = seed()
+    expect(repo.removeAccounts([a.id, b.id, 999])).toBe(2)
+    expect(repo.listAccounts().map((x) => x.id)).toEqual([c.id])
+    const trash = repo.listTrash()
+    expect(trash.types).toEqual([])
+    expect(trash.accounts.map((x) => x.id).sort()).toEqual([a.id, b.id].sort())
+    expect(trash.accounts[0]).toMatchObject({ typeName: 'FB', typeDeleted: false })
+    expect(trash.accounts[0]!.deletedAt).toMatch(/^\d{4}-/)
+  })
+
+  it('restores accounts, bringing back a deleted type too', () => {
+    const { repo, fb, a, b } = seed()
+    repo.removeAccountType(fb.id)
+    const trash = repo.listTrash()
+    expect(trash.types).toMatchObject([{ id: fb.id, accountCount: 2 }])
+    expect(trash.accounts.every((x) => x.typeDeleted)).toBe(true)
+    expect(repo.restoreAccounts([a.id])).toBe(1)
+    expect(repo.listAccountTypes().some((t) => t.id === fb.id)).toBe(true)
+    expect(repo.listAccounts(fb.id).map((x) => x.id)).toEqual([a.id])
+    expect(repo.listTrash().accounts.map((x) => x.id)).toEqual([b.id])
+  })
+
+  it('restores a type with the accounts deleted together with it only', () => {
+    const { db, repo, fb, a, b } = seed()
+    repo.removeAccount(a.id)
+    repo.removeAccountType(fb.id)
+    // a bị xóa trước loại: lùi deleted_at để chắc khác thời điểm xóa loại.
+    db.prepare("UPDATE accounts SET deleted_at = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(a.id)
+    repo.restoreAccountType(fb.id)
+    expect(repo.listAccounts(fb.id).map((x) => x.id)).toEqual([b.id])
+    expect(repo.listTrash().accounts.map((x) => x.id)).toEqual([a.id])
+    expect(() => repo.restoreAccountType(fb.id)).toThrow(NotFoundError)
+  })
+
+  it('purges only trashed accounts and returns their uids', () => {
+    const { repo, a, b, c } = seed()
+    repo.removeAccounts([a.id])
+    expect(repo.purgeAccounts([a.id, c.id])).toEqual([a.uid])
+    expect(repo.listTrash().accounts).toEqual([])
+    expect(
+      repo
+        .listAccounts()
+        .map((x) => x.id)
+        .sort(),
+    ).toEqual([b.id, c.id].sort())
+  })
+
+  it('purges a trashed type with all its accounts, and empties the trash', () => {
+    const { repo, fb, muse, a, b, c } = seed()
+    repo.removeAccountType(fb.id)
+    expect(() => repo.purgeAccountType(muse.id)).toThrow(NotFoundError)
+    expect(repo.purgeAccountType(fb.id).sort()).toEqual([a.uid, b.uid].sort())
+    expect(repo.listTrash()).toEqual({ types: [], accounts: [] })
+    repo.removeAccountType(muse.id)
+    expect(repo.emptyTrash()).toEqual([c.uid])
+    expect(repo.listTrash()).toEqual({ types: [], accounts: [] })
+  })
+
+  it('reorders accounts within a type and the types themselves', () => {
+    const { repo, fb, a, b } = seed()
+    repo.reorderAccounts(fb.id, [b.id, a.id])
+    expect(repo.listAccounts(fb.id).map((x) => x.id)).toEqual([b.id, a.id])
+    expect(() => repo.reorderAccounts(fb.id, [b.id])).toThrow(NotFoundError)
+    const ids = repo.listAccountTypes().map((t) => t.id)
+    const reversed = [...ids].reverse()
+    repo.reorderAccountTypes(reversed)
+    expect(repo.listAccountTypes().map((t) => t.id)).toEqual(reversed)
+    expect(() => repo.reorderAccountTypes(ids.slice(1))).toThrow(NotFoundError)
+  })
+})

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.12.0 — 2026-12-19
+
+### Developer
+
+- Repository: trash listing, bulk soft delete, restore (type comes back with the accounts deleted together), purge and empty trash returning uids, reorder accounts/types; shared `accountMatches` (id, label, username, notes, tags)
+- IPC: new channels validated with `validateIdList`; purge channels wipe partition data via `createPartitionCleaner` and return only a count; startup sweep removes orphan `Partitions/acc-<uid>` folders
+- Sidebar: flat windowed list (fixed 30 px rows), filter input, multi-select, HTML5 drag-and-drop and Alt+arrow reordering; selection bar in App
+- TrashDialog modal; CommandPalette "select all results" item and Trash command; ConfirmDialog takes `confirmLabel`
+- E2E `scripts/e2e/gd2-dot3-trash.mjs` (1000 accounts, scroll frame timing, purge removes partition folder)
+
+### Commits
+
+#### Features
+
+- c16aa35 feat(db): trash, bulk delete/restore, purge, reorder and note/tag search
+- a74681d feat(ui): trash dialog, multi-select, drag-and-drop and a windowed account list
+
 ## 0.11.6 — 2026-12-19
 
 ### Developer
