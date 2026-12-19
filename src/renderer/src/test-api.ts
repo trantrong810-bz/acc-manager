@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import type { AppApi } from '../../shared/ipc-contract'
-import type { VaultStatus } from '../../shared/types'
+import type { TabLifecycleSettings, VaultStatus } from '../../shared/types'
 
 /** VaultStatus mẫu cho test (mặc định: đã mở khóa, chưa đặt PIN). */
 export function vaultStatus(patch: Partial<VaultStatus> = {}): VaultStatus {
@@ -46,6 +46,13 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     goForward: vi.fn().mockResolvedValue(undefined),
     reload: vi.fn().mockResolvedValue(undefined),
     setTabArea: vi.fn().mockResolvedValue(undefined),
+    getTabLifecycle: vi.fn().mockResolvedValue({
+      sleepAfterMinutes: 20,
+      closeAfterMinutes: 60,
+      ramCapPercent: 50,
+      rotationMinutes: 5,
+    }),
+    setTabLifecycle: vi.fn((s: TabLifecycleSettings) => Promise.resolve(s)),
     onTabsChanged: vi.fn(() => () => undefined),
     onShortcut: vi.fn(() => () => undefined),
     getMetrics: vi.fn().mockResolvedValue(null),
@@ -54,6 +61,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     openTestTabs: vi.fn().mockResolvedValue(0),
     setAccountTypeMcp: vi.fn(),
     setAccountMcp: vi.fn(),
+    setAccountLifecycle: vi.fn(),
     getMcpStatus: vi.fn().mockResolvedValue({
       enabled: false,
       running: false,

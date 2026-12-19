@@ -15,6 +15,8 @@ export interface SampleInput {
   tabs: { accountId: number; label: string; pid: number | null }[]
   freeSystemKB: number
   totalSystemKB: number
+  ramCapKB?: number
+  rotating?: boolean
 }
 
 export function buildSample(input: SampleInput): MetricsSample {
@@ -30,6 +32,8 @@ export function buildSample(input: SampleInput): MetricsSample {
     appMemoryKB: input.processes.reduce((sum, p) => sum + p.memory.workingSetSize, 0),
     freeSystemKB: input.freeSystemKB,
     totalSystemKB: input.totalSystemKB,
+    ramCapKB: input.ramCapKB ?? 0,
+    rotating: input.rotating ?? false,
   }
 }
 

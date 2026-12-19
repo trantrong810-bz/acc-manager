@@ -108,3 +108,10 @@ export const TrashIcon = () => (
     <path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v3.5M9.2 7v3.5" />
   </Icon>
 )
+
+/** Ghim "luôn chạy". */
+export const PinIcon = () => (
+  <Icon>
+    <path d="M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5" />
+  </Icon>
+)

@@ -28,7 +28,36 @@ export interface Account {
   hasTotp: boolean
   sortOrder: number
   mcpEnabled: boolean
+  /** Ghim "luôn chạy": tab không ngủ, không tự đóng vì không dùng; mở sẵn khi mở khóa app. */
+  alwaysOn: boolean
+  /** Ngủ sau N phút không dùng, riêng tài khoản này; null = theo Cài đặt chung. */
+  sleepAfterMinutes: number | null
+  /** Đóng sau N phút không dùng, riêng tài khoản này; null = theo Cài đặt chung. */
+  closeAfterMinutes: number | null
   updatedAt: string
+}
+
+/** Đổi cách tab của tài khoản ngủ/đóng. Không có khóa = giữ nguyên; null = theo Cài đặt chung. */
+export interface AccountLifecyclePatch {
+  alwaysOn?: boolean
+  sleepAfterMinutes?: number | null
+  closeAfterMinutes?: number | null
+}
+
+/**
+ * Cài đặt chung cho tab (GĐ 2 đợt 4). Tab không dùng quá `sleepAfterMinutes` thì ngủ (đóng băng,
+ * gần 0 CPU, không nhận tin), quá `closeAfterMinutes` thì đóng để trả RAM (vẫn giữ đăng nhập, bấm
+ * lại thì tải lại). Luôn có closeAfterMinutes > sleepAfterMinutes.
+ */
+export interface TabLifecycleSettings {
+  /** 1 đến 129600 (3 tháng). Mặc định 20. */
+  sleepAfterMinutes: number
+  /** 2 đến 129600, lớn hơn sleepAfterMinutes. Mặc định 60. */
+  closeAfterMinutes: number
+  /** Trần RAM của cả app, % RAM máy, 10 đến 90. Mặc định 50. */
+  ramCapPercent: number
+  /** Chế độ luân phiên: mỗi N phút đánh thức một tài khoản "luôn chạy" đang chờ lượt. 1 đến 60, mặc định 5. */
+  rotationMinutes: number
 }
 
 export interface NewAccountType {
@@ -50,9 +79,20 @@ export interface NewAccount {
 
 export type AccountPatch = Partial<Omit<NewAccount, 'typeId'>>
 
+/**
+ * Trạng thái tab:
+ * - `active`: đang xem (một tab).
+ * - `running`: chạy nền, nhận tin nhắn.
+ * - `sleeping`: ngủ (đóng băng), không nhận tin; bấm vào thì chạy lại ngay.
+ * - `unloaded`: đã đóng để trả RAM (không dùng lâu, vượt trần RAM hoặc chờ lượt luân phiên);
+ *   vẫn giữ đăng nhập, bấm vào thì tải lại trang cuối.
+ */
+export type TabStatus = 'active' | 'running' | 'sleeping' | 'unloaded'
+
 /** Một tab = một tài khoản đang mở. `id` chính là `accountId` (mỗi tài khoản tối đa một tab). */
 export interface TabState {
   id: number
+  status: TabStatus
   url: string
   title: string
   loading: boolean
@@ -93,6 +133,10 @@ export interface MetricsSample {
   appMemoryKB: number
   freeSystemKB: number
   totalSystemKB: number
+  /** Trần RAM của app (theo Cài đặt), KB. */
+  ramCapKB: number
+  /** Có tài khoản "luôn chạy" đang chờ lượt (chế độ luân phiên đang bật). */
+  rotating: boolean
 }
 
 /** Trạng thái MCP server cho màn Cài đặt. */

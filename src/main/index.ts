@@ -32,6 +32,8 @@ import { AccountSecrets } from './secrets'
 import { Security } from './security'
 import { Vault } from './vault'
 import { TabManager } from './tabs'
+import { createFreezer } from './freeze'
+import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isPaletteShortcut } from './shortcuts'
 import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
@@ -108,6 +110,7 @@ void app.whenReady().then(() => {
     win.show()
     win.focus()
   })
+  const freezer = createFreezer((message, error) => console.error(`[tabs] ${message}`, error))
   const tabs = new TabManager({
     host: {
       addView: (view) => win.contentView.addChildView(view as WebContentsView),
@@ -129,6 +132,7 @@ void app.whenReady().then(() => {
       })
       return view
     },
+    setFrozen: (wc, frozen) => void freezer(wc, frozen),
     resolveAccount: (accountId) => {
       const account = repo.listAccounts().find((a) => a.id === accountId)
       if (!account) return null
@@ -145,6 +149,8 @@ void app.whenReady().then(() => {
         tabs: tabs.processes().map((t) => ({ ...t, label: labels.get(t.accountId) ?? '' })),
         freeSystemKB: Math.round(freemem() / 1024),
         totalSystemKB: Math.round(totalmem() / 1024),
+        ramCapKB: lifecycle.capKB(),
+        rotating: lifecycle.rotating(),
       })
     },
     publish: (sample) => {
@@ -212,6 +218,28 @@ void app.whenReady().then(() => {
     isLocked: () => !security.isUnlocked(),
   }
   const settings = new Settings(db)
+  // Chỉ khi chạy từ mã nguồn (e2e): rút ngắn "phút", chu kỳ kiểm tra và RAM máy để thử nhanh.
+  const e2e = (name: string): number | undefined => {
+    const v = Number(process.env[name])
+    return !app.isPackaged && Number.isFinite(v) && v > 0 ? v : undefined
+  }
+  const e2eTotalKB = e2e('TABBY_E2E_TOTAL_MB')
+  const lifecycle = new TabLifecycle({
+    tabs,
+    accounts: () => repo.listAccounts(),
+    settings: () => readLifecycleSettings((key) => settings.get(key)),
+    memory: () => {
+      const processes = app.getAppMetrics()
+      return {
+        appMemoryKB: processes.reduce((sum, p) => sum + p.memory.workingSetSize, 0),
+        byPid: new Map(processes.map((p) => [p.pid, p.memory.workingSetSize])),
+      }
+    },
+    totalSystemKB: () =>
+      e2eTotalKB !== undefined ? e2eTotalKB * 1024 : Math.round(totalmem() / 1024),
+    minuteMs: e2e('TABBY_E2E_MINUTE_MS'),
+    tickMs: e2e('TABBY_E2E_TICK_MS'),
+  })
   const vault = new Vault(settings)
   const clipboardGuard = new ClipboardGuard(clipboard)
   const mcp = new McpController({
@@ -247,6 +275,8 @@ void app.whenReady().then(() => {
       if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.vaultChanged, status)
     },
     onUnlocked: async () => {
+      // Tài khoản "luôn chạy" mở sẵn ở nền (đã mở rồi thì thôi).
+      lifecycle.openAlwaysOn()
       await mcp.unlocked()
     },
     // Tab vẫn chạy (nhận tin nhắn), chỉ ẩn trang web; giao diện hiện màn khóa và đặt lại vùng khi mở.
@@ -289,14 +319,26 @@ void app.whenReady().then(() => {
       removeDir: (path) => rm(path, { recursive: true, force: true }),
       log: (message, error) => console.error(`[partitions] ${message}`, error ?? ''),
     }),
+    {
+      get: () => readLifecycleSettings((key) => settings.get(key)),
+      set: (value) => {
+        writeLifecycleSettings((key, v) => settings.set(key, v), value)
+        return readLifecycleSettings((key) => settings.get(key))
+      },
+      accountChanged: (account) => {
+        if (account.alwaysOn) tabs.ensureRunning(account.id)
+      },
+    },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()
   win.webContents.once('did-finish-load', () => recorder.start())
+  lifecycle.start()
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
   win.on('close', () => {
     recorder.stop()
+    lifecycle.stop()
     tabs.closeAll()
   })
   app.on('will-quit', () => {

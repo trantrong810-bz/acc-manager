@@ -1,6 +1,7 @@
 // Hợp đồng IPC giữa renderer và main. CHỈ CLAUDE sửa file này.
 import type {
   Account,
+  AccountLifecyclePatch,
   AccountPatch,
   AccountType,
   AccountTypePatch,
@@ -12,6 +13,7 @@ import type {
   McpStatus,
   MetricsSample,
   Rect,
+  TabLifecycleSettings,
   TabsSnapshot,
   TotpCode,
   Trash,
@@ -77,6 +79,9 @@ export const IPC = {
   accountsSetSecrets: 'accounts:setSecrets',
   accountsCopy: 'accounts:copy',
   accountsTotp: 'accounts:totp',
+  accountsSetLifecycle: 'accounts:setLifecycle',
+  tabsLifecycleGet: 'tabs:lifecycleGet',
+  tabsLifecycleSet: 'tabs:lifecycleSet',
 } as const
 
 /** Kênh vẫn gọi được khi app đang khóa. Mọi kênh khác trả LockedError. */
@@ -151,6 +156,8 @@ export interface Repository {
   setAccountTypeMcp(id: number, enabled: boolean): AccountType
   /** Bật/tắt MCP riêng một tài khoản (mặc định bật; chỉ có tác dụng khi loại đã bật). */
   setAccountMcp(id: number, enabled: boolean): Account
+  /** Ghim "luôn chạy" và thời gian ngủ/đóng riêng. Ném NotFoundError nếu không có. */
+  setAccountLifecycle(id: number, patch: AccountLifecyclePatch): Account
 }
 
 /** Hàm xóa vĩnh viễn: trong main trả uid (để xóa dữ liệu trang), giao diện chỉ nhận số đã xóa. */
@@ -182,6 +189,10 @@ export interface TabsApi {
   setTabArea: (rect: Rect | null) => Promise<void>
   /** Trả hàm hủy đăng ký. */
   onTabsChanged: (listener: (snapshot: TabsSnapshot) => void) => () => void
+  /** Cài đặt ngủ/đóng tab, trần RAM, luân phiên. */
+  getTabLifecycle: () => Promise<TabLifecycleSettings>
+  /** Lưu và áp dụng ngay (lần kiểm tra kế tiếp, tối đa 30 giây). */
+  setTabLifecycle: (settings: TabLifecycleSettings) => Promise<TabLifecycleSettings>
   /** Phím tắt của app bấm trong trang web (hiện chỉ có Ctrl+K = 'palette'). Trả hàm hủy đăng ký. */
   onShortcut: (listener: (name: AppShortcut) => void) => () => void
 }

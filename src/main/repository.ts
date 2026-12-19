@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { NotFoundError, type Repository } from '../shared/ipc-contract'
 import type {
   Account,
+  AccountLifecyclePatch,
   AccountPatch,
   AccountType,
   AccountTypePatch,
@@ -14,7 +15,7 @@ import { accountMatches } from '../shared/text'
 
 const ACCOUNT_TYPE_COLUMNS = 'id, name, home_url, color, sort_order, mcp_enabled, updated_at'
 const ACCOUNT_COLUMNS =
-  'id, type_id, uid, label, username, notes, tags, password_enc IS NOT NULL AS has_password, totp_enc IS NOT NULL AS has_totp, sort_order, mcp_enabled, updated_at'
+  'id, type_id, uid, label, username, notes, tags, password_enc IS NOT NULL AS has_password, totp_enc IS NOT NULL AS has_totp, sort_order, mcp_enabled, always_on, sleep_after, close_after, updated_at'
 
 function parseTags(raw: unknown): string[] {
   try {
@@ -50,6 +51,9 @@ function mapAccount(row: Record<string, unknown>): Account {
     hasTotp: Number(row.has_totp) === 1,
     sortOrder: Number(row.sort_order),
     mcpEnabled: Number(row.mcp_enabled) === 1,
+    alwaysOn: Number(row.always_on) === 1,
+    sleepAfterMinutes: row.sleep_after === null ? null : Number(row.sleep_after),
+    closeAfterMinutes: row.close_after === null ? null : Number(row.close_after),
     updatedAt: row.updated_at as string,
   }
 }
@@ -279,6 +283,30 @@ export function createRepository(db: DatabaseSync): Repository {
           'UPDATE accounts SET mcp_enabled = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
         )
         .run(enabled ? 1 : 0, new Date().toISOString(), id)
+      if (result.changes === 0) throw new NotFoundError()
+      return getAccountById(id)!
+    },
+
+    setAccountLifecycle(id: number, patch: AccountLifecyclePatch): Account {
+      const sets: string[] = []
+      const params: Array<number | string | null> = []
+      if (patch.alwaysOn !== undefined) {
+        sets.push('always_on = ?')
+        params.push(patch.alwaysOn ? 1 : 0)
+      }
+      if (patch.sleepAfterMinutes !== undefined) {
+        sets.push('sleep_after = ?')
+        params.push(patch.sleepAfterMinutes)
+      }
+      if (patch.closeAfterMinutes !== undefined) {
+        sets.push('close_after = ?')
+        params.push(patch.closeAfterMinutes)
+      }
+      sets.push('updated_at = ?')
+      params.push(new Date().toISOString())
+      const result = db
+        .prepare(`UPDATE accounts SET ${sets.join(', ')} WHERE id = ? AND deleted_at IS NULL`)
+        .run(...params, id)
       if (result.changes === 0) throw new NotFoundError()
       return getAccountById(id)!
     },

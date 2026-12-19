@@ -95,6 +95,12 @@ INSERT INTO account_types (name, home_url, color, sort_order, updated_at)
   WHERE NOT EXISTS (
     SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'muse');
 `,
+  // 6 (GĐ 2 đợt 4): ghim "luôn chạy", thời gian ngủ/đóng tab riêng từng tài khoản (NULL = theo Cài đặt).
+  `
+ALTER TABLE accounts ADD COLUMN always_on INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE accounts ADD COLUMN sleep_after INTEGER;
+ALTER TABLE accounts ADD COLUMN close_after INTEGER;
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {

@@ -400,3 +400,32 @@ describe('trash, bulk actions and ordering (GĐ 2 đợt 3)', () => {
     expect(() => repo.reorderAccountTypes(ids.slice(1))).toThrow(NotFoundError)
   })
 })
+
+describe('account tab lifecycle (GĐ 2 đợt 4)', () => {
+  it('defaults to not pinned with global limits, patches only given fields', () => {
+    const repo = createRepository(openDatabase(':memory:'))
+    const type = repo.createAccountType({
+      name: 'FB',
+      homeUrl: 'https://facebook.com/',
+      color: null,
+    })
+    const a = repo.createAccount({ typeId: type.id, label: 'A', username: null })
+    expect(a).toMatchObject({ alwaysOn: false, sleepAfterMinutes: null, closeAfterMinutes: null })
+    expect(repo.setAccountLifecycle(a.id, { alwaysOn: true })).toMatchObject({
+      alwaysOn: true,
+      sleepAfterMinutes: null,
+    })
+    expect(
+      repo.setAccountLifecycle(a.id, { sleepAfterMinutes: 5, closeAfterMinutes: 30 }),
+    ).toMatchObject({ alwaysOn: true, sleepAfterMinutes: 5, closeAfterMinutes: 30 })
+    expect(repo.setAccountLifecycle(a.id, { sleepAfterMinutes: null })).toMatchObject({
+      sleepAfterMinutes: null,
+      closeAfterMinutes: 30,
+    })
+    expect(repo.listAccounts()[0]).toMatchObject({ alwaysOn: true, closeAfterMinutes: 30 })
+    expect(() => repo.setAccountLifecycle(999, { alwaysOn: true })).toThrow(NotFoundError)
+    repo.removeAccount(a.id)
+    expect(() => repo.setAccountLifecycle(a.id, { alwaysOn: false })).toThrow(NotFoundError)
+    expect(repo.listTrash().accounts[0]).toMatchObject({ alwaysOn: true })
+  })
+})

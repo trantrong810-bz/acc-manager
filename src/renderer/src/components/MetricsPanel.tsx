@@ -1,10 +1,12 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { MetricsSample } from '../../../shared/types'
+import type { MetricsSample, TabState } from '../../../shared/types'
 import { formatMB } from '../format'
 
 export interface MetricsPanelProps {
   sample: MetricsSample | null
+  /** Tab đang có (để đếm theo trạng thái: chạy, ngủ, đã đóng). */
+  tabs?: TabState[]
   /** Mở n tab thử; trả số tab đã mở thêm. */
   onOpenTestTabs: (n: number) => Promise<number>
   /** Xuất CSV; trả đường dẫn đã lưu hoặc null nếu hủy. */
@@ -24,8 +26,15 @@ export interface MetricsPanelProps {
  *   Nút bị disabled khi giá trị không phải số nguyên 1..60.
  * - Nút t('metrics.export') gọi onExport; có đường dẫn thì hiện t('metrics.exported', { path }).
  * - Dòng ghi chú t('metrics.note').
+ * - GĐ 2 đợt 4: thêm trần RAM (ramCapKB), số tab theo trạng thái (đang chạy gồm tab đang xem, đang
+ *   ngủ, đã đóng) và thông báo khi đang luân phiên (sample.rotating).
  */
-export function MetricsPanel({ sample, onOpenTestTabs, onExport }: MetricsPanelProps) {
+export function MetricsPanel({
+  sample,
+  tabs: openTabs = [],
+  onOpenTestTabs,
+  onExport,
+}: MetricsPanelProps) {
   const { t, i18n } = useTranslation()
   const titleId = useId()
   const countId = `${titleId}-count`
@@ -48,6 +57,8 @@ export function MetricsPanel({ sample, onOpenTestTabs, onExport }: MetricsPanelP
     if (path) setExported(path)
   }
 
+  const count = (status: TabState['status']): number =>
+    openTabs.filter((tab) => tab.status === status).length
   const tabs = sample ? [...sample.tabs].sort((a, b) => b.memoryKB - a.memoryKB) : []
 
   return (
@@ -62,9 +73,26 @@ export function MetricsPanel({ sample, onOpenTestTabs, onExport }: MetricsPanelP
             <dd>{formatMB(sample.appMemoryKB, i18n.language)}</dd>
             <dt>{t('metrics.freeSystem')}</dt>
             <dd>{formatMB(sample.freeSystemKB, i18n.language)}</dd>
+            <dt>{t('metrics.ramCap')}</dt>
+            <dd>{formatMB(sample.ramCapKB, i18n.language)}</dd>
             <dt>{t('metrics.tabCount')}</dt>
             <dd>{sample.tabCount}</dd>
           </dl>
+          {openTabs.length > 0 && (
+            <dl className="metrics-summary" aria-label={t('metrics.byStatus')}>
+              <dt>{t('metrics.statusRunning')}</dt>
+              <dd>{count('active') + count('running')}</dd>
+              <dt>{t('metrics.statusSleeping')}</dt>
+              <dd>{count('sleeping')}</dd>
+              <dt>{t('metrics.statusUnloaded')}</dt>
+              <dd>{count('unloaded')}</dd>
+            </dl>
+          )}
+          {sample.rotating && (
+            <p className="notice notice-warning" role="status">
+              {t('metrics.rotating')}
+            </p>
+          )}
           {tabs.length === 0 ? (
             <p>{t('metrics.none')}</p>
           ) : (

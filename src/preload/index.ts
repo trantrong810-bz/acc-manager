@@ -25,6 +25,7 @@ const api: AppApi = {
   reorderAccountTypes: (ids) => ipcRenderer.invoke(IPC.accountTypesReorder, ids),
   setAccountTypeMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountTypesSetMcp, id, enabled),
   setAccountMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountsSetMcp, id, enabled),
+  setAccountLifecycle: (id, patch) => ipcRenderer.invoke(IPC.accountsSetLifecycle, id, patch),
   getMcpStatus: () => ipcRenderer.invoke(IPC.mcpStatus),
   setMcpEnabled: (enabled) => ipcRenderer.invoke(IPC.mcpSetEnabled, enabled),
   setMcpPort: (port) => ipcRenderer.invoke(IPC.mcpSetPort, port),
@@ -44,6 +45,8 @@ const api: AppApi = {
   goForward: (id) => ipcRenderer.invoke(IPC.tabsForward, id),
   reload: (id) => ipcRenderer.invoke(IPC.tabsReload, id),
   setTabArea: (rect) => ipcRenderer.invoke(IPC.tabsSetArea, rect),
+  getTabLifecycle: () => ipcRenderer.invoke(IPC.tabsLifecycleGet),
+  setTabLifecycle: (settings) => ipcRenderer.invoke(IPC.tabsLifecycleSet, settings),
   onTabsChanged: (listener) => {
     // Không đưa event của Electron cho giao diện, chỉ đưa dữ liệu.
     const wrapped = (_event: unknown, snapshot: TabsSnapshot): void => listener(snapshot)
