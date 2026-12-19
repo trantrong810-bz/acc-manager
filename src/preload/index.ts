@@ -2,7 +2,7 @@
 // Chỉ expose các hàm gọi kênh cố định; không expose ipcRenderer hay bất cứ API Node nào.
 import { contextBridge, ipcRenderer } from 'electron'
 import type { MetricsSample, TabsSnapshot, UpdateState, VaultStatus } from '../shared/types'
-import { IPC, IPC_EVENTS, type AppApi } from '../shared/ipc-contract'
+import { IPC, IPC_EVENTS, type AppApi, type AppShortcut } from '../shared/ipc-contract'
 
 const api: AppApi = {
   listAccountTypes: () => ipcRenderer.invoke(IPC.accountTypesList),
@@ -41,6 +41,15 @@ const api: AppApi = {
     ipcRenderer.on(IPC_EVENTS.tabsChanged, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_EVENTS.tabsChanged, wrapped)
+    }
+  },
+  onShortcut: (listener) => {
+    const wrapped = (_event: unknown, name: AppShortcut): void => {
+      if (name === 'palette') listener(name)
+    }
+    ipcRenderer.on(IPC_EVENTS.shortcut, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.shortcut, wrapped)
     }
   },
   getMetrics: () => ipcRenderer.invoke(IPC.metricsLatest),

@@ -73,12 +73,12 @@ export function CredentialBar({ account }: CredentialBarProps) {
   return (
     <div className="credential-bar" role="group" aria-label={t('credentials.label')}>
       {hasUsername && (
-        <button type="button" onClick={() => void copy('username')}>
+        <button type="button" className="btn btn-sm" onClick={() => void copy('username')}>
           {t('credentials.copyUsername')}
         </button>
       )}
       {hasPassword && (
-        <button type="button" onClick={() => void copy('password')}>
+        <button type="button" className="btn btn-sm" onClick={() => void copy('password')}>
           {t('credentials.copyPassword')}
         </button>
       )}
@@ -90,12 +90,16 @@ export function CredentialBar({ account }: CredentialBarProps) {
               <span>{t('credentials.totpLeft', { seconds: totp.secondsLeft })}</span>
             </>
           )}
-          <button type="button" onClick={() => void copy('totp')}>
+          <button type="button" className="btn btn-sm" onClick={() => void copy('totp')}>
             {t('credentials.copyTotp')}
           </button>
         </>
       )}
-      {copied && <span role="status">{t('credentials.copied')}</span>}
+      {copied && (
+        <span role="status" className="credential-copied">
+          {t('credentials.copied')}
+        </span>
+      )}
     </div>
   )
 }

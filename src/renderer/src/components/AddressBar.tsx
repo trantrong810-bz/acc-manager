@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TabState } from '../../../shared/types'
+import { BackIcon, ForwardIcon, ReloadIcon } from './icons'
 
 export interface AddressBarProps {
   tab: TabState
@@ -9,6 +10,10 @@ export interface AddressBarProps {
   onReload: () => void
   /** Chuỗi người dùng gõ (đã trim, không rỗng); main tự thêm https:// nếu thiếu. */
   onNavigate: (url: string) => void
+  /** Tên tài khoản của tab, hiện trước ô địa chỉ để không nhầm tài khoản. */
+  accountLabel?: string
+  /** Màu loại tài khoản (ô vuông trước tên). */
+  accountColor?: string | null
 }
 
 /**
@@ -16,7 +21,15 @@ export interface AddressBarProps {
  * Lùi/Tiến bị disabled theo canGoBack/canGoForward) và ô địa chỉ `<input type="url">`
  * nhãn t('address.label'), hiện tab.url và cập nhật khi tab.url đổi. Enter → onNavigate.
  */
-export function AddressBar({ tab, onBack, onForward, onReload, onNavigate }: AddressBarProps) {
+export function AddressBar({
+  tab,
+  onBack,
+  onForward,
+  onReload,
+  onNavigate,
+  accountLabel,
+  accountColor,
+}: AddressBarProps) {
   const { t } = useTranslation()
   const [value, setValue] = useState(tab.url)
   const [prevUrl, setPrevUrl] = useState(tab.url)
@@ -36,32 +49,48 @@ export function AddressBar({ tab, onBack, onForward, onReload, onNavigate }: Add
     <form onSubmit={handleSubmit} className="address-bar">
       <button
         type="button"
+        className="btn btn-icon btn-sm"
         aria-label={t('address.back')}
         title={t('address.back')}
         disabled={!tab.canGoBack}
         onClick={onBack}
       >
-        ‹
+        <BackIcon />
       </button>
       <button
         type="button"
+        className="btn btn-icon btn-sm"
         aria-label={t('address.forward')}
         title={t('address.forward')}
         disabled={!tab.canGoForward}
         onClick={onForward}
       >
-        ›
+        <ForwardIcon />
       </button>
       <button
         type="button"
+        className="btn btn-icon btn-sm"
         aria-label={t('address.reload')}
         title={t('address.reload')}
         onClick={onReload}
       >
-        ↻
+        <ReloadIcon />
       </button>
+      {accountLabel && (
+        <span className="address-account" title={accountLabel}>
+          {accountColor && (
+            <span
+              className="type-mark"
+              style={{ backgroundColor: accountColor }}
+              aria-hidden="true"
+            />
+          )}
+          <span className="address-account-label">{accountLabel}</span>
+        </span>
+      )}
       <input
         type="url"
+        className="input address-input"
         aria-label={t('address.label')}
         value={value}
         onChange={(event) => setValue(event.target.value)}

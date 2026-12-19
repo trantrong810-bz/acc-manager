@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Quản lý tài khoản",
+    "title": "Tabby",
     "tagline": "Dùng nhiều tài khoản web song song, mỗi tài khoản một phiên riêng."
   },
   "language": {
@@ -14,10 +14,15 @@
     "addAccount": "Thêm tài khoản vào loại",
     "moreActions": "Thao tác khác",
     "collapse": "Thu gọn",
-    "expand": "Mở rộng"
+    "expand": "Mở rộng",
+    "allAccounts": "Tất cả tài khoản",
+    "settings": "Cài đặt",
+    "ram": "RAM {{value}}"
   },
   "main": {
-    "placeholder": "Chọn một tài khoản ở thanh bên để mở."
+    "placeholder": "Chọn một tài khoản ở thanh bên để mở.",
+    "emptyTitle": "Chưa mở tài khoản nào",
+    "paletteHint": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh."
   },
   "search": {
     "placeholder": "Tìm theo tên"
@@ -73,7 +78,8 @@
   },
   "tabs": {
     "label": "Tab đang mở",
-    "close": "Đóng tab {{name}}"
+    "close": "Đóng tab {{name}}",
+    "heading": "Đang mở · {{count}}"
   },
   "address": {
     "label": "Địa chỉ trang",
@@ -219,5 +225,20 @@
     "wrongMaster": "Mật khẩu chính không đúng.",
     "usernameUnlock": "Cho mở khóa tạm bằng 3 tên đăng nhập đã lưu",
     "usernameUnlockHint": "Ai biết 3 tên đăng nhập trong app cũng mở được khóa tạm. Tắt nếu máy dùng chung."
+  },
+  "palette": {
+    "open": "Tìm tài khoản, lệnh…",
+    "label": "Tìm nhanh",
+    "input": "Tìm tài khoản hoặc lệnh",
+    "results": "Kết quả",
+    "openTabs": "Đang mở",
+    "accounts": "Tài khoản",
+    "commands": "Lệnh",
+    "empty": "Không tìm thấy gì.",
+    "searching": "Đang tìm…",
+    "hintMove": "↑↓ chọn",
+    "hintRun": "Enter mở",
+    "hintClose": "Esc đóng",
+    "tabOpen": "đang mở"
   }
 }

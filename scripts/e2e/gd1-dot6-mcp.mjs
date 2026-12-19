@@ -92,6 +92,7 @@ await addType('Riêng tư')
 await addAccount('Riêng tư', 'Bí mật 1')
 
 // Màn MCP: mặc định tắt.
+await page.getByRole('button', { name: 'Cài đặt' }).click()
 await page.getByRole('button', { name: 'MCP cho AI' }).click()
 await page.getByText('Đang tắt').waitFor()
 check('MCP is off by default', true)
@@ -223,6 +224,7 @@ check(
   shotRes.c.type === 'image' && shotRes.c.data.startsWith('iVBOR'),
   shotRes.c.type === 'image' ? `${shotRes.c.data.length} b64 chars` : shotRes.text,
 )
+await page.getByRole('button', { name: 'Cài đặt' }).click()
 await page.getByRole('button', { name: 'MCP cho AI' }).click()
 await page.getByText('Đang chạy ở').waitFor()
 const tabsRes = (await call('list_tabs')).json()
