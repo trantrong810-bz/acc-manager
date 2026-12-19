@@ -1,5 +1,16 @@
 # Ghi chú phát hành
 
+## 0.13.0 — 2026-12-19
+
+- Tab không dùng một lúc sẽ tự ngủ (mặc định sau 20 phút) để đỡ tốn máy; bấm vào là chạy lại ngay.
+- Tab không dùng lâu hơn sẽ tự đóng để trả RAM (mặc định sau 60 phút) nhưng vẫn nằm trong danh sách tab và vẫn giữ đăng nhập; bấm vào là mở lại đúng trang cũ.
+- Có thể đánh dấu tài khoản “Luôn chạy” để luôn nhận tin nhắn: không bao giờ ngủ hay tự đóng, và tự mở sẵn khi mở app.
+- Mỗi tài khoản có thể đặt riêng thời gian ngủ và đóng trong hộp Sửa tài khoản.
+- Thêm mục Cài đặt “Tab và RAM” để chỉnh thời gian ngủ, thời gian đóng, mức RAM tối đa app được dùng và chu kỳ luân phiên.
+- Khi app dùng quá mức RAM cho phép, các tab lâu không dùng nhất sẽ được đóng trước.
+- Khi riêng các tài khoản luôn chạy đã vượt mức RAM, app cho chúng lần lượt chạy để nhận tin; tab đang chờ hiện chữ “chờ lượt”.
+- Danh sách tab hiện rõ tab nào đang ngủ, đã đóng hay luôn chạy; màn Đo RAM hiện mức RAM tối đa và số tab theo từng trạng thái.
+
 ## 0.12.0 — 2026-12-19
 
 - Thêm Thùng rác: tài khoản và loại bị xóa nằm ở đây, khôi phục được, hoặc xóa vĩnh viễn (xóa luôn mật khẩu, mã 2FA và dữ liệu đăng nhập của trang)
