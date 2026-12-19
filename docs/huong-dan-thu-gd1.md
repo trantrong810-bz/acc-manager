@@ -12,8 +12,8 @@ Thời gian: khoảng 1–2 buổi. Nên dùng tài khoản thử, không quan t
 ## Giai đoạn 1 chưa có
 
 Những phần sau **không có** trong bản này, nên không thử. Chúng thuộc giai đoạn 2 trở đi, xem `docs/ke-hoach.md` mục 8.
-- Mật khẩu chính, lưu mật khẩu/2FA đã mã hóa.
-- Khóa tạm bằng PIN.
+- Mã PIN 6 số, lưu mật khẩu/2FA đã mã hóa.
+- Khóa app bằng PIN.
 - Thùng rác có giao diện, khôi phục, chọn nhiều để xóa/khôi phục. Hiện tại xóa là xóa mềm trong dữ liệu, chưa có màn hình khôi phục.
 - Tab tự ngủ sau X phút, tự đóng sau Y phút, trần RAM, chế độ luân phiên. Hiện tại chỉ đóng tab bằng tay.
 - Chế độ lưới, đồng bộ Google Drive, ký số file cài.

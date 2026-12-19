@@ -61,7 +61,7 @@ Tôi cũng đã nghi popup đăng nhập (OAuth) giữ app chạy ngầm sau khi
 
 | Rủi ro | Mức | Để khi nào |
 |---|---|---|
-| Token MCP lưu dạng chữ thường trong `data.db`. Ai đọc được thư mục dữ liệu của người dùng Windows đó thì lấy được token. Cũng như cookie của trình duyệt, chỉ chính người dùng đó đọc được. | Thấp | GĐ 2, mã hóa cùng mật khẩu chính (khi có) |
+| Token MCP lưu dạng chữ thường trong `data.db`. Ai đọc được thư mục dữ liệu của người dùng Windows đó thì lấy được token. Cũng như cookie của trình duyệt, chỉ chính người dùng đó đọc được. | Thấp | GĐ 2, mã hóa bằng khóa sinh từ mã PIN (khi có) |
 | Khi bị hỏi quyền, trang web bị từ chối thẳng, không hỏi người dùng (camera, micro, thông báo…). Trang gọi video hay nhận thông báo sẽ không chạy. | Chức năng | GĐ 2, hỏi người dùng theo từng tài khoản |
 | Tải file từ trang dùng hộp lưu mặc định của Electron: chưa chọn sẵn thư mục, chưa có danh sách tải. | Chức năng | GĐ 2 |
 | Nhật ký MCP không giới hạn dung lượng. Dùng rất lâu thì bảng `mcp_audit` lớn dần. | Thấp | GĐ 2, giữ N ngày gần nhất |

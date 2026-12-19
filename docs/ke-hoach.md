@@ -31,7 +31,7 @@ Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là
 | Thông tin | Lưu tên đăng nhập, mật khẩu (mã hóa), mã 2FA, ghi chú, nhãn | Có |
 | Thông tin | Nút sao chép tên/mật khẩu; tự xóa clipboard sau 30 giây | Có |
 | Thông tin | Trạng thái: đang hoạt động, bị khóa, cần xác minh | Sau |
-| Bảo vệ | Khóa tạm app bằng PIN 6 số (nút khóa, phím tắt, hoặc tự khóa); mở bằng PIN hoặc nhập đúng 3 tên tài khoản đã lưu | Có |
+| Bảo vệ | Mã PIN 6 số là mật khẩu duy nhất: mở app, khóa app (nút khóa, phím tắt, hoặc tự khóa); khi app đang khóa có thể mở bằng PIN hoặc nhập đúng 3 tên tài khoản đã lưu | Có |
 | Đồng bộ | Đồng bộ danh sách, mật khẩu và phiên đăng nhập sang máy Windows khác | Sau |
 | Dữ liệu | Sao lưu và khôi phục toàn bộ (file mã hóa) | Sau |
 | Dữ liệu | Nhập danh sách tài khoản từ Excel/CSV | Sau |
@@ -83,26 +83,32 @@ Giới hạn thật là RAM, không phải xung đột. Máy 8–16 GB chạy đ
 
 ## 5. Bảo mật dữ liệu
 
-Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa bằng một mật khẩu chính.
-- Mở app phải nhập mật khẩu chính; tự khóa sau 15 phút không dùng (chỉnh được).
-- Mật khẩu tài khoản và 2FA mã hóa AES-256-GCM, khóa sinh từ mật khẩu chính bằng Argon2id.
+Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa bằng **mã PIN 6 số**. Đây là mật khẩu duy nhất của app (không có "mật khẩu chính").
+- Mở app phải nhập mã PIN; tự khóa sau 15 phút không dùng (chỉnh được). Khi khóa, các tab vẫn chạy.
+- Mật khẩu tài khoản và 2FA mã hóa AES-256-GCM, khóa sinh từ mã PIN bằng Argon2id (tham số nặng, vì PIN chỉ có 1 triệu khả năng).
 - Thư mục profile (cookie) được Chromium bảo vệ bằng Windows DPAPI; nên bật BitLocker.
-- Quên mật khẩu chính thì không khôi phục được mật khẩu đã lưu; app nhắc tạo sao lưu mã hóa.
+- Quên mã PIN thì không khôi phục được mật khẩu đã lưu; app nhắc tạo sao lưu mã hóa.
 
-**Khóa tạm bằng PIN 6 số** (khác mật khẩu chính: PIN chỉ che màn hình khi app đang mở):
+**Hộp thoại mã PIN** (dùng chung cho mọi lúc nhập, đặt, đổi PIN):
+- Biểu tượng ổ khóa trong ô vuông bo góc, tiêu đề ("Nhập mã PIN", "Nhập mã PIN mới", "Nhập lại mã PIN mới"...), dòng phụ "Mã PIN gồm đúng 6 chữ số".
+- Một ô nhập 6 chữ số (6 ô vuông, gõ số tự nhảy ô, dán được cả 6 số), hiện dấu chấm thay số.
+- Một nút chính ("Mở ứng dụng" khi mở app, "Tiếp tục"/"Đổi mã PIN" khi đổi). Không có nút Hủy.
+- Đổi PIN gồm 3 bước trong cùng hộp thoại: PIN hiện tại → PIN mới → nhập lại PIN mới; hai lần không khớp thì báo lỗi ngay dưới ô nhập.
+
+**Khi app đang khóa:**
 - Mở bằng PIN, hoặc nhập đúng 3 tên đăng nhập bất kỳ đang có trong app (không phân biệt hoa thường, không tính Thùng rác).
-- Sai 5 lần liên tiếp → khóa hẳn, đòi mật khẩu chính.
-- Tắt app rồi mở lại luôn cần mật khẩu chính.
+- Sai 5 lần liên tiếp → chờ 1 phút; mỗi lần sai tiếp, thời gian chờ gấp đôi (đề xuất, chờ chủ dự án xác nhận).
+- Tắt app rồi mở lại luôn cần mã PIN (3 tên đăng nhập không mở được vì chưa có khóa giải mã).
 - Lưu ý: tên đăng nhập thường người khác cũng biết nên cách mở bằng 3 tên yếu hơn PIN. Có công tắc trong Cài đặt để tắt.
 
 ## 6. Đồng bộ giữa các máy Windows
 
-Đồng bộ qua một **shared folder trên Google Drive**: không cần cài Google Drive for desktop; trên mỗi máy dán link thư mục vào app và đăng nhập Google một lần, app đọc/ghi qua Google Drive API. Dữ liệu được mã hóa bằng mật khẩu chính trước khi rời máy. Không cần máy chủ riêng.
+Đồng bộ qua một **shared folder trên Google Drive**: không cần cài Google Drive for desktop; trên mỗi máy dán link thư mục vào app và đăng nhập Google một lần, app đọc/ghi qua Google Drive API. Dữ liệu được mã hóa bằng khóa sinh từ mã PIN trước khi rời máy. Không cần máy chủ riêng.
 
 | Dữ liệu | Cách đồng bộ | Ghi chú |
 |---|---|---|
 | Loại tài khoản, danh sách, ghi chú, nhãn | File thay đổi mã hóa, gộp theo thời gian sửa | Tự động, vài giây |
-| Mật khẩu, 2FA | Như trên, AES-256-GCM | Máy mới cần mật khẩu chính |
+| Mật khẩu, 2FA | Như trên, AES-256-GCM | Máy mới cần mã PIN |
 | Phiên đăng nhập (cookie) | Xuất cookie từ từng profile, mã hóa, máy kia nhập lại | Không chép nguyên profile vì cookie Windows bị khóa theo máy |
 
 - Một tài khoản chỉ mở trên một máy tại một thời điểm: máy kia thấy biểu tượng khóa "đang dùng ở PC-Văn phòng".
