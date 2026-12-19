@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.13.1 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.13.0 — 2026-12-19
 
 - Tab không dùng một lúc sẽ tự ngủ (mặc định sau 20 phút) để đỡ tốn máy; bấm vào là chạy lại ngay.
