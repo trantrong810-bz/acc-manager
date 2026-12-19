@@ -83,7 +83,12 @@ export function AccountForm({ types, typeId, account, onDone, onCancel }: Accoun
       <form className="form" onSubmit={(e) => void submit(e)} noValidate>
         <label>
           {t('form.label')}
-          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={100} />
+          <input
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            maxLength={100}
+            autoComplete="off"
+          />
         </label>
         {fieldError('label')}
         <label>
@@ -93,6 +98,7 @@ export function AccountForm({ types, typeId, account, onDone, onCancel }: Accoun
             onChange={(e) => setUsername(e.target.value)}
             maxLength={200}
             autoComplete="off"
+            spellCheck={false}
           />
         </label>
         {fieldError('username')}
@@ -107,6 +113,7 @@ export function AccountForm({ types, typeId, account, onDone, onCancel }: Accoun
             value={tagsInput}
             onChange={(e) => setTagsInput(e.target.value)}
             autoComplete="off"
+            spellCheck={false}
           />
         </label>
         {fieldError('tags')}
@@ -138,6 +145,7 @@ export function AccountForm({ types, typeId, account, onDone, onCancel }: Accoun
             value={totpSecret}
             onChange={(e) => setTotpSecret(e.target.value)}
             autoComplete="off"
+            spellCheck={false}
           />
         </label>
         {fieldError('totpSecret')}

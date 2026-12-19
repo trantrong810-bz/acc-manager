@@ -71,9 +71,11 @@
   },
   "confirm": {
     "deleteTypeTitle": "Delete account type",
-    "deleteType": "Delete \"{{name}}\" and all {{count}} accounts in it?",
+    "deleteType_zero": "Delete “{{name}}”? It has no accounts.",
+    "deleteType_one": "Delete “{{name}}” and the 1 account in it?",
+    "deleteType_other": "Delete “{{name}}” and all {{count}} accounts in it?",
     "deleteAccountTitle": "Delete account",
-    "deleteAccount": "Delete account \"{{name}}\"?"
+    "deleteAccount": "Delete account “{{name}}”?"
   },
   "tabs": {
     "label": "Open tabs",
@@ -150,7 +152,7 @@
     "restart": "Restart now",
     "error": "Could not download the update: {{message}}",
     "retry": "Try again",
-    "manualHint": "The MSI install cannot update itself: click \"Download the new MSI\", then open the downloaded file to install over this one. Accounts and data are kept.",
+    "manualHint": "The MSI install cannot update itself: click “Download the new MSI”, then open the downloaded file to install over this one. Accounts and data are kept.",
     "downloadMsi": "Download the new MSI"
   },
   "whatsNew": {
@@ -209,7 +211,7 @@
     "autoLockSaved": "Saved.",
     "autoLockInvalid": "Enter 0 to 1440 minutes.",
     "pinTitle": "Temporary lock with PIN",
-    "pinHint": "With a PIN, \"Lock app\", auto-lock and the Windows lock screen only lock temporarily: tabs keep running and the PIN reopens the app. After 5 wrong tries the master password is required.",
+    "pinHint": "With a PIN, “Lock app”, auto-lock and the Windows lock screen only lock temporarily: tabs keep running and the PIN reopens the app. After 5 wrong tries the master password is required.",
     "pinOn": "PIN is on.",
     "pinOff": "No PIN: locking always asks for the master password.",
     "pinMaster": "Master password (to confirm)",

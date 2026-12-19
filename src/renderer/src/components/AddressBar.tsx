@@ -94,6 +94,8 @@ export function AddressBar({
         aria-label={t('address.label')}
         value={value}
         onChange={(event) => setValue(event.target.value)}
+        autoComplete="off"
+        spellCheck={false}
       />
     </form>
   )
