@@ -7,9 +7,17 @@ interface ConfirmDialogProps {
   message: string
   onConfirm: () => Promise<void>
   onCancel: () => void
+  /** Chữ nút xác nhận (mặc định "Xóa"). */
+  confirmLabel?: string
 }
 
-export function ConfirmDialog({ title, message, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  title,
+  message,
+  onConfirm,
+  onCancel,
+  confirmLabel,
+}: ConfirmDialogProps) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -34,11 +42,17 @@ export function ConfirmDialog({ title, message, onConfirm, onCancel }: ConfirmDi
         </p>
       )}
       <div className="form-actions">
-        <button type="button" onClick={onCancel}>
+        <button type="button" className="btn" onClick={onCancel}>
           {t('common.cancel')}
         </button>
-        <button type="button" className="danger" disabled={busy} onClick={() => void confirm()}>
-          {t('common.delete')}
+        <button
+          type="button"
+          className="btn btn-danger"
+          disabled={busy}
+          aria-busy={busy || undefined}
+          onClick={() => void confirm()}
+        >
+          {confirmLabel ?? t('common.delete')}
         </button>
       </div>
     </Dialog>

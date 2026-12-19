@@ -17,12 +17,15 @@ export interface CommandPaletteProps {
   openAccountIds: number[]
   commands: PaletteCommand[]
   onOpenAccount: (account: Account) => void
+  /** "Chọn tất cả kết quả": lọc thanh bên theo chữ đang tìm và chọn mọi tài khoản tìm được. */
+  onSelectResults?: (query: string, accounts: Account[]) => void
   onClose: () => void
 }
 
 type Item =
   | { kind: 'account'; key: string; account: Account; group: 'open' | 'accounts' }
   | { kind: 'command'; key: string; command: PaletteCommand }
+  | { kind: 'selectAll'; key: string; query: string; accounts: Account[] }
 
 /** Bỏ dấu và chữ hoa để "bao mat" khớp "Bảo mật". */
 function fold(text: string): string {
@@ -40,7 +43,8 @@ const MAX_ACCOUNTS = 20
 /**
  * Bảng tìm nhanh Ctrl+K (DESIGN.md › Components): `<dialog class="palette theme-sidebar">`.
  * Ô tìm là combobox điều khiển listbox kết quả. Chưa gõ: tab đang mở + mọi lệnh. Có chữ: tài khoản
- * (window.api.searchAccounts, tìm theo ID, tên, tên đăng nhập) + lệnh khớp chữ. ↑↓ chọn, Enter chạy, Esc đóng.
+ * (window.api.searchAccounts, tìm theo ID, tên, tên đăng nhập, ghi chú, nhãn), dòng "Chọn tất cả N kết quả"
+ * khi có từ 2 kết quả, rồi lệnh khớp chữ. ↑↓ chọn, Enter chạy, Esc đóng.
  */
 export function CommandPalette({
   types,
@@ -48,6 +52,7 @@ export function CommandPalette({
   openAccountIds,
   commands,
   onOpenAccount,
+  onSelectResults,
   onClose,
 }: CommandPaletteProps) {
   const { t } = useTranslation()
@@ -56,7 +61,8 @@ export function CommandPalette({
   const listId = useId()
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<{ query: string; accounts: Account[] } | null>(null)
-  const [activeIndex, setActiveIndex] = useState(0)
+  // null = mục mặc định (tài khoản đầu tiên, bỏ qua dòng "Chọn tất cả").
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
 
   useEffect(() => {
     const dialog = ref.current
@@ -103,6 +109,13 @@ export function CommandPalette({
       return result
     }
     if (found?.query === trimmed) {
+      if (onSelectResults && found.accounts.length > 1)
+        result.push({
+          kind: 'selectAll',
+          key: 'select-all',
+          query: trimmed,
+          accounts: found.accounts,
+        })
       for (const account of found.accounts.slice(0, MAX_ACCOUNTS))
         result.push({ kind: 'account', key: `a${account.id}`, account, group: 'accounts' })
     }
@@ -112,13 +125,16 @@ export function CommandPalette({
         result.push({ kind: 'command', key: `c${command.id}`, command })
     }
     return result
-  }, [trimmed, found, openAccountIds, accounts, commands])
+  }, [trimmed, found, openAccountIds, accounts, commands, onSelectResults])
 
-  const safeIndex = items.length === 0 ? -1 : Math.min(activeIndex, items.length - 1)
+  const defaultIndex = items[0]?.kind === 'selectAll' && items.length > 1 ? 1 : 0
+  const safeIndex =
+    items.length === 0 ? -1 : Math.min(activeIndex ?? defaultIndex, items.length - 1)
 
   const run = (item: Item): void => {
     onClose()
     if (item.kind === 'account') onOpenAccount(item.account)
+    else if (item.kind === 'selectAll') onSelectResults?.(item.query, item.accounts)
     else item.command.run()
   }
 
@@ -145,9 +161,9 @@ export function CommandPalette({
   const headingFor = (item: Item): string =>
     item.kind === 'command'
       ? t('palette.commands')
-      : item.group === 'open'
-        ? t('palette.openTabs')
-        : t('palette.accounts')
+      : item.kind === 'selectAll' || item.group === 'accounts'
+        ? t('palette.accounts')
+        : t('palette.openTabs')
 
   const optionId = (index: number): string => `${listId}-${index}`
 
@@ -180,7 +196,7 @@ export function CommandPalette({
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
-            setActiveIndex(0)
+            setActiveIndex(null)
           }}
           onKeyDown={onKeyDown}
         />
@@ -220,6 +236,10 @@ export function CommandPalette({
                       {openSet.has(item.account.id) && ` · ${t('palette.tabOpen')}`}
                     </span>
                   </>
+                ) : item.kind === 'selectAll' ? (
+                  <span className="nav-row-label palette-select-all">
+                    {t('palette.selectAll', { count: item.accounts.length })}
+                  </span>
                 ) : (
                   <span className="nav-row-label">{item.command.label}</span>
                 )}

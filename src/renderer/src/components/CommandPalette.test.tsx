@@ -34,7 +34,7 @@ function account(id: number, label: string, username: string | null = null): Acc
   }
 }
 
-async function setup(commands: PaletteCommand[] = []) {
+async function setup(commands: PaletteCommand[] = [], onSelectResults = vi.fn()) {
   const i18n = await initI18n()
   const onOpenAccount = vi.fn()
   const onClose = vi.fn()
@@ -47,6 +47,7 @@ async function setup(commands: PaletteCommand[] = []) {
         openAccountIds={[12]}
         commands={commands}
         onOpenAccount={onOpenAccount}
+        onSelectResults={onSelectResults}
         onClose={onClose}
       />
     </I18nextProvider>,
@@ -121,5 +122,19 @@ describe('CommandPalette', () => {
     await userEvent.setup().click(screen.getByRole('option', { name: 'Khóa app' }))
     expect(onClose).toHaveBeenCalled()
     expect(run).toHaveBeenCalled()
+  })
+
+  it('offers to select every result in the sidebar', async () => {
+    const onSelectResults = vi.fn()
+    const { onClose, accounts } = await setup([], onSelectResults)
+    window.api.searchAccounts = vi.fn().mockResolvedValue(accounts)
+    vi.useFakeTimers()
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'hoa' } })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150)
+    })
+    fireEvent.click(screen.getByRole('option', { name: 'Chọn tất cả 2 kết quả trong thanh bên' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(onSelectResults).toHaveBeenCalledWith('hoa', accounts)
   })
 })

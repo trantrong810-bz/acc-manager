@@ -16,7 +16,15 @@
     "collapse": "Thu gọn",
     "expand": "Mở rộng",
     "allAccounts": "Tất cả tài khoản",
-    "ram": "RAM {{value}}"
+    "ram": "RAM {{value}}",
+    "filter": "Lọc tài khoản",
+    "filterPlaceholder": "Lọc theo tên, ghi chú, nhãn…",
+    "clearFilter": "Xóa bộ lọc",
+    "matches_zero": "Không có tài khoản nào khớp",
+    "matches_one": "1 tài khoản khớp",
+    "matches_other": "{{count}} tài khoản khớp",
+    "selectAllMatches": "Chọn tất cả",
+    "picked": "đã chọn"
   },
   "main": {
     "placeholder": "Chọn một tài khoản ở thanh bên để mở.",
@@ -71,11 +79,15 @@
   },
   "confirm": {
     "deleteTypeTitle": "Xóa loại tài khoản",
-    "deleteType_zero": "Xóa loại “{{name}}”? Loại này chưa có tài khoản nào.",
-    "deleteType_one": "Xóa loại “{{name}}” và 1 tài khoản trong loại?",
-    "deleteType_other": "Xóa loại “{{name}}” và cả {{count}} tài khoản trong loại?",
+    "deleteType_zero": "Chuyển loại “{{name}}” vào Thùng rác? Loại này chưa có tài khoản nào.",
+    "deleteType_one": "Chuyển loại “{{name}}” và 1 tài khoản trong loại vào Thùng rác?",
+    "deleteType_other": "Chuyển loại “{{name}}” và cả {{count}} tài khoản trong loại vào Thùng rác?",
     "deleteAccountTitle": "Xóa tài khoản",
-    "deleteAccount": "Xóa tài khoản “{{name}}”?"
+    "deleteAccount": "Chuyển tài khoản “{{name}}” vào Thùng rác? Tab của tài khoản sẽ đóng.",
+    "deleteManyTitle": "Xóa nhiều tài khoản",
+    "deleteMany_one": "Chuyển 1 tài khoản đã chọn vào Thùng rác? Tab của tài khoản sẽ đóng.",
+    "deleteMany_other": "Chuyển {{count}} tài khoản đã chọn vào Thùng rác? Tab của các tài khoản này sẽ đóng.",
+    "moveToTrash": "Chuyển vào Thùng rác"
   },
   "tabs": {
     "label": "Tab đang mở",
@@ -240,12 +252,51 @@
     "hintMove": "↑↓ chọn",
     "hintRun": "Enter mở",
     "hintClose": "Esc đóng",
-    "tabOpen": "đang mở"
+    "tabOpen": "đang mở",
+    "selectAll_other": "Chọn tất cả {{count}} kết quả trong thanh bên",
+    "selectAll_one": "Chọn kết quả này trong thanh bên"
   },
   "settings": {
     "title": "Cài đặt",
     "general": "Chung",
     "nav": "Mục cài đặt",
     "close": "Đóng cài đặt"
+  },
+  "selection": {
+    "label": "Tài khoản đang chọn",
+    "count_one": "Đã chọn 1",
+    "count_other": "Đã chọn {{count}}",
+    "clear": "Bỏ chọn"
+  },
+  "trash": {
+    "title": "Thùng rác",
+    "close": "Đóng Thùng rác",
+    "filter": "Lọc theo tên, ghi chú, nhãn…",
+    "emptyTitle": "Thùng rác trống",
+    "emptyHint": "Tài khoản và loại bị xóa sẽ nằm ở đây cho tới khi bạn xóa vĩnh viễn.",
+    "emptyAll": "Dọn sạch Thùng rác",
+    "colName": "Tên",
+    "colKind": "Thuộc",
+    "colDeleted": "Ngày xóa",
+    "selectAll_one": "Chọn tất cả (1 mục)",
+    "selectAll_other": "Chọn tất cả ({{count}} mục)",
+    "selectItem": "Chọn “{{name}}”",
+    "kindType": "Loại tài khoản · {{detail}}",
+    "typeDetail_zero": "không có tài khoản",
+    "typeDetail_one": "1 tài khoản",
+    "typeDetail_other": "{{count}} tài khoản",
+    "typeAlsoDeleted": "{{name}} (loại cũng đã xóa)",
+    "selected_zero": "Chưa chọn mục nào",
+    "selected_one": "Đã chọn 1 mục",
+    "selected_other": "Đã chọn {{count}} mục",
+    "restore": "Khôi phục",
+    "purge": "Xóa vĩnh viễn",
+    "purgeTitle": "Xóa vĩnh viễn",
+    "purgeConfirm_zero": "Xóa vĩnh viễn mục đã chọn? Không thể hoàn tác.",
+    "purgeConfirm_one": "Xóa vĩnh viễn 1 tài khoản, cả mật khẩu, mã 2FA và dữ liệu đăng nhập trang web của nó? Không thể hoàn tác.",
+    "purgeConfirm_other": "Xóa vĩnh viễn {{count}} tài khoản, cả mật khẩu, mã 2FA và dữ liệu đăng nhập trang web của chúng? Không thể hoàn tác.",
+    "emptyConfirm_zero": "Xóa vĩnh viễn mọi thứ trong Thùng rác? Không thể hoàn tác.",
+    "emptyConfirm_one": "Xóa vĩnh viễn mọi thứ trong Thùng rác (1 tài khoản, cả dữ liệu đăng nhập trang web)? Không thể hoàn tác.",
+    "emptyConfirm_other": "Xóa vĩnh viễn mọi thứ trong Thùng rác ({{count}} tài khoản, cả dữ liệu đăng nhập trang web)? Không thể hoàn tác."
   }
 }

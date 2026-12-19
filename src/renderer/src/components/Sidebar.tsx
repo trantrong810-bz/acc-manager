@@ -1,8 +1,32 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountType } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
-import { ChevronDownIcon, ChevronRightIcon, MoreIcon, PlusIcon } from './icons'
+import { accountMatches } from '../../../shared/text'
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  FilterIcon,
+  MoreIcon,
+  PlusIcon,
+} from './icons'
+
+/** Chiều cao một hàng (= --row-height). Danh sách chỉ vẽ các hàng đang nhìn thấy. */
+export const ROW_HEIGHT = 30
+/** Số hàng vẽ thêm phía trên/dưới vùng nhìn thấy để cuộn không bị trống. */
+const OVERSCAN = 12
 
 interface SidebarProps {
   types: AccountType[]
@@ -12,6 +36,12 @@ interface SidebarProps {
   openAccountIds?: ReadonlySet<number>
   /** Phần đặt giữa đầu thanh bên và cây tài khoản (ô tìm nhanh, tab đang mở). */
   children?: ReactNode
+  /** Chữ lọc danh sách (theo ID, tên, tên đăng nhập, ghi chú, nhãn). */
+  filter?: string
+  onFilterChange?: (filter: string) => void
+  /** Tài khoản đang được chọn nhiều (Ctrl/Shift + bấm, Ctrl+A). */
+  selectedIds?: ReadonlySet<number>
+  onSelectionChange?: (ids: Set<number>) => void
   onSelectAccount: (account: Account) => void
   onAddType: () => void
   onAddAccount: (type: AccountType) => void
@@ -19,9 +49,40 @@ interface SidebarProps {
   onDeleteType: (type: AccountType) => void
   onEditAccount: (account: Account) => void
   onDeleteAccount: (account: Account) => void
+  /** Thứ tự mới của mọi tài khoản trong một loại (kéo thả, Alt+↑/↓). */
+  onReorderAccounts?: (typeId: number, ids: number[]) => void
+  /** Thứ tự mới của mọi loại. */
+  onReorderTypes?: (ids: number[]) => void
 }
 
-/** Thanh bên tối: tên app + nút thêm loại, phần giữa (children), rồi "Tất cả tài khoản" nhóm theo loại. */
+type Row =
+  | { kind: 'type'; key: string; type: AccountType; count: number; expanded: boolean }
+  | { kind: 'account'; key: string; account: Account }
+
+type Drag = { kind: 'type'; id: number } | { kind: 'account'; id: number; typeId: number }
+type DropMark = { key: string; after: boolean }
+
+const EMPTY_SET: ReadonlySet<number> = new Set()
+
+/** Đưa `id` tới trước/sau `targetId` trong `ids`. */
+function moveId(ids: number[], id: number, targetId: number, after: boolean): number[] {
+  const rest = ids.filter((x) => x !== id)
+  const index = rest.indexOf(targetId)
+  if (index < 0) return ids
+  rest.splice(after ? index + 1 : index, 0, id)
+  return rest
+}
+
+function sameOrder(a: number[], b: number[]): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i])
+}
+
+/**
+ * Thanh bên tối: tên app + nút thêm loại, phần giữa (children), rồi "Tất cả tài khoản" nhóm theo loại.
+ * Danh sách phẳng (hàng loại + hàng tài khoản) chỉ vẽ phần đang nhìn thấy để mượt với 1000 tài khoản.
+ * Bấm: mở tab. Ctrl+bấm: chọn/bỏ chọn. Shift+bấm: chọn một dải. Ctrl+A: chọn mọi tài khoản đang hiện
+ * (đang lọc thì chọn hết kết quả lọc). Esc: bỏ chọn. Kéo thả hoặc Alt+↑/↓ để sắp xếp (khi không lọc).
+ */
 export function Sidebar(props: SidebarProps) {
   const {
     types,
@@ -29,6 +90,10 @@ export function Sidebar(props: SidebarProps) {
     selectedAccountId,
     openAccountIds,
     children,
+    filter = '',
+    onFilterChange,
+    selectedIds = EMPTY_SET,
+    onSelectionChange,
     onSelectAccount,
     onAddType,
     onAddAccount,
@@ -36,12 +101,23 @@ export function Sidebar(props: SidebarProps) {
     onDeleteType,
     onEditAccount,
     onDeleteAccount,
+    onReorderAccounts,
+    onReorderTypes,
   } = props
 
   const { t } = useTranslation()
   const [collapsedTypes, setCollapsedTypes] = useState<Set<number>>(() => new Set())
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const anchorRef = useRef<number | null>(null)
+  const dragRef = useRef<Drag | null>(null)
+  const focusKeyRef = useRef<string | null>(null)
+  const [dropMark, setDropMark] = useState<DropMark | null>(null)
+  const [range, setRange] = useState<{ start: number; end: number } | null>(null)
+
+  const filtering = filter.trim() !== ''
+  const canReorder = !filtering
 
   // Bấm ra ngoài hoặc Esc thì đóng menu.
   useEffect(() => {
@@ -50,7 +126,7 @@ export function Sidebar(props: SidebarProps) {
       const menu = rootRef.current?.querySelector('[data-open-menu]')
       if (menu && !menu.contains(event.target as Node)) setOpenMenu(null)
     }
-    const onKey = (event: KeyboardEvent): void => {
+    const onKey = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Escape') setOpenMenu(null)
     }
     document.addEventListener('pointerdown', onPointer)
@@ -60,6 +136,84 @@ export function Sidebar(props: SidebarProps) {
       document.removeEventListener('keydown', onKey)
     }
   }, [openMenu])
+
+  /** Tài khoản đang hiện theo bộ lọc, nhóm theo loại (giữ thứ tự sort_order). */
+  const byType = useMemo(() => {
+    const map = new Map<number, Account[]>()
+    for (const account of accounts) {
+      if (filtering && !accountMatches(account, filter)) continue
+      const list = map.get(account.typeId)
+      if (list) list.push(account)
+      else map.set(account.typeId, [account])
+    }
+    return map
+  }, [accounts, filter, filtering])
+
+  const rows = useMemo<Row[]>(() => {
+    const result: Row[] = []
+    for (const type of types) {
+      const list = byType.get(type.id) ?? []
+      if (filtering && list.length === 0) continue
+      const expanded = filtering || !collapsedTypes.has(type.id)
+      result.push({ kind: 'type', key: `t${type.id}`, type, count: list.length, expanded })
+      if (expanded)
+        for (const account of list) result.push({ kind: 'account', key: `a${account.id}`, account })
+    }
+    return result
+  }, [types, byType, filtering, collapsedTypes])
+
+  /** Mọi tài khoản khớp bộ lọc theo thứ tự hiện (kể cả trong loại đang thu gọn). */
+  const matchingIds = useMemo(
+    () => types.flatMap((type) => (byType.get(type.id) ?? []).map((a) => a.id)),
+    [types, byType],
+  )
+  const visibleAccountIds = useMemo(
+    () => rows.flatMap((row) => (row.kind === 'account' ? [row.account.id] : [])),
+    [rows],
+  )
+
+  // Chỉ vẽ các hàng trong vùng nhìn thấy của thanh bên (phần tử cuộn là .sidebar-content).
+  useLayoutEffect(() => {
+    const scroller = rootRef.current
+    const list = listRef.current
+    if (!scroller || !list) return
+    const update = (): void => {
+      const height = scroller.clientHeight
+      if (height === 0) {
+        // Chưa có bố cục (test, cửa sổ ẩn): vẽ hết.
+        setRange((prev) => (prev === null ? prev : null))
+        return
+      }
+      const top = list.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+      const start = Math.max(0, Math.floor(-top / ROW_HEIGHT) - OVERSCAN)
+      const end = Math.min(rows.length, Math.ceil((height - top) / ROW_HEIGHT) + OVERSCAN)
+      setRange((prev) =>
+        prev !== null && prev.start === start && prev.end === end ? prev : { start, end },
+      )
+    }
+    update()
+    scroller.addEventListener('scroll', update, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
+    observer?.observe(scroller)
+    return () => {
+      scroller.removeEventListener('scroll', update)
+      observer?.disconnect()
+    }
+  }, [rows.length])
+
+  // Sau khi sắp xếp bằng Alt+↑/↓: đưa focus về đúng hàng vừa di chuyển.
+  useEffect(() => {
+    const key = focusKeyRef.current
+    if (key === null) return
+    const button = listRef.current?.querySelector<HTMLElement>(`[data-row-key="${key}"] .nav-row`)
+    if (button) {
+      button.focus()
+      focusKeyRef.current = null
+    }
+  }, [rows])
+
+  const start = range === null ? 0 : Math.min(range.start, rows.length)
+  const end = range === null ? rows.length : Math.min(range.end, rows.length)
 
   const toggleType = (id: number): void => {
     setCollapsedTypes((prev) => {
@@ -75,6 +229,136 @@ export function Sidebar(props: SidebarProps) {
 
   const toggleMenu = (key: string): void => {
     setOpenMenu((prev) => (prev === key ? null : key))
+  }
+
+  const select = (ids: Iterable<number>): void => onSelectionChange?.(new Set(ids))
+
+  const onAccountClick = (event: MouseEvent, account: Account): void => {
+    const additive = event.ctrlKey || event.metaKey
+    if (event.shiftKey) {
+      const anchor = anchorRef.current ?? account.id
+      const from = visibleAccountIds.indexOf(anchor)
+      const to = visibleAccountIds.indexOf(account.id)
+      if (from >= 0 && to >= 0) {
+        const span = visibleAccountIds.slice(Math.min(from, to), Math.max(from, to) + 1)
+        select(additive ? [...selectedIds, ...span] : span)
+        anchorRef.current = anchor
+        return
+      }
+    }
+    anchorRef.current = account.id
+    if (additive) {
+      const next = new Set(selectedIds)
+      if (next.has(account.id)) next.delete(account.id)
+      else next.add(account.id)
+      select(next)
+      return
+    }
+    if (selectedIds.size > 0) select([])
+    onSelectAccount(account)
+  }
+
+  const typeAccountIds = (typeId: number): number[] =>
+    accounts.filter((a) => a.typeId === typeId).map((a) => a.id)
+
+  const reorderAccount = (account: Account, targetId: number, after: boolean): void => {
+    const ids = typeAccountIds(account.typeId)
+    const next = moveId(ids, account.id, targetId, after)
+    if (!sameOrder(ids, next)) onReorderAccounts?.(account.typeId, next)
+  }
+
+  const reorderType = (typeId: number, targetId: number, after: boolean): void => {
+    const ids = types.map((type) => type.id)
+    const next = moveId(ids, typeId, targetId, after)
+    if (!sameOrder(ids, next)) onReorderTypes?.(next)
+  }
+
+  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>): void => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'a') {
+      event.preventDefault()
+      select(matchingIds)
+    } else if (event.key === 'Escape' && selectedIds.size > 0 && openMenu === null) {
+      event.preventDefault()
+      select([])
+    }
+  }
+
+  /** Alt+↑/↓ trên hàng: đổi chỗ với hàng cùng cấp kề bên. */
+  const onRowKeyDown = (event: KeyboardEvent, row: Row): void => {
+    if (!canReorder || !event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown'))
+      return
+    event.preventDefault()
+    const up = event.key === 'ArrowUp'
+    if (row.kind === 'account') {
+      const ids = typeAccountIds(row.account.typeId)
+      const index = ids.indexOf(row.account.id)
+      const target = ids[up ? index - 1 : index + 1]
+      if (target === undefined) return
+      focusKeyRef.current = row.key
+      reorderAccount(row.account, target, !up)
+    } else {
+      const ids = types.map((type) => type.id)
+      const index = ids.indexOf(row.type.id)
+      const target = ids[up ? index - 1 : index + 1]
+      if (target === undefined) return
+      focusKeyRef.current = row.key
+      reorderType(row.type.id, target, !up)
+    }
+  }
+
+  const dragProps = (row: Row) => {
+    if (!canReorder) return {}
+    const accepts = (drag: Drag | null): boolean =>
+      drag !== null &&
+      (row.kind === 'type'
+        ? drag.kind === 'type' && drag.id !== row.type.id
+        : drag.kind === 'account' &&
+          drag.typeId === row.account.typeId &&
+          drag.id !== row.account.id)
+    return {
+      draggable: true,
+      onDragStart: (event: DragEvent) => {
+        dragRef.current =
+          row.kind === 'type'
+            ? { kind: 'type', id: row.type.id }
+            : { kind: 'account', id: row.account.id, typeId: row.account.typeId }
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', row.key)
+        setOpenMenu(null)
+      },
+      onDragOver: (event: DragEvent) => {
+        if (!accepts(dragRef.current)) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+        const box = event.currentTarget.getBoundingClientRect()
+        const after = event.clientY > box.top + box.height / 2
+        setDropMark((prev) =>
+          prev?.key === row.key && prev.after === after ? prev : { key: row.key, after },
+        )
+      },
+      onDragLeave: (event: DragEvent) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          setDropMark((prev) => (prev?.key === row.key ? null : prev))
+      },
+      onDrop: (event: DragEvent) => {
+        const drag = dragRef.current
+        if (!accepts(drag) || drag === null) return
+        event.preventDefault()
+        const box = event.currentTarget.getBoundingClientRect()
+        const after = event.clientY > box.top + box.height / 2
+        if (drag.kind === 'type' && row.kind === 'type') reorderType(drag.id, row.type.id, after)
+        if (drag.kind === 'account' && row.kind === 'account') {
+          const account = accounts.find((a) => a.id === drag.id)
+          if (account) reorderAccount(account, row.account.id, after)
+        }
+        dragRef.current = null
+        setDropMark(null)
+      },
+      onDragEnd: () => {
+        dragRef.current = null
+        setDropMark(null)
+      },
+    }
   }
 
   const renderMenu = (key: string, onEdit: () => void, onDelete: () => void) => (
@@ -116,6 +400,92 @@ export function Sidebar(props: SidebarProps) {
     </div>
   )
 
+  const dropClass = (row: Row): string =>
+    dropMark?.key === row.key ? (dropMark.after ? ' drop-after' : ' drop-before') : ''
+
+  const renderRow = (row: Row) => {
+    if (row.kind === 'type') {
+      const { type, count, expanded } = row
+      return (
+        <li
+          key={row.key}
+          data-row-key={row.key}
+          className={`type-row${dropClass(row)}`}
+          {...dragProps(row)}
+        >
+          <button
+            type="button"
+            className="nav-row type-toggle"
+            title={expanded ? t('sidebar.collapse') : t('sidebar.expand')}
+            aria-expanded={expanded}
+            onClick={() => toggleType(type.id)}
+            onKeyDown={(event) => onRowKeyDown(event, row)}
+          >
+            {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
+            {type.color !== null && (
+              <span
+                className="type-mark"
+                style={{ backgroundColor: type.color }}
+                aria-hidden="true"
+              />
+            )}
+            <span className="nav-row-label type-name">{type.name}</span>
+            <span className="nav-row-meta type-count">{count}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-icon btn-sm add-account"
+            aria-label={t('sidebar.addAccount')}
+            title={t('sidebar.addAccount')}
+            onClick={() => onAddAccount(type)}
+          >
+            <PlusIcon />
+          </button>
+          {renderMenu(
+            `type:${type.id}`,
+            () => onEditType(type),
+            () => onDeleteType(type),
+          )}
+        </li>
+      )
+    }
+    const { account } = row
+    const current = account.id === selectedAccountId
+    const picked = selectedIds.has(account.id)
+    const running = openAccountIds?.has(account.id) ?? false
+    let className = 'account-item'
+    if (current) className += ' selected'
+    if (picked) className += ' picked'
+    return (
+      <li
+        key={row.key}
+        data-row-key={row.key}
+        className={className + dropClass(row)}
+        {...dragProps(row)}
+      >
+        <button
+          type="button"
+          className="nav-row account-row"
+          aria-current={current ? 'true' : undefined}
+          onClick={(event) => onAccountClick(event, account)}
+          onKeyDown={(event) => onRowKeyDown(event, row)}
+        >
+          {picked && <CheckIcon />}
+          <span className="nav-row-label account-label">
+            {accountDisplayName(account)}
+            {picked && <span className="sr-only"> ({t('sidebar.picked')})</span>}
+          </span>
+          {running && <span className="status-dot" role="img" aria-label={t('palette.tabOpen')} />}
+        </button>
+        {renderMenu(
+          `account:${account.id}`,
+          () => onEditAccount(account),
+          () => onDeleteAccount(account),
+        )}
+      </li>
+    )
+  }
+
   return (
     <div className="sidebar-content" ref={rootRef}>
       <div className="sidebar-header">
@@ -145,87 +515,66 @@ export function Sidebar(props: SidebarProps) {
             </button>
           </div>
         ) : (
-          <ul className="type-list">
-            {types.map((type) => {
-              const isExpanded = !collapsedTypes.has(type.id)
-              const typeAccounts = accounts.filter((account) => account.typeId === type.id)
-              return (
-                <li key={type.id} className="tree-type">
-                  <div className="type-row">
-                    <button
-                      type="button"
-                      className="nav-row type-toggle"
-                      title={isExpanded ? t('sidebar.collapse') : t('sidebar.expand')}
-                      aria-expanded={isExpanded}
-                      onClick={() => toggleType(type.id)}
-                    >
-                      {isExpanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
-                      {type.color !== null && (
-                        <span
-                          className="type-mark"
-                          style={{ backgroundColor: type.color }}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className="nav-row-label type-name">{type.name}</span>
-                      <span className="nav-row-meta type-count">{typeAccounts.length}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-icon btn-sm add-account"
-                      aria-label={t('sidebar.addAccount')}
-                      title={t('sidebar.addAccount')}
-                      onClick={() => onAddAccount(type)}
-                    >
-                      <PlusIcon />
-                    </button>
-                    {renderMenu(
-                      `type:${type.id}`,
-                      () => onEditType(type),
-                      () => onDeleteType(type),
-                    )}
-                  </div>
-                  {isExpanded && (
-                    <ul className="type-accounts">
-                      {typeAccounts.map((account) => {
-                        const selected = account.id === selectedAccountId
-                        const running = openAccountIds?.has(account.id) ?? false
-                        return (
-                          <li
-                            key={account.id}
-                            className={selected ? 'account-item selected' : 'account-item'}
-                          >
-                            <button
-                              type="button"
-                              className="nav-row account-row"
-                              aria-current={selected ? 'true' : undefined}
-                              onClick={() => onSelectAccount(account)}
-                            >
-                              <span className="nav-row-label account-label">
-                                {accountDisplayName(account)}
-                              </span>
-                              {running && (
-                                <span
-                                  className="status-dot"
-                                  role="img"
-                                  aria-label={t('palette.tabOpen')}
-                                />
-                              )}
-                            </button>
-                            {renderMenu(
-                              `account:${account.id}`,
-                              () => onEditAccount(account),
-                              () => onDeleteAccount(account),
-                            )}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+          <>
+            {onFilterChange && (
+              <div className="tree-filter">
+                <FilterIcon />
+                <input
+                  type="search"
+                  className="tree-filter-input"
+                  aria-label={t('sidebar.filter')}
+                  placeholder={t('sidebar.filterPlaceholder')}
+                  spellCheck={false}
+                  autoComplete="off"
+                  value={filter}
+                  onChange={(event) => onFilterChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && filter !== '') {
+                      event.preventDefault()
+                      onFilterChange('')
+                    }
+                  }}
+                />
+                {filtering && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-icon btn-sm"
+                    aria-label={t('sidebar.clearFilter')}
+                    title={t('sidebar.clearFilter')}
+                    onClick={() => onFilterChange('')}
+                  >
+                    <CloseIcon />
+                  </button>
+                )}
+              </div>
+            )}
+            {filtering && (
+              <div className="tree-filter-status">
+                <span role="status">{t('sidebar.matches', { count: matchingIds.length })}</span>
+                {matchingIds.length > 0 && onSelectionChange && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => select(matchingIds)}
+                  >
+                    {t('sidebar.selectAllMatches')}
+                  </button>
+                )}
+              </div>
+            )}
+            <ul
+              ref={listRef}
+              className="tree-rows"
+              aria-labelledby="all-accounts-heading"
+              style={{
+                paddingTop: start * ROW_HEIGHT,
+                paddingBottom: (rows.length - end) * ROW_HEIGHT,
+              }}
+              onKeyDown={onListKeyDown}
+            >
+              {rows.slice(start, end).map(renderRow)}
+            </ul>
+          </>
         )}
       </section>
     </div>
