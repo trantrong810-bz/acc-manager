@@ -1848,3 +1848,146 @@ h3 {
 .trash-empty {
   margin: auto;
 }
+
+/* Nút Tải về ở chân thanh bên: số file đang tải ở góc */
+.downloads-button {
+  position: relative;
+}
+
+.downloads-count {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: var(--radius-full);
+  background: var(--sidebar-selected);
+  color: var(--color-accent-text);
+  font-size: 10px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Hộp Tải về: khung như Thùng rác */
+.downloads-dialog {
+  width: min(760px, 94vw);
+  height: min(600px, 90vh);
+}
+
+.downloads-error {
+  margin: var(--space-3) var(--space-5) 0;
+}
+
+.downloads-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.downloads-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.downloads-row:hover {
+  background: var(--color-surface-hover);
+}
+
+.downloads-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.downloads-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--font-weight-semibold);
+}
+
+.downloads-name-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.downloads-name-link:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.downloads-row:is([data-state='cancelled'], [data-state='missing']) .downloads-name {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.downloads-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.downloads-row[data-state='interrupted'] .downloads-meta {
+  color: var(--color-danger);
+}
+
+.downloads-warning {
+  margin-right: var(--space-2);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-weight: var(--font-weight-semibold);
+}
+
+.downloads-progress {
+  width: 100%;
+  height: 4px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  appearance: none;
+  background: var(--color-surface-pressed);
+  accent-color: var(--color-accent);
+}
+
+.downloads-progress::-webkit-progress-bar {
+  background: var(--color-surface-pressed);
+}
+
+.downloads-progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+
+.downloads-row[data-state='paused'] .downloads-progress::-webkit-progress-value {
+  background: var(--color-text-disabled);
+}
+
+.downloads-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}

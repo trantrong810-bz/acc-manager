@@ -29,6 +29,7 @@ import {
 import type { Account, TabLifecycleSettings } from '../shared/types'
 import type { Security } from './security'
 import type { TabManager } from './tabs'
+import type { DownloadManager } from './downloads'
 
 /** Phần TabManager mà IPC dùng. */
 export type TabController = Pick<
@@ -83,6 +84,12 @@ export interface LifecycleController {
   accountChanged(account: Account): void
 }
 
+/** Danh sách tải (main/downloads.ts). */
+export type DownloadsController = Pick<
+  DownloadManager,
+  'list' | 'pause' | 'resume' | 'cancel' | 'open' | 'showInFolder' | 'remove' | 'clearFinished'
+>
+
 /** Phần Security (main/security.ts) mà IPC dùng. */
 export type SecurityController = Pick<
   Security,
@@ -122,6 +129,7 @@ export function registerIpc(
   security: SecurityController,
   partitions: PartitionCleaner,
   lifecycle: LifecycleController,
+  downloads: DownloadsController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -195,6 +203,16 @@ export function registerIpc(
     lifecycle.accountChanged(account)
     return account
   })
+  handle(IPC.downloadsList, () => downloads.list())
+  handle(IPC.downloadsPause, (id) => downloads.pause(validateId(id)))
+  handle(IPC.downloadsResume, (id) => downloads.resume(validateId(id)))
+  handle(IPC.downloadsCancel, (id) => downloads.cancel(validateId(id)))
+  handle(IPC.downloadsOpen, (id, confirmed) =>
+    downloads.open(validateId(id), validateBoolean(confirmed, 'confirmed')),
+  )
+  handle(IPC.downloadsShowInFolder, (id) => downloads.showInFolder(validateId(id)))
+  handle(IPC.downloadsRemove, (id) => downloads.remove(validateId(id)))
+  handle(IPC.downloadsClear, () => downloads.clearFinished())
   handle(IPC.tabsOpenTest, (n) => {
     const count = validateTestTabCount(n)
     const typeOrder = new Map(repo.listAccountTypes().map((t, i) => [t.id, i]))

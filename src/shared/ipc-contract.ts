@@ -7,6 +7,7 @@ import type {
   AccountTypePatch,
   AccountSecretsPatch,
   CopyField,
+  DownloadEntry,
   NewAccount,
   NewAccountType,
   McpAuditEntry,
@@ -82,6 +83,14 @@ export const IPC = {
   accountsSetLifecycle: 'accounts:setLifecycle',
   tabsLifecycleGet: 'tabs:lifecycleGet',
   tabsLifecycleSet: 'tabs:lifecycleSet',
+  downloadsList: 'downloads:list',
+  downloadsPause: 'downloads:pause',
+  downloadsResume: 'downloads:resume',
+  downloadsCancel: 'downloads:cancel',
+  downloadsOpen: 'downloads:open',
+  downloadsShowInFolder: 'downloads:showInFolder',
+  downloadsRemove: 'downloads:remove',
+  downloadsClear: 'downloads:clear',
 } as const
 
 /** Kênh vẫn gọi được khi app đang khóa. Mọi kênh khác trả LockedError. */
@@ -110,6 +119,8 @@ export const IPC_EVENTS = {
   vaultChanged: 'vault:changed',
   /** Phím tắt bấm khi trang web của tab đang giữ bàn phím (main bắt rồi chuyển cho giao diện). */
   shortcut: 'app:shortcut',
+  /** Danh sách tải đổi (lượt mới, tiến độ tối đa 2 lần/giây, xong, hủy). */
+  downloadsChanged: 'downloads:changed',
 } as const
 
 /**
@@ -275,8 +286,32 @@ export interface VaultApi {
   getTotpCode: (id: number) => Promise<TotpCode>
 }
 
+/**
+ * Tải file: mọi tab tự lưu vào Downloads\Tabby\ với tên `ID_tên gốc`; một danh sách chung
+ * (200 dòng mới nhất). Mọi id là id của lượt tải.
+ */
+export interface DownloadsApi {
+  listDownloads: () => Promise<DownloadEntry[]>
+  /** Trả hàm hủy đăng ký. */
+  onDownloads: (listener: (list: DownloadEntry[]) => void) => () => void
+  pauseDownload: (id: number) => Promise<void>
+  resumeDownload: (id: number) => Promise<void>
+  cancelDownload: (id: number) => Promise<void>
+  /**
+   * Mở file đã tải. File chạy được (`dangerous`) phải gọi với `confirmed` = true sau khi
+   * người dùng xác nhận; không thì ném ConfirmRequiredError. File mất thì ném NotFoundError.
+   */
+  openDownload: (id: number, confirmed?: boolean) => Promise<void>
+  /** Mở Explorer, chọn sẵn file (file mất thì mở thư mục Tabby). */
+  showDownloadInFolder: (id: number) => Promise<void>
+  /** Bỏ khỏi danh sách (file giữ nguyên); đang tải thì hủy. */
+  removeDownload: (id: number) => Promise<void>
+  /** Bỏ mọi dòng không còn tải khỏi danh sách (file giữ nguyên). Trả số dòng đã bỏ. */
+  clearDownloads: () => Promise<number>
+}
+
 /** Toàn bộ `window.api`. */
-export type AppApi = AccApi & TabsApi & MetricsApi & McpApi & UpdatesApi & VaultApi
+export type AppApi = AccApi & TabsApi & MetricsApi & McpApi & UpdatesApi & VaultApi & DownloadsApi
 
 export class NotFoundError extends Error {
   override name = 'NotFoundError'

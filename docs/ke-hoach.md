@@ -25,9 +25,9 @@ Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là
 | Duyệt web | Mở tài khoản thành một tab; mỗi tab là trình duyệt Chromium đầy đủ (Electron) | Có |
 | Duyệt web | Cách ly hoàn toàn: cookie, localStorage, cache, lịch sử riêng từng tài khoản | Có |
 | Duyệt web | Phiên đăng nhập được giữ sau khi tắt app | Có |
-| Duyệt web | Thanh địa chỉ, lùi, tiến, tải lại, tải file, popup trong cùng hồ sơ | Có |
+| Duyệt web | Thanh địa chỉ, lùi, tiến, tải lại, tải file, popup trong cùng hồ sơ. File tải tự lưu vào `Downloads\Tabby\` tên `ID_tên gốc`, một danh sách tải chung cho mọi tab (2026-12-19) | Có |
 | Song song | Mở nhiều tab, chế độ lưới xem 4–9 tài khoản trên một màn hình (lưới hoãn 2026-12-19, xem xét sau) | Có |
-| Song song | Ghim 20–40 tài khoản "luôn chạy"; số tin chưa đọc cạnh tên tài khoản và thông báo Windows | Có |
+| Song song | Ghim 20–40 tài khoản "luôn chạy"; số tin chưa đọc cạnh tên tài khoản và thông báo Windows (số tin và thông báo hoãn 2026-12-19, xem xét sau) | Có |
 | Song song | Tab tự "ngủ" sau X phút không dùng (mặc định 20 phút, tối đa 3 tháng, có thể riêng từng tài khoản), đánh thức khi bấm | Có |
 | Thông tin | Lưu tên đăng nhập, mật khẩu (mã hóa), mã 2FA, ghi chú, nhãn | Có |
 | Thông tin | Nút sao chép tên/mật khẩu; tự xóa clipboard sau 30 giây | Có |

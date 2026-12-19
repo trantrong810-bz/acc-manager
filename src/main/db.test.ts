@@ -213,3 +213,25 @@ describe('migration 6 (tab lifecycle)', () => {
     }
   })
 })
+
+describe('migration 7 (downloads)', () => {
+  it('creates the downloads table with ids that are never reused', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      migrate(db)
+      const insert = db.prepare(
+        "INSERT INTO downloads (file_name, path, state, started_at) VALUES ('a', '/a', 'completed', 'n')",
+      )
+      insert.run()
+      db.exec('DELETE FROM downloads')
+      insert.run()
+      expect(db.prepare('SELECT id, account_id, dangerous FROM downloads').get()).toEqual({
+        id: 2,
+        account_id: null,
+        dangerous: 0,
+      })
+    } finally {
+      db.close()
+    }
+  })
+})

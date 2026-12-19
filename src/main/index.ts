@@ -24,6 +24,7 @@ import {
   cleanUserAgent,
   createPartitionCleaner,
   orphanPartitionDirs,
+  partitionFor,
   setupAccountSession,
 } from './partitions'
 import { createRepository } from './repository'
@@ -33,6 +34,7 @@ import { Security } from './security'
 import { Vault } from './vault'
 import { TabManager } from './tabs'
 import { createFreezer } from './freeze'
+import { DownloadManager } from './downloads'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isPaletteShortcut } from './shortcuts'
 import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
@@ -110,6 +112,27 @@ void app.whenReady().then(() => {
     win.show()
     win.focus()
   })
+  // Tải file: mọi tab tự lưu vào Downloads\Tabby\ (chạy từ mã nguồn thì e2e đổi được thư mục).
+  const downloadsDir =
+    !app.isPackaged && process.env['TABBY_E2E_DOWNLOADS_DIR']
+      ? process.env['TABBY_E2E_DOWNLOADS_DIR']
+      : join(app.getPath('downloads'), 'Tabby')
+  const downloads = new DownloadManager({
+    db,
+    dir: () => downloadsDir,
+    ensureDir: (dir) => mkdirSync(dir, { recursive: true }),
+    exists: (path) => existsSync(path),
+    accountOf: (partition) => {
+      const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
+      return account ? { id: account.id, label: accountDisplayName(account) } : null
+    },
+    publish: (list) => {
+      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.downloadsChanged, list)
+    },
+    openPath: (path) => shell.openPath(path),
+    showItemInFolder: (path) => shell.showItemInFolder(path),
+    log: (message, error) => console.error(`[downloads] ${message}`, error ?? ''),
+  })
   const freezer = createFreezer((message, error) => console.error(`[tabs] ${message}`, error))
   const tabs = new TabManager({
     host: {
@@ -120,7 +143,9 @@ void app.whenReady().then(() => {
       },
     },
     createView: (partition) => {
-      setupAccountSession(session.fromPartition(partition), appName)
+      const ses = session.fromPartition(partition)
+      setupAccountSession(ses, appName)
+      downloads.attach(ses, partition)
       const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
       // Ctrl+K khi trang web đang giữ bàn phím: mở bảng tìm nhanh của app thay vì gửi cho trang.
       view.webContents.on('before-input-event', (event, input) => {
@@ -329,6 +354,7 @@ void app.whenReady().then(() => {
         if (account.alwaysOn) tabs.ensureRunning(account.id)
       },
     },
+    downloads,
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()

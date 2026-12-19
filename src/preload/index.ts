@@ -1,7 +1,13 @@
 // API an toàn cho giao diện. CHỈ CLAUDE sửa file này.
 // Chỉ expose các hàm gọi kênh cố định; không expose ipcRenderer hay bất cứ API Node nào.
 import { contextBridge, ipcRenderer } from 'electron'
-import type { MetricsSample, TabsSnapshot, UpdateState, VaultStatus } from '../shared/types'
+import type {
+  DownloadEntry,
+  MetricsSample,
+  TabsSnapshot,
+  UpdateState,
+  VaultStatus,
+} from '../shared/types'
 import { IPC, IPC_EVENTS, type AppApi, type AppShortcut } from '../shared/ipc-contract'
 
 const api: AppApi = {
@@ -108,6 +114,21 @@ const api: AppApi = {
   setAccountSecrets: (id, patch) => ipcRenderer.invoke(IPC.accountsSetSecrets, id, patch),
   copyAccountField: (id, field) => ipcRenderer.invoke(IPC.accountsCopy, id, field),
   getTotpCode: (id) => ipcRenderer.invoke(IPC.accountsTotp, id),
+  listDownloads: () => ipcRenderer.invoke(IPC.downloadsList),
+  onDownloads: (listener) => {
+    const wrapped = (_event: unknown, list: DownloadEntry[]): void => listener(list)
+    ipcRenderer.on(IPC_EVENTS.downloadsChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.downloadsChanged, wrapped)
+    }
+  },
+  pauseDownload: (id) => ipcRenderer.invoke(IPC.downloadsPause, id),
+  resumeDownload: (id) => ipcRenderer.invoke(IPC.downloadsResume, id),
+  cancelDownload: (id) => ipcRenderer.invoke(IPC.downloadsCancel, id),
+  openDownload: (id, confirmed) => ipcRenderer.invoke(IPC.downloadsOpen, id, confirmed ?? false),
+  showDownloadInFolder: (id) => ipcRenderer.invoke(IPC.downloadsShowInFolder, id),
+  removeDownload: (id) => ipcRenderer.invoke(IPC.downloadsRemove, id),
+  clearDownloads: () => ipcRenderer.invoke(IPC.downloadsClear),
 }
 
 contextBridge.exposeInMainWorld('api', api)

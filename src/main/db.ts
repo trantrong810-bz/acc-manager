@@ -101,6 +101,24 @@ ALTER TABLE accounts ADD COLUMN always_on INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE accounts ADD COLUMN sleep_after INTEGER;
 ALTER TABLE accounts ADD COLUMN close_after INTEGER;
 `,
+  // 7 (GĐ 2 đợt 6): danh sách tải file chung (giữ 200 dòng mới nhất). Không có khóa ngoại tới
+  // accounts: tài khoản bị xóa vĩnh viễn thì dòng tải vẫn giữ tên đã ghi lúc tải.
+  `
+CREATE TABLE downloads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id INTEGER,
+  account_label TEXT NOT NULL DEFAULT '',
+  file_name TEXT NOT NULL,
+  path TEXT NOT NULL,
+  host TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL,
+  received_bytes INTEGER NOT NULL DEFAULT 0,
+  total_bytes INTEGER NOT NULL DEFAULT 0,
+  started_at TEXT NOT NULL,
+  ended_at TEXT,
+  dangerous INTEGER NOT NULL DEFAULT 0
+);
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {
