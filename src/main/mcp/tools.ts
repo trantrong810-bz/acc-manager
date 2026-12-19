@@ -34,7 +34,7 @@ export interface ToolDeps {
   screenshot(accountId: number): Promise<string>
   metrics(): MetricsSample | null
   approve(message: string): Promise<ApprovalResult>
-  /** App đang khóa (mật khẩu chính, sau này cả PIN): mọi tool trả lỗi. */
+  /** App đang khóa (chờ nhập PIN hoặc khóa tạm): mọi tool trả lỗi. */
   isLocked(): boolean
 }
 

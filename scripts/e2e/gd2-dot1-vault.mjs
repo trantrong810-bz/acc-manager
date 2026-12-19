@@ -1,6 +1,7 @@
 /* global window, document */
-// Kiểm tra trên app thật (GĐ 2 đợt 1): tạo mật khẩu chính, lưu mật khẩu + 2FA, chép, khóa (IPC và MCP
-// từ chối), sai 5 lần phải chờ, dữ liệu trên đĩa không có bí mật chữ thường, mở lại phải nhập mật khẩu.
+// Kiểm tra trên app thật (GĐ 2 đợt 1, cập nhật 2026-12-19: mã PIN là mật khẩu duy nhất): đặt mã PIN,
+// lưu mật khẩu + 2FA, chép, khóa tạm (IPC và MCP từ chối), sai 5 lần phải chờ, dữ liệu trên đĩa không
+// có bí mật chữ thường, mở lại phải nhập PIN.
 // Thư mục dữ liệu tạm, trang thử trên 127.0.0.1; không đăng nhập trang thật.
 // Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd2-dot1-vault.mjs
 import { _electron as electron } from 'playwright-core'
@@ -11,7 +12,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { E2E_MASTER, electronPath, passVault } from './helpers.mjs'
+import { E2E_PIN, electronPath, passVault, typePin } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
 const dataDir = mkdtempSync(join(tmpdir(), 'accmgr-gd2-1-'))
@@ -47,9 +48,11 @@ async function launch() {
 let { app, page } = await launch()
 const lockForm = page.locator('.lock-form')
 await lockForm.waitFor()
+check('first run asks to set a PIN', (await lockForm.locator('h1').innerText()) === 'Đặt mã PIN')
 check(
-  'first run asks to create a master password',
-  (await lockForm.locator('h1').innerText()) === 'Tạo mật khẩu chính',
+  'PIN dialog has 6 boxes and no Cancel',
+  (await lockForm.locator('.pin-box').count()) === 6 &&
+    (await lockForm.getByRole('button', { name: /Hủy/ }).count()) === 0,
 )
 check(
   'data channels refused before setup',
@@ -61,7 +64,7 @@ check(
   ),
 )
 await passVault(page)
-check('app opens after creating the master password', true)
+check('app opens after setting the PIN', true)
 
 // Loại + tài khoản có mật khẩu, 2FA, ghi chú, nhãn.
 await page.getByRole('button', { name: 'Thêm loại tài khoản' }).first().click()
@@ -127,8 +130,8 @@ check('agent works while unlocked', !listed.isError && !listed.content[0].text.i
 await page.getByRole('button', { name: 'Khóa app' }).click()
 await lockForm.waitFor()
 check(
-  'lock button shows the lock screen',
-  (await lockForm.locator('h1').innerText()) === 'Nhập mật khẩu chính',
+  'lock button shows the PIN dialog',
+  (await lockForm.locator('h1').innerText()) === 'Nhập mã PIN',
 )
 check(
   'IPC refused while locked',
@@ -156,24 +159,25 @@ check(
 )
 
 // Sai 5 lần thì phải chờ 1 phút.
-const pw = lockForm.getByLabel('Mật khẩu chính', { exact: true })
 for (let i = 0; i < 5; i++) {
-  await pw.fill('sai-mat-khau-' + i)
-  await lockForm.getByRole('button', { name: 'Mở khóa' }).click()
+  await typePin(page, '00000' + i)
+  await lockForm.getByRole('button', { name: 'Mở ứng dụng' }).click()
   await page.locator('.lock-form [role="alert"]').waitFor()
-  await page.waitForFunction(() => !document.querySelector('.lock-form input')?.value)
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.lock-form .pin-box')].every((b) => !b.value),
+  )
 }
 const waitText = await page.locator('.lock-form [role="alert"]').innerText()
-check('5 wrong passwords → must wait', /Thử lại sau \d+ giây/.test(waitText), waitText)
+check('5 wrong PINs → must wait', /Thử lại sau \d+ giây/.test(waitText), waitText)
 check(
   'unlock button disabled while waiting',
-  await lockForm.getByRole('button', { name: 'Mở khóa' }).isDisabled(),
+  await lockForm.getByRole('button', { name: 'Mở ứng dụng' }).isDisabled(),
 )
-await page.waitForFunction(() => !document.querySelector('.lock-form button')?.disabled, null, {
+await page.waitForFunction(() => !document.querySelector('.lock-form .pin-box')?.disabled, null, {
   timeout: 75000,
 })
 await passVault(page)
-check('right password unlocks after the wait', true)
+check('right PIN unlocks after the wait', true)
 await client.close()
 
 // Thoát rồi đọc data.db: không có bí mật chữ thường.
@@ -194,27 +198,24 @@ check(
   String(row.password_enc).startsWith('v1.') && String(row.totp_enc).startsWith('v1.'),
 )
 check(
-  'no plaintext password, 2FA key, master password or MCP token on disk',
+  'no plaintext password, 2FA key, PIN or MCP token on disk',
   !raw.includes(PASSWORD) &&
     !raw.includes(TOTP) &&
-    !raw.includes(E2E_MASTER) &&
+    !raw.includes(E2E_PIN) &&
     !raw.includes(status.token),
 )
 check(
   'plain MCP token for the stdio bridge removed on quit',
   !('mcp.token' in settings) && String(settings['mcp.tokenEnc']).startsWith('v1.'),
 )
-check(
-  'vault stores Argon2id params, not the password',
-  JSON.parse(settings.vault).alg === 'argon2id',
-)
+check('vault stores Argon2id params, not the PIN', JSON.parse(settings.vault).alg === 'argon2id')
 
-// Mở lại: phải nhập mật khẩu chính; bí mật vẫn còn.
+// Mở lại: phải nhập PIN; bí mật vẫn còn.
 ;({ app, page } = await launch())
 await page.locator('.lock-form').waitFor()
 check(
-  'restart asks for the master password',
-  (await page.locator('.lock-form h1').innerText()) === 'Nhập mật khẩu chính',
+  'restart asks for the PIN',
+  (await page.locator('.lock-form h1').innerText()) === 'Nhập mã PIN',
 )
 await passVault(page)
 const after = await page.evaluate(() => window.api.listAccounts())

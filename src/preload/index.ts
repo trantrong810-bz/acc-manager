@@ -100,16 +100,12 @@ const api: AppApi = {
       ipcRenderer.removeListener(IPC_EVENTS.vaultChanged, wrapped)
     }
   },
-  setupVault: (password) => ipcRenderer.invoke(IPC.vaultSetup, password),
-  unlockVault: (password) => ipcRenderer.invoke(IPC.vaultUnlock, password),
+  setupVault: (pin) => ipcRenderer.invoke(IPC.vaultSetup, pin),
+  unlockVault: (pin) => ipcRenderer.invoke(IPC.vaultUnlock, pin),
   lockVault: () => ipcRenderer.invoke(IPC.vaultLock),
-  changeMasterPassword: (oldPassword, newPassword) =>
-    ipcRenderer.invoke(IPC.vaultChangePassword, oldPassword, newPassword),
+  changePin: (oldPin, newPin) => ipcRenderer.invoke(IPC.vaultChangePin, oldPin, newPin),
   setAutoLockMinutes: (minutes) => ipcRenderer.invoke(IPC.vaultSetAutoLock, minutes),
-  unlockWithPin: (pin) => ipcRenderer.invoke(IPC.vaultUnlockPin, pin),
   unlockWithUsernames: (usernames) => ipcRenderer.invoke(IPC.vaultUnlockUsernames, usernames),
-  setPin: (masterPassword, pin) => ipcRenderer.invoke(IPC.vaultSetPin, masterPassword, pin),
-  clearPin: (masterPassword) => ipcRenderer.invoke(IPC.vaultClearPin, masterPassword),
   setUsernameUnlock: (enabled) => ipcRenderer.invoke(IPC.vaultSetUsernameUnlock, enabled),
   setAccountSecrets: (id, patch) => ipcRenderer.invoke(IPC.accountsSetSecrets, id, patch),
   copyAccountField: (id, field) => ipcRenderer.invoke(IPC.accountsCopy, id, field),

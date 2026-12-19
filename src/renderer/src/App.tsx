@@ -50,9 +50,8 @@ export default function App() {
     return (
       <LockScreen
         status={vault}
-        onSetup={(password) => apply(window.api.setupVault(password))}
-        onUnlock={(password) => apply(window.api.unlockVault(password))}
-        onUnlockPin={(pin) => apply(window.api.unlockWithPin(pin))}
+        onSetup={(pin) => apply(window.api.setupVault(pin))}
+        onUnlock={(pin) => apply(window.api.unlockVault(pin))}
         onUnlockUsernames={(names) => apply(window.api.unlockWithUsernames(names))}
       />
     )

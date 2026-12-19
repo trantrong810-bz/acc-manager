@@ -1,73 +1,49 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { VaultStatus } from '../../../shared/types'
+import { LockIcon } from './icons'
+import { PIN_LENGTH, PinInput } from './PinInput'
 
-/** Mật khẩu chính: đúng 6 chữ số (giống `validateMasterPassword` ở main). */
+/** Mã PIN: đúng 6 chữ số (giống `validatePin` ở main). */
 const SIX_DIGITS = /^\d{6}$/
 
 export interface LockScreenProps {
   /** `setup`, `locked` hoặc `pin` (App không hiện màn này khi `unlocked`). */
   status: VaultStatus
   /** Gọi window.api.setupVault; trả trạng thái mới. */
-  onSetup: (password: string) => Promise<VaultStatus>
-  /** Gọi window.api.unlockVault; trả trạng thái mới (vẫn `locked` nếu sai). */
-  onUnlock: (password: string) => Promise<VaultStatus>
-  /** Gọi window.api.unlockWithPin; trả trạng thái mới (`pin` nếu sai, `locked` nếu sai lần thứ 5). */
-  onUnlockPin: (pin: string) => Promise<VaultStatus>
-  /** Gọi window.api.unlockWithUsernames với đúng 3 tên; trả trạng thái mới như onUnlockPin. */
+  onSetup: (pin: string) => Promise<VaultStatus>
+  /** Gọi window.api.unlockVault (cả khi `locked` lẫn `pin`); trả trạng thái mới. */
+  onUnlock: (pin: string) => Promise<VaultStatus>
+  /** Gọi window.api.unlockWithUsernames với đúng 3 tên; trả trạng thái mới. */
   onUnlockUsernames: (usernames: string[]) => Promise<VaultStatus>
 }
 
-type PinMode = 'pin' | 'names' | 'master'
+type Mode = 'pin' | 'names'
 
 /**
- * Màn khóa che toàn bộ app.
- * - Bọc ngoài: <main className="lock-screen"><form className="lock-form" …>, tiêu đề <h1>.
- * - `setup`: tiêu đề t('lock.setupTitle'), đoạn t('lock.setupHint') và t('lock.setupWarning'),
- *   hai ô type="password" có nhãn t('lock.password') và t('lock.confirm'), nút submit t('lock.create').
- *   Kiểm tra trước khi gọi onSetup: không đúng 6 chữ số → lỗi t('lock.tooShort'); hai ô khác nhau → t('lock.mismatch').
- * - `locked`: tiêu đề t('lock.unlockTitle'), một ô type="password" nhãn t('lock.password'),
- *   nút submit t('lock.unlock'). onUnlock trả về vẫn `locked` → lỗi t('lock.wrong'), xóa ô, focus lại ô.
- *   `retryAfterMs` > 0 (từ props hoặc kết quả onUnlock) → lỗi t('lock.wait', { seconds: làm tròn lên })
- *   và khóa nút tới khi hết giờ (đếm ngược mỗi giây).
- * - `pin` (khóa tạm, đợt 2 GĐ2): tiêu đề t('lock.pinTitle'), đoạn t('lock.pinHint'). Ba cách mở,
- *   mặc định 'pin'; các nút type="button" để chuyển cách (chỉ hiện nút của cách KHÁC cách đang dùng):
- *   t('lock.usePin'), t('lock.useNames') (chỉ khi status.usernameUnlockAvailable), t('lock.useMaster').
- *   Chuyển cách thì xóa lỗi và các ô.
- *   · 'pin': một ô type="password" inputMode="numeric" maxLength={6} nhãn t('lock.pin'), autoFocus.
- *     Không khớp /^\d{6}$/ → lỗi t('lock.pinInvalid'), không gọi API. Gọi onUnlockPin(pin).
- *   · 'names': đoạn t('lock.namesHint'), ba ô type="text" nhãn t('lock.username1'..'lock.username3'),
- *     autoComplete="off". Gọi onUnlockUsernames([n1, n2, n3]) (giữ nguyên chuỗi người dùng gõ).
- *   · 'master': ô mật khẩu chính như `locked`, gọi onUnlock; sai → t('lock.wrong'); retryAfterMs như `locked`.
- *   Kết quả 'pin'/'names': state `pin` → lỗi t('lock.wrongTries', { count: next.attemptsLeft }), xóa ô;
- *   state `locked` → lỗi t('lock.tooMany') (giữ lỗi này khi App đổi status sang `locked`, tức là KHÔNG
- *   xóa lỗi khi props.status đổi). Nút submit t('lock.unlock').
- * - Lỗi hiện trong <p role="alert" className="field-error">. Nút bị khóa trong lúc chờ kết quả.
- * - Ô mật khẩu có autoFocus, autoComplete="off".
+ * Màn khóa che toàn bộ app: một hộp thoại PIN dùng chung (biểu tượng ổ khóa, tiêu đề,
+ * dòng "Mã PIN gồm đúng 6 chữ số", 6 ô số, một nút chính). Không có nút Hủy.
+ * - `setup`: tiêu đề t('lock.setupTitle'), nhập PIN rồi nhập lại (bước 2 tiêu đề t('lock.confirmTitle')),
+ *   cảnh báo t('lock.setupWarning'). Hai lần khác nhau → t('lock.mismatch'), quay lại bước 1.
+ * - `locked`: tiêu đề t('lock.unlockTitle'), nút t('lock.unlock') ("Mở ứng dụng").
+ * - `pin` (khóa tạm): như `locked`, thêm dòng t('lock.pinHint') và nút chuyển sang
+ *   t('lock.useNames') (khi status.usernameUnlockAvailable) để mở bằng 3 tên đăng nhập.
+ * - Sai: t('lock.wrong'), xóa ô. `retryAfterMs` > 0 → t('lock.wait', { seconds }) và khóa nút tới khi hết giờ.
  */
-export function LockScreen({
-  status,
-  onSetup,
-  onUnlock,
-  onUnlockPin,
-  onUnlockUsernames,
-}: LockScreenProps) {
+export function LockScreen({ status, onSetup, onUnlock, onUnlockUsernames }: LockScreenProps) {
   const { t } = useTranslation()
-  const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
   const [pin, setPin] = useState('')
+  const [firstPin, setFirstPin] = useState<string | null>(null)
   const [names, setNames] = useState<[string, string, string]>(['', '', ''])
-  const [mode, setMode] = useState<PinMode>('pin')
+  const [mode, setMode] = useState<Mode>('pin')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [remainingMs, setRemainingMs] = useState(status.retryAfterMs)
-  const passwordRef = useRef<HTMLInputElement>(null)
-  const pinRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const isSetup = status.state === 'setup'
-  const isPinStatus = status.state === 'pin'
-  const usePassword = status.state === 'locked' || (isPinStatus && mode === 'master')
-  const waiting = usePassword && remainingMs > 0
+  const isTemporary = status.state === 'pin'
+  const waiting = !isSetup && remainingMs > 0
 
   useEffect(() => {
     if (!waiting) return
@@ -80,10 +56,9 @@ export function LockScreen({
   const seconds = Math.ceil(remainingMs / 1000)
   const message = waiting ? t('lock.wait', { seconds }) : error
 
-  function switchMode(next: PinMode) {
+  function switchMode(next: Mode) {
     setMode(next)
     setError(null)
-    setPassword('')
     setPin('')
     setNames(['', '', ''])
   }
@@ -96,85 +71,72 @@ export function LockScreen({
     })
   }
 
-  function applyTemporaryResult(next: VaultStatus) {
-    if (next.state === 'locked') {
-      setError(t('lock.tooMany'))
-      return
-    }
-    if (next.state !== 'unlocked') {
-      setError(t('lock.wrongTries', { count: next.attemptsLeft }))
-      setPin('')
-      setNames(['', '', ''])
-      pinRef.current?.focus()
+  function applyResult(next: VaultStatus) {
+    if (next.state === 'unlocked') return
+    setPin('')
+    setNames(['', '', ''])
+    if (next.retryAfterMs > 0) {
+      setError(null)
+      setRemainingMs(next.retryAfterMs)
+    } else {
+      setError(mode === 'names' ? t('lock.wrongNames') : t('lock.wrong'))
     }
   }
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
-    if (busy || waiting) return
-    setError(null)
-    if (isSetup) {
-      if (!SIX_DIGITS.test(password)) {
-        setError(t('lock.tooShort'))
-        return
-      }
-      if (password !== confirm) {
-        setError(t('lock.mismatch'))
-        return
-      }
-      setBusy(true)
-      try {
-        await onSetup(password)
-      } catch {
-        setError(t('form.errorGeneric'))
-      } finally {
-        setBusy(false)
-      }
-      return
-    }
-    if (isPinStatus && mode === 'pin') {
-      if (!/^\d{6}$/.test(pin)) {
-        setError(t('lock.pinInvalid'))
-        return
-      }
-      setBusy(true)
-      try {
-        applyTemporaryResult(await onUnlockPin(pin))
-      } catch {
-        setError(t('form.errorGeneric'))
-      } finally {
-        setBusy(false)
-      }
-      return
-    }
-    if (isPinStatus && mode === 'names') {
-      setBusy(true)
-      try {
-        applyTemporaryResult(await onUnlockUsernames([names[0], names[1], names[2]]))
-      } catch {
-        setError(t('form.errorGeneric'))
-      } finally {
-        setBusy(false)
-      }
-      return
-    }
+  async function run(action: () => Promise<VaultStatus>) {
     setBusy(true)
     try {
-      const next = await onUnlock(password)
-      if (next.state !== 'unlocked') {
-        setPassword('')
-        if (next.retryAfterMs > 0) {
-          setRemainingMs(next.retryAfterMs)
-        } else {
-          setError(t('lock.wrong'))
-        }
-        passwordRef.current?.focus()
-      }
+      applyResult(await action())
     } catch {
       setError(t('form.errorGeneric'))
     } finally {
       setBusy(false)
     }
+  }
+
+  async function submit(value: string) {
+    if (busy || waiting) return
+    setError(null)
+    if (isSetup) {
+      if (!SIX_DIGITS.test(value)) {
+        setError(t('lock.pinInvalid'))
+        return
+      }
+      if (firstPin === null) {
+        setFirstPin(value)
+        setPin('')
+        return
+      }
+      if (value !== firstPin) {
+        setFirstPin(null)
+        setPin('')
+        setError(t('lock.mismatch'))
+        return
+      }
+      setBusy(true)
+      try {
+        await onSetup(value)
+      } catch {
+        setError(t('form.errorGeneric'))
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+    if (isTemporary && mode === 'names') {
+      await run(() => onUnlockUsernames([names[0], names[1], names[2]]))
+      return
+    }
+    if (!SIX_DIGITS.test(value)) {
+      setError(t('lock.pinInvalid'))
+      return
+    }
+    await run(() => onUnlock(value))
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    void submit(pin)
   }
 
   const nameField = (index: 0 | 1 | 2, labelKey: string) => (
@@ -184,6 +146,7 @@ export function LockScreen({
         id={`lock-username-${index + 1}`}
         type="text"
         autoComplete="off"
+        spellCheck={false}
         autoFocus={index === 0}
         value={names[index]}
         onChange={(event) => setName(index, event.target.value)}
@@ -192,114 +155,82 @@ export function LockScreen({
   )
 
   const title = isSetup
-    ? t('lock.setupTitle')
-    : isPinStatus
-      ? t('lock.pinTitle')
+    ? firstPin === null
+      ? t('lock.setupTitle')
+      : t('lock.confirmTitle')
+    : isTemporary && mode === 'names'
+      ? t('lock.namesTitle')
       : t('lock.unlockTitle')
+
+  const submitLabel = isSetup
+    ? firstPin === null
+      ? t('lock.next')
+      : t('lock.create')
+    : t('lock.unlock')
+  const showPin = !(isTemporary && mode === 'names')
 
   return (
     <main className="lock-screen">
-      <form
-        className="lock-form"
-        onSubmit={(event) => {
-          void handleSubmit(event)
-        }}
-      >
+      <form ref={formRef} className="lock-form pin-dialog" noValidate onSubmit={handleSubmit}>
+        <div className="pin-dialog-icon" aria-hidden="true">
+          <LockIcon />
+        </div>
         <h1>{title}</h1>
-        {isSetup && (
-          <>
-            <p>{t('lock.setupHint')}</p>
-            <p>{t('lock.setupWarning')}</p>
-            <label htmlFor="lock-password">{t('lock.password')}</label>
-            <input
-              id="lock-password"
-              ref={passwordRef}
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              autoComplete="off"
-              autoFocus
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <label htmlFor="lock-confirm">{t('lock.confirm')}</label>
-            <input
-              id="lock-confirm"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              autoComplete="off"
-              value={confirm}
-              onChange={(event) => setConfirm(event.target.value)}
-            />
-          </>
+        {showPin && <p className="pin-dialog-hint">{t('lock.pinHintDigits')}</p>}
+        {isSetup && firstPin === null && (
+          <p className="pin-dialog-note">{t('lock.setupWarning')}</p>
         )}
-        {isPinStatus && <p>{t('lock.pinHint')}</p>}
-        {isPinStatus && mode === 'pin' && (
-          <>
-            <label htmlFor="lock-pin">{t('lock.pin')}</label>
-            <input
-              id="lock-pin"
-              ref={pinRef}
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              autoComplete="off"
-              autoFocus
-              value={pin}
-              onChange={(event) => setPin(event.target.value)}
-            />
-          </>
+        {isTemporary && mode === 'pin' && <p className="pin-dialog-note">{t('lock.pinHint')}</p>}
+        {showPin && (
+          <PinInput
+            key={`${status.state}-${firstPin === null ? 1 : 2}`}
+            id="lock-pin"
+            label={t('lock.pin')}
+            value={pin}
+            onChange={(next) => {
+              setPin(next)
+              if (error) setError(null)
+            }}
+            autoFocus
+            disabled={busy || waiting}
+            invalid={Boolean(message)}
+            describedBy={message ? 'lock-error' : undefined}
+          />
         )}
-        {isPinStatus && mode === 'names' && (
+        {!showPin && (
           <>
-            <p>{t('lock.namesHint')}</p>
+            <p className="pin-dialog-note">{t('lock.namesHint')}</p>
             {nameField(0, 'lock.username1')}
             {nameField(1, 'lock.username2')}
             {nameField(2, 'lock.username3')}
           </>
         )}
-        {usePassword && (
-          <>
-            <label htmlFor="lock-password">{t('lock.password')}</label>
-            <input
-              id="lock-password"
-              ref={passwordRef}
-              type="password"
-              autoComplete="off"
-              autoFocus
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </>
+        {message && (
+          <p id="lock-error" role="alert" className="field-error">
+            {message}
+          </p>
         )}
-        {isPinStatus && (
+        <button
+          type="submit"
+          disabled={busy || waiting || (showPin && pin.length !== PIN_LENGTH)}
+          aria-busy={busy || undefined}
+        >
+          {submitLabel}
+        </button>
+        {isTemporary && (
           <div className="lock-modes">
-            {mode !== 'pin' && (
+            {mode === 'names' && (
               <button type="button" onClick={() => switchMode('pin')}>
                 {t('lock.usePin')}
               </button>
             )}
-            {mode !== 'names' && status.usernameUnlockAvailable && (
+            {mode === 'pin' && status.usernameUnlockAvailable && (
               <button type="button" onClick={() => switchMode('names')}>
                 {t('lock.useNames')}
               </button>
             )}
-            {mode !== 'master' && (
-              <button type="button" onClick={() => switchMode('master')}>
-                {t('lock.useMaster')}
-              </button>
-            )}
           </div>
         )}
-        {message && (
-          <p role="alert" className="field-error">
-            {message}
-          </p>
-        )}
-        <button type="submit" disabled={busy || waiting}>
-          {isSetup ? t('lock.create') : t('lock.unlock')}
-        </button>
       </form>
     </main>
   )

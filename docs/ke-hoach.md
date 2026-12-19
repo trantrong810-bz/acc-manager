@@ -95,7 +95,7 @@ Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa
 - Biểu tượng ổ khóa trong ô vuông bo góc, tiêu đề ("Nhập mã PIN", "Nhập mã PIN mới", "Nhập lại mã PIN mới"...), dòng phụ "Mã PIN gồm đúng 6 chữ số".
 - Một ô nhập 6 chữ số (6 ô vuông, gõ số tự nhảy ô, dán được cả 6 số), hiện dấu chấm thay số.
 - Một nút chính ("Mở ứng dụng" khi mở app, "Tiếp tục"/"Đổi mã PIN" khi đổi). Không có nút Hủy.
-- Đổi PIN gồm 3 bước trong cùng hộp thoại: PIN hiện tại → PIN mới → nhập lại PIN mới; hai lần không khớp thì báo lỗi ngay dưới ô nhập.
+- Đổi PIN ở Cài đặt › Bảo mật gồm 3 bước với cùng ô 6 số: PIN hiện tại → PIN mới → nhập lại PIN mới; hai lần không khớp thì báo lỗi ngay dưới ô nhập.
 
 **Khi app đang khóa:**
 - Mở bằng PIN, hoặc nhập đúng 3 tên đăng nhập khác nhau đang có trong app (không phân biệt hoa thường, không tính Thùng rác).

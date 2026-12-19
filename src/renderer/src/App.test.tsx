@@ -247,10 +247,10 @@ describe('App', () => {
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(expect.objectContaining({ x: 0 }))
   })
 
-  it('shows the PIN lock screen while PIN-locked and opens with the PIN', async () => {
+  it('shows the PIN dialog while temporarily locked and opens with the PIN', async () => {
     window.api = createMockApi({
-      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'pin', pinSet: true })),
-      unlockWithPin: vi.fn().mockResolvedValue(vaultStatus()),
+      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'pin' })),
+      unlockVault: vi.fn().mockResolvedValue(vaultStatus()),
     })
     const i18n = await initI18n()
     const user = userEvent.setup()
@@ -259,10 +259,12 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    expect(await screen.findByRole('heading', { name: 'App đang khóa tạm' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
+    expect(screen.getByText(/các tab vẫn chạy/)).toBeTruthy()
     expect(window.api.listAccounts).not.toHaveBeenCalled()
-    await user.type(screen.getByLabelText('PIN 6 số'), '123456{Enter}')
-    expect(window.api.unlockWithPin).toHaveBeenCalledWith('123456')
+    await user.click(screen.getAllByLabelText(/^Mã PIN \d\/6$/)[0]!)
+    await user.keyboard('123456{Enter}')
+    expect(window.api.unlockVault).toHaveBeenCalledWith('123456')
     expect(await screen.findByRole('button', { name: 'Cài đặt' })).toBeTruthy()
   })
 
@@ -283,16 +285,17 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
     expect(window.api.listAccounts).not.toHaveBeenCalled()
     expect(window.api.listTabs).not.toHaveBeenCalled()
-    await user.type(screen.getByLabelText('Mật khẩu chính'), 'mat-khau-chinh{Enter}')
-    expect(window.api.unlockVault).toHaveBeenCalledWith('mat-khau-chinh')
+    await user.click(screen.getAllByLabelText(/^Mã PIN \d\/6$/)[0]!)
+    await user.keyboard('246813{Enter}')
+    expect(window.api.unlockVault).toHaveBeenCalledWith('246813')
     expect(await screen.findByRole('button', { name: 'Cài đặt' })).toBeTruthy()
     expect(window.api.listAccounts).toHaveBeenCalled()
     // Tự khóa (main báo) thì quay lại màn khóa.
-    act(() => push(vaultStatus({ state: 'locked' })))
-    expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
+    act(() => push(vaultStatus({ state: 'pin' })))
+    expect(await screen.findByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
   })
 
   it('closes the settings dialog with Esc or a click on the backdrop', async () => {
@@ -334,7 +337,7 @@ describe('App', () => {
     expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Khóa app' }))
     expect(window.api.lockVault).toHaveBeenCalled()
-    expect(await screen.findByRole('heading', { name: 'Nhập mật khẩu chính' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
   })
 
   it('opens quick search with Ctrl+K, the sidebar button, or a shortcut from the page', async () => {

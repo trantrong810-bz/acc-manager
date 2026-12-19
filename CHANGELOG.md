@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.0 — 2026-12-19
+
+### Developer
+
+- Vault: the 6-digit PIN wraps the data key (Argon2id); add `canAttempt`, `recordFailure`, `resetFailures` so the 3-username path shares the persisted retry counter
+- Security: drop `setPin`, `clearPin`, `unlockWithPin`, `pinSet`, `attemptsLeft`; `lock()` always keeps the key (state `pin`); `unlock()` verifies the PIN when temporarily locked; add `changePin`; delete legacy `pin.enc` on start
+- IPC: remove `vault:setPin`, `vault:clearPin`, `vault:unlockPin`; rename `vault:changePassword` to `vault:changePin`; validation `validatePin`, `validatePinAttempt`, `isPin` replace the master-password helpers
+- Renderer: shared `PinInput` (6 boxes, paste, backspace, arrows) used by `LockScreen` and the 3-step change flow in `SecurityScreen`; new i18n keys vi/en
+- e2e `gd2-dot1-vault.mjs` (25/25) and `gd2-dot2-pin.mjs` (21/21) rewritten for the PIN-only flow; `helpers.mjs` gains `typePin`, `E2E_PIN`
+
+### Commits
+
+#### Features
+
+- 22cfcff feat: make the 6-digit PIN the only app password
+
 ## 0.14.2 — 2026-12-19
 
 ### Developer
