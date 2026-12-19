@@ -1,0 +1,469 @@
+diff --git a/src/main/tabs.test.ts b/src/main/tabs.test.ts
+index eecdf54..f2c19a4 100644
+--- a/src/main/tabs.test.ts
++++ b/src/main/tabs.test.ts
+@@ -130,7 +130,7 @@ describe('TabManager', () => {
+     expect(views[1]!.webContents.session.cookies.flushStore).toHaveBeenCalled()
+     expect(tabs.snapshot()).toMatchObject({ activeId: 1, tabs: [{ id: 1 }] })
+     tabs.close(1)
+-    expect(tabs.snapshot()).toEqual({ tabs: [], activeId: null })
++    expect(tabs.snapshot()).toEqual({ tabs: [], activeId: null, grid: null })
+   })
+ 
+   it('publishes a snapshot with page state on page events', () => {
+@@ -140,6 +140,7 @@ describe('TabManager', () => {
+     views[0]!.webContents.emit('page-title-updated')
+     expect(host.publish).toHaveBeenCalledWith({
+       activeId: 1,
++      grid: null,
+       tabs: [
+         {
+           id: 1,
+@@ -351,3 +352,115 @@ describe('TabManager sleep and unload', () => {
+     expect(views[3]!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/x')
+   })
+ })
++
++describe('TabManager grid', () => {
++  const UID3 = '33333333-3333-4333-8333-333333333333'
++  function setupGrid() {
++    const views: ReturnType<typeof fakeView>[] = []
++    const host = { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() }
++    const setFrozen = vi.fn()
++    const uids: Record<number, string> = {
++      1: UID1,
++      2: UID2,
++      3: UID3,
++      4: '44444444-4444-4444-8444-444444444444',
++      5: '55555555-5555-4555-8555-555555555555',
++    }
++    const tabs = new TabManager({
++      host,
++      createView: (partition) => {
++        const v = fakeView(partition)
++        views.push(v)
++        return v as unknown as TabView
++      },
++      resolveAccount: (id) => (uids[id] ? { uid: uids[id], homeUrl: `https://s/${id}` } : null),
++      setFrozen,
++    })
++    tabs.setArea({ x: 0, y: 0, width: 1204, height: 804 })
++    const viewOf = (id: number) => views.filter((v) => v.partition.endsWith(uids[id]!)).at(-1)!
++    return { tabs, views, host, setFrozen, viewOf }
++  }
++  const statuses = (tabs: TabManager) =>
++    Object.fromEntries(tabs.snapshot().tabs.map((t) => [t.id, t.status]))
++
++  it('fills cells with the selected tab first, shows every cell page, and back to one tab', () => {
++    const { tabs, viewOf } = setupGrid()
++    tabs.open(1)
++    tabs.open(2)
++    tabs.open(3)
++    tabs.sleep(1)
++    tabs.setGrid(4)
++    expect(tabs.snapshot().grid).toEqual({ size: 4, cells: [3, 2, 1, null] })
++    expect(statuses(tabs)).toEqual({ 1: 'active', 2: 'active', 3: 'active' })
++    // 2×2, khoảng cách 4, dải tiêu đề 28: ô đầu ở (4,4) rộng 596, trang bắt đầu ở y = 32.
++    expect(viewOf(3).setBounds).toHaveBeenLastCalledWith({ x: 4, y: 32, width: 596, height: 368 })
++    expect(viewOf(2).setBounds).toHaveBeenLastCalledWith({ x: 604, y: 32, width: 596, height: 368 })
++    expect(viewOf(1).setVisible).toHaveBeenLastCalledWith(true)
++    tabs.setGrid(null)
++    expect(tabs.snapshot().grid).toBeNull()
++    expect(statuses(tabs)).toEqual({ 1: 'running', 2: 'running', 3: 'active' })
++    expect(viewOf(2).setVisible).toHaveBeenLastCalledWith(false)
++  })
++
++  it('never sleeps or unloads a tab shown in the grid', () => {
++    const { tabs, setFrozen } = setupGrid()
++    tabs.open(1)
++    tabs.open(2)
++    tabs.setGrid(4)
++    tabs.sleep(1)
++    tabs.unload(1)
++    expect(setFrozen).not.toHaveBeenCalled()
++    expect(statuses(tabs)).toEqual({ 1: 'active', 2: 'active' })
++  })
++
++  it('puts a tab opened from outside the grid into the selected cell', () => {
++    const { tabs } = setupGrid()
++    tabs.open(1)
++    tabs.open(2)
++    tabs.setGrid(4)
++    tabs.activate(1)
++    tabs.open(3)
++    expect(tabs.snapshot().grid!.cells).toEqual([2, 3, null, null])
++    expect(tabs.snapshot().activeId).toBe(3)
++  })
++
++  it('sets, swaps and clears cells, and closing a tab empties its cell', () => {
++    const { tabs } = setupGrid()
++    tabs.open(1)
++    tabs.open(2)
++    tabs.setGrid(4)
++    tabs.setCell(3, 1)
++    expect(tabs.snapshot().grid!.cells).toEqual([2, null, null, 1])
++    tabs.setCell(1, 3)
++    expect(tabs.has(3)).toBe(true)
++    expect(tabs.snapshot()).toMatchObject({ activeId: 3, grid: { cells: [2, 3, null, 1] } })
++    tabs.setCell(1, null)
++    expect(tabs.snapshot().grid!.cells).toEqual([2, null, null, 1])
++    tabs.close(2)
++    expect(tabs.snapshot()).toMatchObject({ activeId: 1, grid: { cells: [null, null, null, 1] } })
++    expect(() => tabs.setCell(9, 1)).toThrow()
++  })
++
++  it('selects the cell whose page gets focus', () => {
++    const { tabs, viewOf } = setupGrid()
++    tabs.open(1)
++    tabs.open(2)
++    tabs.setGrid(4)
++    viewOf(1).webContents.emit('focus')
++    expect(tabs.snapshot().activeId).toBe(1)
++  })
++
++  it('shows fewer cells in a small window and lets the hidden ones idle', () => {
++    const { tabs, viewOf } = setupGrid()
++    for (const id of [1, 2, 3, 4, 5]) tabs.open(id)
++    tabs.setArea({ x: 0, y: 0, width: 700, height: 500 })
++    tabs.setGrid(9)
++    // 700×500 không đủ cho 9 hay 6 ô ≥ 300×200 → 4 ô: tab ở ô thứ 5 bị ẩn và được phép ngủ.
++    const cells = tabs.snapshot().grid!.cells
++    expect(cells.slice(0, 5)).toEqual([5, 1, 2, 3, 4])
++    expect(statuses(tabs)[4]).toBe('running')
++    expect(viewOf(4).setVisible).toHaveBeenLastCalledWith(false)
++    tabs.sleep(4)
++    expect(statuses(tabs)[4]).toBe('sleeping')
++  })
++})
+diff --git a/src/main/tabs.ts b/src/main/tabs.ts
+index 1bbbc82..eaf33a9 100644
+--- a/src/main/tabs.ts
++++ b/src/main/tabs.ts
+@@ -2,7 +2,8 @@
+ // Phần bảo mật (secureWebContents: popup, điều hướng) CHỈ CLAUDE sửa.
+ import type { WebContents } from 'electron'
+ import { NotFoundError } from '../shared/ipc-contract'
+-import type { Rect, TabState, TabStatus, TabsSnapshot } from '../shared/types'
++import { gridLayout } from '../shared/grid'
++import type { GridSize, GridState, Rect, TabState, TabStatus, TabsSnapshot } from '../shared/types'
+ import { isWebUrl, partitionFor } from './partitions'
+ import { createPopupWindowOptions } from './window-options'
+ 
+@@ -100,6 +101,8 @@ export class TabManager {
+   /** Kích thước gần nhất của vùng trang; tab ẩn vẫn giữ cỡ này để MCP chụp ảnh được. */
+   private lastArea: Rect = { x: 0, y: 0, width: 1280, height: 800 }
+   private readonly now: () => number
++  /** Chế độ lưới; null = xem một tab. */
++  private grid: GridState | null = null
+ 
+   constructor(private readonly deps: TabManagerDeps) {
+     this.now = deps.now ? () => deps.now!() : () => Date.now()
+@@ -109,9 +112,77 @@ export class TabManager {
+     return {
+       tabs: [...this.tabs].map(([id, entry]) => this.tabState(id, entry)),
+       activeId: this.activeId,
++      grid: this.grid ? { size: this.grid.size, cells: [...this.grid.cells] } : null,
+     }
+   }
+ 
++  /**
++   * Bật lưới `size` ô (giữ các ô đã có, ô trống điền tab đang chọn rồi các tab đang chạy, đang ngủ)
++   * hoặc tắt lưới (`null`). Tab đưa vào ô được đánh thức/tải lại.
++   */
++  setGrid(size: GridSize | null): void {
++    if (size === null) {
++      this.grid = null
++    } else {
++      const kept = (this.grid?.cells ?? []).filter((id): id is number => id !== null)
++      const rank = (id: number): number => {
++        const e = this.tabs.get(id)!
++        return id === this.activeId ? 0 : !e.view ? 3 : e.sleeping ? 2 : 1
++      }
++      const extra = [...this.tabs.keys()]
++        .filter((id) => !kept.includes(id))
++        .sort((a, b) => rank(a) - rank(b))
++      const ids = [...kept, ...extra].slice(0, size)
++      this.grid = { size, cells: Array.from({ length: size }, (_, i) => ids[i] ?? null) }
++      for (const id of ids) this.ensureShown(id)
++      if (this.activeId === null || !ids.includes(this.activeId)) this.activeId = ids[0] ?? null
++    }
++    this.layout()
++    this.publish()
++  }
++
++  /**
++   * Đặt tài khoản vào ô `index` (null = để trống ô). Tài khoản chưa mở thì mở; đang ở ô khác thì
++   * đổi chỗ hai ô. Ô vừa đặt thành ô đang chọn.
++   */
++  setCell(index: number, accountId: number | null): void {
++    const grid = this.grid
++    if (!grid || index < 0 || index >= grid.size) throw new Error('no such grid cell')
++    if (accountId === null) {
++      const removed = grid.cells[index]
++      grid.cells[index] = null
++      if (removed === this.activeId) this.activeId = grid.cells.find((id) => id !== null) ?? null
++    } else {
++      if (!this.tabs.has(accountId)) this.openInBackground(accountId)
++      const from = grid.cells.indexOf(accountId)
++      if (from >= 0) grid.cells[from] = grid.cells[index] ?? null
++      grid.cells[index] = accountId
++      this.ensureShown(accountId)
++      this.activeId = accountId
++      this.get(accountId).lastUsedAt = this.now()
++    }
++    this.layout()
++    this.publish()
++  }
++
++  /** Tài khoản đang hiện trên màn hình (tab đang chọn, hoặc các ô lưới). */
++  private visibleIds(): Set<number> {
++    if (this.grid) {
++      // Cửa sổ nhỏ thì lưới hiện ít ô hơn đã chọn: tab ở ô bị ẩn không tính là đang hiện.
++      const shown = gridLayout(this.lastArea, this.grid.size).size
++      return new Set(this.grid.cells.slice(0, shown).filter((id): id is number => id !== null))
++    }
++    return new Set(this.activeId === null ? [] : [this.activeId])
++  }
++
++  private ensureShown(accountId: number): void {
++    const entry = this.tabs.get(accountId)
++    if (!entry) return
++    entry.lastUsedAt = this.now()
++    if (!entry.view) this.load(accountId, entry)
++    else if (entry.sleeping) this.wake(accountId)
++  }
++
+   /** Tab đã tải theo thứ tự, kèm pid tiến trình trang (null nếu chưa có). */
+   processes(): { accountId: number; pid: number | null }[] {
+     const out: { accountId: number; pid: number | null }[] = []
+@@ -162,6 +233,13 @@ export class TabManager {
+ 
+   activate(accountId: number): void {
+     const entry = this.get(accountId)
++    const grid = this.grid
++    if (grid && !grid.cells.includes(accountId)) {
++      // Tab ngoài lưới: thay vào ô đang chọn, hoặc ô trống đầu tiên, hoặc ô đầu.
++      const current = this.activeId === null ? -1 : grid.cells.indexOf(this.activeId)
++      const empty = grid.cells.indexOf(null)
++      grid.cells[current >= 0 ? current : empty >= 0 ? empty : 0] = accountId
++    }
+     this.activeId = accountId
+     entry.lastUsedAt = this.now()
+     if (!entry.view) this.load(accountId, entry)
+@@ -180,15 +258,16 @@ export class TabManager {
+ 
+   /** Ghi nhận tab đang xem vẫn được dùng (bộ quản lý gọi định kỳ). */
+   touchActive(): void {
+-    if (this.activeId === null) return
+-    const entry = this.tabs.get(this.activeId)
+-    if (entry) entry.lastUsedAt = this.now()
++    for (const id of this.visibleIds()) {
++      const entry = this.tabs.get(id)
++      if (entry) entry.lastUsedAt = this.now()
++    }
+   }
+ 
+   /** Cho tab ngủ (đóng băng trang). Bỏ qua tab đang xem, đã ngủ hoặc đã đóng. */
+   sleep(accountId: number): void {
+     const entry = this.tabs.get(accountId)
+-    if (!entry?.view || entry.sleeping || accountId === this.activeId) return
++    if (!entry?.view || entry.sleeping || this.visibleIds().has(accountId)) return
+     entry.sleeping = true
+     this.deps.setFrozen?.(entry.view.webContents, true)
+     this.publish()
+@@ -218,7 +297,7 @@ export class TabManager {
+    */
+   unload(accountId: number): void {
+     const entry = this.tabs.get(accountId)
+-    if (!entry?.view || accountId === this.activeId) return
++    if (!entry?.view || this.visibleIds().has(accountId)) return
+     entry.url = entry.view.webContents.getURL() || entry.url
+     entry.title = entry.view.webContents.getTitle() || entry.title
+     this.destroyView(entry.view)
+@@ -232,7 +311,14 @@ export class TabManager {
+     if (!entry) return
+     this.tabs.delete(accountId)
+     if (entry.view) this.destroyView(entry.view)
+-    if (this.activeId === accountId) this.activeId = [...this.tabs.keys()].at(-1) ?? null
++    if (this.grid) {
++      const cells = this.grid.cells
++      const at = cells.indexOf(accountId)
++      if (at >= 0) cells[at] = null
++      if (this.activeId === accountId) this.activeId = cells.find((id) => id !== null) ?? null
++    } else if (this.activeId === accountId) {
++      this.activeId = [...this.tabs.keys()].at(-1) ?? null
++    }
+     // Tab mới được chọn có thể đang ngủ hoặc đã đóng: đánh thức/tải lại.
+     if (this.activeId !== null) {
+       const next = this.tabs.get(this.activeId)!
+@@ -309,7 +395,8 @@ export class TabManager {
+   async capture<T>(accountId: number, shoot: (wc: WebContents) => Promise<T>): Promise<T> {
+     const view = this.loadedView(accountId)
+     const area = this.area
+-    const shown = area !== null && area.width > 0 && area.height > 0 && accountId === this.activeId
++    const shown =
++      area !== null && area.width > 0 && area.height > 0 && this.visibleIds().has(accountId)
+     if (!shown) {
+       throw new TabHiddenError(
+         `tab ${accountId} is not on screen: call switch_tab, and the user must be on the tab screen`,
+@@ -344,6 +431,14 @@ export class TabManager {
+     for (const name of STATE_EVENTS) {
+       view.webContents.on(name as 'did-start-loading', () => this.publish())
+     }
++    // Lưới: bấm vào trang của một ô thì ô đó thành ô đang chọn.
++    view.webContents.on('focus', () => {
++      if (this.grid?.cells.includes(accountId) && this.activeId !== accountId) {
++        this.activeId = accountId
++        entry.lastUsedAt = this.now()
++        this.publish()
++      }
++    })
+     view.setBounds(this.lastArea)
+     view.setVisible(false)
+     this.deps.host.addView(view)
+@@ -362,7 +457,7 @@ export class TabManager {
+ 
+   private statusOf(accountId: number, entry: TabEntry): TabStatus {
+     if (!entry.view) return 'unloaded'
+-    if (accountId === this.activeId) return 'active'
++    if (this.visibleIds().has(accountId)) return 'active'
+     return entry.sleeping ? 'sleeping' : 'running'
+   }
+ 
+@@ -370,11 +465,22 @@ export class TabManager {
+   private layout(): void {
+     const area = this.area
+     const visible = area !== null && area.width > 0 && area.height > 0
++    const rects = new Map<number, Rect>()
++    if (visible && this.grid) {
++      const { cells } = gridLayout(area, this.grid.size)
++      cells.forEach((cell, i) => {
++        const id = this.grid!.cells[i]
++        if (id != null) rects.set(id, cell.page)
++      })
++    } else if (visible && this.activeId !== null) {
++      rects.set(this.activeId, area)
++    }
+     for (const [id, entry] of this.tabs) {
+       const view = entry.view
+       if (!view) continue
+-      if (visible && id === this.activeId) {
+-        view.setBounds(area)
++      const rect = rects.get(id)
++      if (rect) {
++        view.setBounds(rect)
+         view.setVisible(true)
+       } else {
+         view.setBounds(this.lastArea)
+diff --git a/src/shared/grid.ts b/src/shared/grid.ts
+new file mode 100644
+index 0000000..7803417
+--- /dev/null
++++ b/src/shared/grid.ts
+@@ -0,0 +1,69 @@
++// Bố cục chế độ lưới (GĐ 2 đợt 5), dùng chung cho main (đặt trang web) và giao diện (vẽ khung ô).
++// CHỈ CLAUDE sửa file này.
++import type { GridSize, Rect } from './types'
++
++export const GRID_SIZES: readonly GridSize[] = [4, 6, 9]
++/** Dải tiêu đề phía trên mỗi ô (tên tài khoản, nút phóng to, bỏ khỏi ô), px. */
++export const GRID_HEADER = 28
++/** Khoảng cách giữa các ô và quanh lưới, px. */
++export const GRID_GAP = 4
++/** Ô nhỏ hơn thế này thì giảm số ô (9 → 6 → 4) cho trang web còn dùng được. */
++export const GRID_MIN_CELL = { width: 300, height: 200 }
++
++const SHAPES: Record<GridSize, { cols: number; rows: number }> = {
++  4: { cols: 2, rows: 2 },
++  6: { cols: 3, rows: 2 },
++  9: { cols: 3, rows: 3 },
++}
++
++export interface GridCell {
++  /** Cả ô (gồm dải tiêu đề), tọa độ cùng hệ với `area`. */
++  frame: Rect
++  /** Phần trang web (dưới dải tiêu đề). */
++  page: Rect
++}
++
++export interface GridLayout {
++  /** Số ô thật sự hiện (có thể nhỏ hơn số đã chọn khi cửa sổ nhỏ). */
++  size: GridSize
++  cols: number
++  rows: number
++  cells: GridCell[]
++}
++
++function cellsFor(area: Rect, size: GridSize): GridLayout {
++  const { cols, rows } = SHAPES[size]
++  const width = Math.floor((area.width - GRID_GAP * (cols + 1)) / cols)
++  const height = Math.floor((area.height - GRID_GAP * (rows + 1)) / rows)
++  const cells: GridCell[] = []
++  for (let r = 0; r < rows; r++) {
++    for (let c = 0; c < cols; c++) {
++      const x = area.x + GRID_GAP + c * (width + GRID_GAP)
++      const y = area.y + GRID_GAP + r * (height + GRID_GAP)
++      cells.push({
++        frame: { x, y, width, height },
++        page: {
++          x,
++          y: y + GRID_HEADER,
++          width,
++          height: Math.max(0, height - GRID_HEADER),
++        },
++      })
++    }
++  }
++  return { size, cols, rows, cells }
++}
++
++/** Chia vùng trang thành lưới `size` ô; vùng quá nhỏ thì giảm còn 6 rồi 4 ô. */
++export function gridLayout(area: Rect, size: GridSize): GridLayout {
++  for (const candidate of GRID_SIZES.filter((s) => s <= size).reverse()) {
++    const layout = cellsFor(area, candidate)
++    const cell = layout.cells[0]!.frame
++    if (
++      candidate === 4 ||
++      (cell.width >= GRID_MIN_CELL.width && cell.height >= GRID_MIN_CELL.height)
++    )
++      return layout
++  }
++  return cellsFor(area, 4)
++}
+diff --git a/src/shared/types.ts b/src/shared/types.ts
+index 6446487..cac41cd 100644
+--- a/src/shared/types.ts
++++ b/src/shared/types.ts
+@@ -81,7 +81,7 @@ export type AccountPatch = Partial<Omit<NewAccount, 'typeId'>>
+ 
+ /**
+  * Trạng thái tab:
+- * - `active`: đang xem (một tab).
++ * - `active`: đang xem (tab đang chọn, hoặc mọi tab đang hiện trong lưới).
+  * - `running`: chạy nền, nhận tin nhắn.
+  * - `sleeping`: ngủ (đóng băng), không nhận tin; bấm vào thì chạy lại ngay.
+  * - `unloaded`: đã đóng để trả RAM (không dùng lâu, vượt trần RAM hoặc chờ lượt luân phiên);
+@@ -100,10 +100,23 @@ export interface TabState {
+   canGoForward: boolean
+ }
+ 
++/** Số ô của chế độ lưới (GĐ 2 đợt 5). */
++export type GridSize = 4 | 6 | 9
++
++/** Chế độ lưới: mỗi ô một tài khoản đang mở (null = ô trống). */
++export interface GridState {
++  size: GridSize
++  /** Đúng `size` phần tử, theo thứ tự trái → phải, trên → dưới. */
++  cells: (number | null)[]
++}
++
+ export interface TabsSnapshot {
+   /** Theo thứ tự mở. */
+   tabs: TabState[]
++  /** Tab đang chọn (thanh địa chỉ theo tab này); ở chế độ lưới là ô đang chọn. */
+   activeId: number | null
++  /** null hoặc không có = xem một tab. */
++  grid?: GridState | null
+ }
+ 
+ /** Vùng hiển thị trang web trong cửa sổ, đơn vị px CSS (= DIP khi không zoom). */

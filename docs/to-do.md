@@ -12,3 +12,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 - [ ] Chủ dự án gửi số đo RAM thật (10/20/40 tab) để chỉnh mặc định trần RAM và chu kỳ luân phiên (đợt 4 đã làm với giá trị mặc định).
 - [ ] Chốt thời điểm làm thao tác trên trang muse.ai (tạo ảnh/video và tải về).
+
+## Để xem xét sau
+
+- [ ] **Chế độ lưới 4–9 ô** (GĐ 2 đợt 5, chủ dự án hoãn 2026-12-19). Đã có phần main làm dở: `docs/plans/wip/gd2-dot5-grid-wip.patch` (bố cục `src/shared/grid.ts`, `TabManager.setGrid/setCell`, tab trong lưới không ngủ, bấm vào trang chọn ô, cửa sổ nhỏ tự giảm 9 → 6 → 4 ô; 6 test). Còn thiếu: IPC, nút chuyển 1 tab/lưới, khung ô có tên và nút phóng to/bỏ khỏi ô, ô trống chọn tài khoản, e2e, ảnh.

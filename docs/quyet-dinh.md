@@ -79,4 +79,4 @@ Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động thao tác h
 | 2026-12-19 | **Trần RAM** = % RAM máy cho cả app, mặc định 50%, chỉnh 10–90% ở Cài đặt > Tab và RAM. Vượt trần thì đóng tab lâu không dùng nhất tới khi dưới 90% trần, trừ tài khoản "luôn chạy". |
 | 2026-12-19 | **Luôn chạy** (ghim, trong hộp Sửa tài khoản): không ngủ, không tự đóng vì không dùng, **tự mở ở nền khi mở khóa app**. Khi riêng các tài khoản luôn chạy đã vượt trần: **chế độ luân phiên** tự bật, mỗi N phút (mặc định 5, chỉnh 1–60) mở tài khoản chờ lâu nhất và đóng tài khoản đã chạy lâu nhất; tab chờ hiện chữ "chờ lượt". |
 | 2026-12-19 | Thời gian ngủ/đóng riêng từng tài khoản: để trống = theo Cài đặt chung. Đóng luôn sau ngủ ít nhất 1 phút. Tối đa 129600 phút (3 tháng) cho cả hai. |
-
+| 2026-12-19 | **Hoãn đợt 5 (chế độ lưới 4–9 ô)** (chủ dự án): bỏ khỏi giai đoạn 2, ghi lại để xem xét sau. Giai đoạn 2 làm tiếp đợt 6. Phần main đã làm dở (bố cục lưới dùng chung, đặt nhiều trang theo ô, tab trong lưới không ngủ, chưa có giao diện) lưu ở `docs/plans/wip/gd2-dot5-grid-wip.patch`, áp lại bằng `git apply` khi làm. |
