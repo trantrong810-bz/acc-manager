@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.2 — 2026-12-19
+
+### Developer
+
+- Record the decision that the 6-digit PIN is the only app password (no separate master password) in `docs/quyet-dinh.md`, `docs/ke-hoach.md` section 5 and `CLAUDE.md`
+- Specify one shared PIN dialog for entering, setting and changing the PIN: lock icon, title, "6 digits" hint, six digit boxes, one primary button, no cancel button
+- Add a to-do item for the code change: merge master password and PIN, migrate the wrapped data key, build the shared PIN dialog
+
 ## 0.14.1 — 2026-12-19
 
 ### Developer

@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.14.2 — 2026-12-19
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.14.1 — 2026-12-19
 
 - Nhật ký lệnh MCP chỉ giữ 90 ngày gần nhất, cũ hơn tự xóa, để dữ liệu app không phình mãi
